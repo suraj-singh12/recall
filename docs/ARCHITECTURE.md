@@ -9,7 +9,8 @@ Design reference: [Recall v6.3](../prototype/README.md). Research and isolated s
 | Layer | Recommended candidate | Reason |
 |---|---|---|
 | Design | Shared tokens, components and flow specifications from v6.3 | Consistent behavior, not identical forced layouts |
-| Desktop | Tauri 2 + TypeScript/React/Vite UI + Rust service | Native WebViews; reuse web UI, lightweight candidate |
+| Windows quick capture | Windowless resident and on-demand native view preferred | One writer. Full workspace technology requires a separate budget. See [M0 review](RCL0_REVIEW.md). |
+| Full desktop workspace | Tauri 2 and shared UI remain candidates | Default WebView failed the Windows quick-capture memory target. |
 | Android | Kotlin + Jetpack Compose + WorkManager; Rust core via JNI feasibility gate | Native sharing, lifecycle, accessibility; same domain logic |
 | Web | TypeScript/React/Vite, responsive installable PWA | Same UI components as desktop, no native install required |
 | Browser add-on | Manifest V3 WebExtension, shared TypeScript UI and routing | Chromium family together |
@@ -57,7 +58,7 @@ Intentional capture only
 | Platform | Capture + access | ₹0 distribution route | Gate before claiming parity |
 |---|---|---|---|
 | macOS | Finder/Photos/compatible apps share extension, menu bar, shortcut, drop | Local/private build in user space | Share registration, entitlement and background handoff; no notarized consumer distribution without paid developer ID. |
-| Windows | System Share Target if package identity works, tray, shortcut, file drop/right-click if safely installed | Current-user NSIS installer; preinstalled WebView2 or offline prerequisite; later certified Store MSIX candidate | Signed MSIX/sparse identity may need trust/admin action for private test. System Share not guaranteed at ₹0; tray/drop fallback needs testing. |
+| Windows | Share Target registration deferred, tray, shortcut, file drop/right-click if safely installed | Current-user NSIS installer; preinstalled WebView2 or offline prerequisite; later certified Store MSIX candidate | Signed MSIX/sparse identity may need trust/admin action for private test. System Share not guaranteed at ₹0; tray/drop fallback needs testing. |
 | Android | ACTION_SEND/SEND_MULTIPLE from browser/gallery/files; quick voice capture; WorkManager | Signed APK sideload; stable offline release key | Temporary content URI lifetime, cold start, force-stop/reboot, OS background/battery. Google's evolving developer verification must be checked before any public distribution. Free limited distribution guide currently permits up to 50 specifically authorized devices for eligible noncommercial use. |
 | Web | Responsive Today/Search/Patterns, user-selected files/paste/record; authorized account from any browser | Static free-tier host, no mandatory app install | Browser local storage quotas, private mode, tabs suspended, Safari mobile/HTTPS. iPhone uses website and user-driven Shortcut/share workflow where feasible; no native iOS release fee. |
 | Extension | Click toolbar, right-click selection/image/link, user-triggered screenshot/article, shared capture sheet | Chrome/Brave manual Load unpacked; Edge reviewed store distribution | Actual installed-browser handoff in each OS, same extension/account pairing. Chrome Web Store publisher fee excluded; Safari extension deferred. |
@@ -110,6 +111,7 @@ D1 is a capped feasibility pilot, not a scalable video store. Full-resolution ph
 | [Mac](../feasibility/rcl0/mac/README.md) | Installed bundle and document open, separate AppKit shortcut, SQLCipher and disposable Keychain proofs. Signed Share unverified. |
 | [Browser routes](../feasibility/rcl0/README.md) | Chrome and Brave WebCrypto and IndexedDB probes, isolated Chromium messaging and web-only retry. Installed production bridge pending. |
 | Shared domain, offline models, production key recovery, live quota and sync | Unverified |
+| [Windows proof](../feasibility/rcl0-windows/README.md) | Native quick capture met memory target. Share activation unverified. |
 | Production/public deployment | **Not started** |
 
 No real memories or cloud accounts used. The [small Python probe](../feasibility/probe.py) and [output](../feasibility/probe-results.txt) accompany this document; it does not implement Recall and does not prove security or app installation. Host was Linux x86_64, Python SQLite 3.55.0 with FTS5, Tesseract 5.5.0 English, Node 24.24.0. Neither current owner machine nor Android phone was connected.

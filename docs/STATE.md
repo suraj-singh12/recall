@@ -13,13 +13,6 @@
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
 | Local engines | Candidates only | Verify pack/licensing/CPU/RAM and offline accuracy on actual targets |
 | Physical acceptance | Bounded | Mac and Windows synthetic tests. Android device deferred. No production acceptance. |
-| Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; entire v6.3 tree frozen under PR 2 |
-| Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
-| Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
-| Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
-| Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
-| Local engines | Candidates only | Verify pack/licensing/CPU/RAM and offline accuracy on actual targets |
-| Physical acceptance | Bounded | Mac and Windows synthetic tests. Android device deferred. No production acceptance. |
 | Production deployment | NOT STARTED | No deployment/release authorization or paid account |
 | License | No decision | Public repository does not imply license |
 

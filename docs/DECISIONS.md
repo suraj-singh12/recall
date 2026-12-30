@@ -49,3 +49,7 @@ Append or amend a dated decision only after its status changes. Give reason, own
 | D27 | Inspect running mobile and desktop behavior before product submission. Compare design, functions, accessibility, responsiveness, offline persistence and recovery. Passing CI alone leaves these gates open. |
 | D28 | One agent, bounded task and reviewed PR. Reuse evidence. Protect privacy, keep intelligence local, spend ₹0 and limit hosting to workers.dev. |
 | D29 | Task or issue → feature branch → dev → staging acceptance → owner-approved main → separately authorized release. Maintain tracker, handoff, decisions, engineering and user documentation after each meaningful milestone and main merge for independent continuity. |
+
+### D30 · Windows quick capture, 30 December 2026
+
+Owner approved a windowless resident with an on-demand native capture view as the preferred Windows direction. Retain one writer and the v6.3 interaction model. Windows Share Target registration is deferred to implementation planning. Preserve the feature and verify genuine chooser delivery before advertising it. [Evidence](RCL0_REVIEW.md).

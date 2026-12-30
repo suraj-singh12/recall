@@ -1,8 +1,6 @@
 # Recall · owner and user guide
 
-[Mac menu and local shortcut proof](../feasibility/rcl0/mac/README.md) passed with synthetic events. Chrome, Brave and Edge remain in scope. Android phone testing is deferred. No released app.
-
-[RCL0-01 Mac receipt](../feasibility/rcl0/mac/README.md) · Temporary installation, closed-window document open and isolated encrypted recovery passed. Windows correction 1 partial. Android emulator correction passed according to the returned report. No released app. Use synthetic samples only.
+[Current feasibility review](../docs/RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
 
 Recall is designed to make saving and finding memories effortless across devices. The current repository contains the v6.3 interactive concept, not released software. Use sample data only.
 
