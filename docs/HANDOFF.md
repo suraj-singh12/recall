@@ -1,5 +1,7 @@
 # Recall — repository handoff
 
+[RCL0-01 proof and remaining checks](../feasibility/rcl0/README.md) · Mac and browser feasibility only. No released app. Use synthetic samples only.
+
 **Audience:** any developer or coding agent starting without prior conversation.  
 **Prepared:** 2026-12-30. This is a maintained entry point, not a replacement for the live tracker.
 

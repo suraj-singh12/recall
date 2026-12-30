@@ -1,5 +1,7 @@
 # Recall · owner and user guide
 
+[RCL0-01 proof and remaining checks](../feasibility/rcl0/README.md) · Mac and browser feasibility only. No released app. Use synthetic samples only.
+
 Recall is designed to make saving and finding memories effortless across devices. The current repository contains the v6.3 interactive concept, not released software. Use sample data only.
 
 | Guide | Use it to |
