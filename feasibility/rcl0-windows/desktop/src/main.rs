@@ -1,4 +1,5 @@
 // Windows adaptation of PR #3. No clipboard, network or arbitrary drop content.
+mod native;
 mod store;
 use std::{env, fs, io::Write, sync::Mutex, time::Instant};
 use store::*;
@@ -38,7 +39,10 @@ fn observed(value: String) {
     log(&value)
 }
 fn background(app: &tauri::AppHandle, source: &str) {
-    log(&format!("{source} windows={}", app.webview_windows().len()));
+    log(&format!(
+        "{source} windows={}",
+        app.webview_windows().len() + usize::from(native::live())
+    ));
     if record(source).is_err() {
         log("save failed")
     }
@@ -52,6 +56,13 @@ fn cancel(window: tauri::WebviewWindow) -> std::result::Result<(), String> {
 // The resident tray requires no hidden window or running WebView.
 // UI creation runs on the event loop, serializing repeated requests.
 fn open_today(app: &tauri::AppHandle, reopen: bool) -> Result<()> {
+    if native::selected() {
+        return native::show(if reopen {
+            Instant::now()
+        } else {
+            *app.state::<Mutex<Instant>>().lock().unwrap()
+        });
+    }
     if let Some(window) = app.get_webview_window("main") {
         window.set_focus()?;
         log("focused existing view");
@@ -68,7 +79,10 @@ fn open_today(app: &tauri::AppHandle, reopen: bool) -> Result<()> {
         Some("--zoom") => main.set_zoom(1.5)?,
         _ => {}
     }
-    log(&format!("open windows={}", app.webview_windows().len()));
+    log(&format!(
+        "open windows={}",
+        app.webview_windows().len() + usize::from(native::live())
+    ));
     Ok(())
 }
 fn request_today(app: &tauri::AppHandle) {
@@ -93,7 +107,7 @@ fn main() -> Result<()> {
             std::ptr::null_mut(),
         )
     };
-    if env::args().len() == 1 {
+    if env::args().len() == 1 || native::selected() {
         log(&format!(
             "package_status={identity} sqlite={}",
             rusqlite::version()
@@ -106,6 +120,11 @@ fn main() -> Result<()> {
             println!("verified {}", verify()?);
             return Ok(());
         }
+        Some("--native-list") => {
+            println!("{}", today()?);
+            return Ok(());
+        }
+        Some(_) if native::selected() => {}
         Some("--batch") => {
             for i in 0..50 {
                 record(["button", "fixture.png", "fixture.bin", "unicode.txt"][i % 4])?;
@@ -129,7 +148,10 @@ fn main() -> Result<()> {
         .manage(Mutex::new(start))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
-            if env::args().nth(1).as_deref() != Some("--resident") {
+            if !matches!(
+                env::args().nth(1).as_deref(),
+                Some("--resident" | "--native-resident")
+            ) {
                 open_today(app.handle(), false)?;
             } else {
                 log("resident windows=0");

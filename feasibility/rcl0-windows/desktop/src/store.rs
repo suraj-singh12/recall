@@ -86,14 +86,52 @@ pub fn db() -> Result<Connection> {
     Ok(db)
 }
 pub fn save(source: &str, data: &[u8], fixed: bool) -> Result<String> {
+    save_intent(source, data, None, fixed)
+}
+fn valid_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|v| v.is_ascii_hexdigit())
+}
+pub fn save_intent(
+    source: &str,
+    data: &[u8],
+    intent: Option<(&str, &str)>,
+    fixed: bool,
+) -> Result<String> {
     let mut db = db()?;
     let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    let id = if fixed {
+    let id = if let Some((id, _)) = intent {
+        if !valid_id(id) {
+            return Err("id".into());
+        }
+        id.to_owned()
+    } else if fixed {
         "synthetic-01".to_owned()
     } else {
         tx.query_row("SELECT lower(hex(randomblob(16)))", [], |r| r.get(0))?
     };
-    let route = serde_json::json!([1, id, "fixture", "native", source]).to_string();
+    let route = if let Some((_, target)) = intent {
+        let day: String = tx.query_row("SELECT date('now','localtime')", [], |r| r.get(0))?;
+        let group = if target == "new" {
+            id.as_str()
+        } else {
+            if !valid_id(target) || target == id {
+                return Err("target".into());
+            }
+            let (route, b): (String, Vec<u8>) =
+                tx.query_row("SELECT route,box FROM events WHERE id=?", [target], |r| {
+                    Ok((r.get(0)?, r.get(1)?))
+                })?;
+            open(&Aes256Gcm::new_from_slice(&key()?).unwrap(), &route, &b)?;
+            let meta: serde_json::Value = serde_json::from_str(&route)?;
+            if meta != serde_json::json!([2, target, "fixture", "native", meta[4], target, day]) {
+                return Err("not a current root".into());
+            }
+            target
+        };
+        serde_json::json!([2, id, "fixture", "native", source, group, day]).to_string()
+    } else {
+        serde_json::json!([1, id, "fixture", "native", source]).to_string()
+    };
     let cipher = Aes256Gcm::new_from_slice(&key()?).unwrap();
     let prior: Option<(String, Vec<u8>)> = tx
         .query_row("SELECT route,box FROM events WHERE id=?", [&id], |r| {
@@ -148,7 +186,23 @@ pub fn verify() -> Result<usize> {
         let meta: serde_json::Value = serde_json::from_str(&route)?;
         let source = meta[4].as_str().ok_or("source")?;
         let id: String = r.get(0)?;
-        if meta != serde_json::json!([1, id, "fixture", "native", source]) {
+        if meta[0] == 2 {
+            let group = meta[5].as_str().ok_or("group")?;
+            if !valid_id(group)
+                || !valid_id(&id)
+                || meta != serde_json::json!([2, id, "fixture", "native", source, group, meta[6]])
+            {
+                return Err("route".into());
+            }
+            let parent: String =
+                db.query_row("SELECT route FROM events WHERE id=?", [group], |row| {
+                    row.get(0)
+                })?;
+            let root: serde_json::Value = serde_json::from_str(&parent)?;
+            if root != serde_json::json!([2, group, "fixture", "native", root[4], group, meta[6]]) {
+                return Err("wrong parent".into());
+            }
+        } else if meta != serde_json::json!([1, id, "fixture", "native", source]) {
             return Err("identity".into());
         }
         let mut b: Vec<u8> = r.get(2)?;
@@ -201,4 +255,25 @@ pub fn host(origin: &str) -> Result<()> {
     out.write_all(&(bytes.len() as u32).to_le_bytes())?;
     out.write_all(bytes.as_bytes())?;
     Ok(())
+}
+
+// Native groups are deliberately limited to this synthetic account and local day.
+pub fn today() -> Result<String> {
+    let count = verify()?;
+    let db = db()?;
+    let mut stmt = db.prepare(
+        "SELECT json_extract(route,'$[5]'),count(*) FROM events
+    WHERE json_extract(route,'$[0]')=2 AND json_extract(route,'$[6]')=date('now','localtime')
+    GROUP BY json_extract(route,'$[5]') ORDER BY min(rowid)",
+    )?;
+    let groups = stmt
+        .query_map([], |r| {
+            Ok(format!(
+                "{}:{}",
+                r.get::<_, String>(0)?,
+                r.get::<_, usize>(1)?
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(format!("{} {}", count, groups.join(" ")))
 }
