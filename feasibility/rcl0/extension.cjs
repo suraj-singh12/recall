@@ -17,10 +17,16 @@ async function launch(fn) {
 }
 async function test(){
   const send=w=>w.evaluate(()=>globalThis.tryCapture());
+  const queue=(w,mode,account='fixture',destination='web-only')=>
+    w.evaluate(args=>globalThis.webQueue(...args),[mode,account,destination]);
+  const commits=new Set();
+  const identity=['web-01','fixture','web-only'];
   let expected;
   await launch(async(w,origin)=>{
     expected=origin;
     assert.equal(await send(w),'unavailable');
+    assert.equal(await queue(w,'read'),'empty');
+    assert.equal(await queue(w,'offline'),'pending');
     console.log('PASS missing bridge refused');
   });
   fs.writeFileSync(host,'#!/usr/bin/env python3\n'+fs.readFileSync(path.join(__dirname,'host.py'),'utf8'),{mode:0o700});
@@ -32,13 +38,27 @@ async function test(){
   await launch(async(w,origin)=>{
     assert.equal(origin,expected);
     assert.equal(await send(w),'unavailable');
+    for(const [account,destination] of [['other','web-only'],[null,'web-only'],['fixture','native']])
+      assert.equal(await queue(w,'read',account,destination),'refused');
+    const delivery=await queue(w,'read');
+    assert.deepEqual(delivery,identity);
+    commits.add(JSON.stringify(delivery)); // Synthetic receiver loses first acknowledgement.
     assert(fs.existsSync(path.join(dir,'synthetic-01')),'Host did not commit');
     console.log('PASS committed before lost reply');
   });
   await launch(async(w,origin)=>{
     assert.equal(origin,expected);assert.equal(await send(w),'committed');
     assert.equal(fs.readdirSync(dir).filter(f=>f.startsWith('synthetic-')).length,1);
+    const retry=await queue(w,'read');
+    assert.deepEqual(retry,identity);
+    commits.add(JSON.stringify(retry));
+    assert.equal(commits.size,1);
+    assert.equal(await queue(w,'ack'),'cleared');
     console.log('PASS full relaunch and single native record');
+  });
+  await launch(async w=>{
+    assert.equal(await queue(w,'read'),'empty');
+    console.log('PASS encrypted offline worker restart, route refusal, lost ACK and durable clearance');
   });
 }
 test().finally(()=>fs.rmSync(dir,{recursive:true,force:true}));

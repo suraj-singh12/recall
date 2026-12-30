@@ -6,11 +6,15 @@ import sys
 import tempfile
 import time
 
+command = [str(Path(sys.argv[1]).resolve())]
+if sys.argv[2:] == ["--offline"]:
+    command = ["/usr/bin/sandbox-exec", "-p",
+               '(version 1)(allow default)(deny network-outbound (remote ip "*:*"))', *command]
 with tempfile.TemporaryDirectory(prefix="recall-probe-") as folder:
     for mode, expected in [('hidden', 'Saved'), ('check', 'Reopened')]:
         started = time.monotonic()
         with tempfile.TemporaryFile() as log:
-            proc = subprocess.Popen([str(Path(sys.argv[1]).resolve())],
+            proc = subprocess.Popen(command,
                 env=dict(os.environ, RECALL_TEST=mode, RECALL_FIXTURE=folder),
                 stdout=log, stderr=subprocess.STDOUT)
             try:
