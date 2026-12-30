@@ -18,7 +18,13 @@ class CaptureActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        event = state?.getString("event") ?: UUID.randomUUID().toString()
+        event = if (state == null) UUID.randomUUID().toString() else {
+            val wrapped = state.getByteArray("wrappedEvent") ?: return finish()
+            runCatching { String(Vault.unwrap(wrapped, Vault.key(false))) }.getOrElse {
+                finish()
+                return
+            }
+        }
         val padding = (24 * resources.displayMetrics.density).toInt()
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -81,7 +87,9 @@ class CaptureActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString("event", event)
+        runCatching { Vault.wrapEvent(applicationContext, event) }.onSuccess {
+            outState.putByteArray("wrappedEvent", it)
+        }
         super.onSaveInstanceState(outState)
     }
 

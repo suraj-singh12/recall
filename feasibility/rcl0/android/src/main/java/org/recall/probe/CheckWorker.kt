@@ -5,34 +5,35 @@ import androidx.work.*
 import java.util.concurrent.TimeUnit
 
 class CheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    override fun doWork(): Result {
-        val event = inputData.getString("event") ?: return Result.failure()
-        // Inject one transient failure. This job never transmits content.
-        if (runAttemptCount == 0) return Result.retry()
-        return try {
-            Library(applicationContext).use { library ->
-                check(library.read(event)?.getString("eventId") == event)
+    override fun doWork(): Result = try {
+        Library(applicationContext).use { library ->
+            val pending = library.events(pendingOnly = true)
+            if (pending.isNotEmpty() && runAttemptCount == 0) return Result.retry()
+            val destination = library.destination()
+            for (event in pending) {
+                val record = checkNotNull(library.read(event))
+                check(record.getString("eventId") == event)
+                check(record.getString("account") == ACCOUNT)
+                check(record.getString("device") == destination)
                 library.writableDatabase.execSQL("UPDATE captures SET pending=0 WHERE event=?", arrayOf(event))
             }
-            Result.success()
-        } catch (_: Exception) {
-            Result.failure()
         }
+        Result.success()
+    } catch (_: Exception) {
+        Result.failure()
     }
 
     companion object {
         fun recover(context: Context) {
-            val manager = WorkManager.getInstance(context)
-            Library(context).use { library ->
-                for (id in library.events(pendingOnly = true)) {
-                    val request = OneTimeWorkRequest.Builder(CheckWorker::class.java)
-                        .setInputData(Data.Builder().putString("event", id).build())
-                        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                        .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
-                        .build()
-                    manager.enqueueUniqueWork(id, ExistingWorkPolicy.KEEP, request)
-                }
-            }
+            // A generic wake-up contains no account, destination, event or content.
+            // Append so a save racing the active scan cannot be stranded.
+            val request = OneTimeWorkRequest.Builder(CheckWorker::class.java)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "verify-local", ExistingWorkPolicy.APPEND_OR_REPLACE, request
+            )
         }
     }
 }

@@ -1,4 +1,4 @@
-"""Lifecycle receipt for a dedicated disposable API 34 AOSP emulator with both APKs installed."""
+"""Dedicated disposable API 34 AOSP emulator only. Reboots the AVD while offline."""
 import re
 import subprocess
 import time
@@ -8,31 +8,33 @@ APP = "org.recall.probe"
 RUNNER = APP + ".test/androidx.test.runner.AndroidJUnitRunner"
 
 
+def adb(*args):
+    return subprocess.check_output(["adb", "-e", *args], text=True, timeout=180).strip()
+
+
 def shell(command):
-    return subprocess.check_output(["adb", "-e", "shell", command], text=True, timeout=60).strip()
-
-
-def query(sql, path="databases/library.db"):
-    return shell(f"run-as {APP} sqlite3 {path} '{sql}'")
-
-
-def counts():
-    return query("select count(*),sum(pending) from captures")
+    return adb("shell", command)
 
 
 def work():
-    return query("select state,run_attempt_count,count(*) from workspec group by 1,2",
-                 "no_backup/androidx.work.workdb")
+    sql = "select state,run_attempt_count,count(*) from workspec group by 1,2"
+    return shell(f"run-as {APP} sqlite3 no_backup/androidx.work.workdb '{sql}'")
 
 
 def screen():
-    shell("uiautomator dump /sdcard/probe.xml")
-    return xml.fromstring(shell("cat /sdcard/probe.xml"))
+    path = "/data/local/tmp/recall-probe.xml"
+    try:
+        shell(f"uiautomator dump {path}")
+        return xml.fromstring(shell(f"cat {path}"))
+    finally:
+        shell(f"rm -f {path}")
 
 
 def expect(message):
-    texts = [node.get("text") for node in screen().iter("node")]
-    assert any(message in item for item in texts), texts
+    for _ in range(4):
+        if any(message in node.get("text", "") for node in screen().iter("node")):
+            return
+    raise AssertionError(message)
 
 
 def confirm(success=True):
@@ -41,24 +43,42 @@ def confirm(success=True):
     left, top, right, bottom = map(int, re.findall(r"\d+", button.get("bounds")))
     shell(f"input tap {(left + right)//2} {(top + bottom)//2}")
     expect("Saved locally" if success else "Could not save")
-    print(counts(), flush=True)
+    print("Confirmed" if success else "Revoked grant refused")
 
 
 def fixture(mode):
     print(shell(f"am start -W -f 0x18000000 -n {APP}.test/{APP}.FixtureActivity --es mode {mode}"))
 
 
-def instrument(mode, method):
+def instrument(mode, method="postRestart"):
     result = shell(f"am instrument -w -e probe {mode} -e class {APP}.LibraryTest#{method} {RUNNER}")
     print(result)
-    return result
+    if mode == "kill":
+        assert "Process crashed" in result
+    else:
+        assert "OK (1 test)" in result
+
+
+def inspect_logs():
+    logs = adb("logcat", "-d", "-b", "all")
+    markers = ("cold-note café", "example.invalid/share", "synthetic-local",
+               "rcl0 synthetic file", "cmNsMCBzeW50aGV0aWMgZmlsZQ==", "uncommittedtoken")
+    assert logs and not any(marker in logs for marker in markers)
+    print("No fixture markers in adb log buffers")
+
+
+def reopen():
+    print(shell(f"am start -W -S -a android.intent.action.MAIN -n {APP}/.CaptureActivity"))
+    expect("Pending checks · 4")
+    print("Offline", work())
+    assert "0|0|" in work()
 
 
 def scenario():
     assert "Active default network: none" in shell("dumpsys connectivity")
-    for text in ("cold-note", "https://example.invalid/share"):
+    for text in ("cold-note café 東京", "https://example.invalid/share"):
         output = shell(f"am start -W -S -a android.intent.action.SEND -t text/plain "
-                       f"--es android.intent.extra.TEXT {text} -p {APP}")
+                       f"--es android.intent.extra.TEXT '{text}' -p {APP}")
         print(output)
         assert "LaunchState: COLD" in output
         confirm()
@@ -67,47 +87,44 @@ def scenario():
     confirm()
     fixture("multiple")
     confirm()
-    saved = counts()
-    total, pending = map(int, saved.split("|"))
-    assert total == pending == 4
     fixture("multiple")
     fixture("revoke")
     confirm(False)
-    assert counts() == saved
     shell(f"am force-stop {APP}")
     shell(f"run-as {APP}.test rm files/note.txt files/square.png")
-    assert "Process crashed" in instrument("kill", "interruptedTransaction")
-    assert "OK (1 test)" in instrument("verify", "postRestart")
-    assert counts() == saved
-    print(shell(f"am start -W -S -a android.intent.action.MAIN -n {APP}/.CaptureActivity"))
-    expect(f"Pending checks · {pending}")
-    print("Offline", work())
-    assert work() == "0|0|4"
+    instrument("kill", "interruptedTransaction")
+    assert "killing after insert in open transaction" in adb("logcat", "-d", "-s", "RCL0:I")
+    instrument("verify")
+    reopen()
     print(shell(f"dumpsys meminfo {APP} | grep 'TOTAL PSS'"))
     print(shell(f"run-as {APP} ls -l databases"))
-    return total
+    inspect_logs()
+    print("Rebooting offline")
+    adb("reboot")
+    adb("wait-for-device")
+    shell('until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done')
+    shell("wm dismiss-keyguard")
+    assert "Active default network: none" in shell("dumpsys connectivity")
+    instrument("verify")
+    reopen()
 
 
-def connect():
-    shell("cmd connectivity airplane-mode disable")
-    shell("svc wifi enable")
-
-
-def transition(total):
+def transition():
     retried = False
     previous = None
-    for _ in range(90):
+    for _ in range(120):
         state = work()
         if previous != state:
             print("Work state | attempts | rows", state, flush=True)
             previous = state
         retried |= "0|1|" in state
-        if counts() == f"{total}|0" and state == "2|2|4":
+        if "2|2|" in state and all(row.startswith("2|") for row in state.splitlines()):
             assert retried
-            print("All checks drained", counts())
+            instrument("drained")
+            inspect_logs()
             return
         time.sleep(1)
-    raise TimeoutError(counts())
+    raise TimeoutError(work())
 
 
 if __name__ == "__main__":
@@ -118,7 +135,8 @@ if __name__ == "__main__":
         shell("cmd connectivity airplane-mode enable")
         shell("svc wifi disable")
         time.sleep(2)
-        total = scenario()
+        scenario()
     finally:
-        connect()
-    transition(total)
+        shell("cmd connectivity airplane-mode disable")
+        shell("svc wifi enable")
+    transition()

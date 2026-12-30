@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
+    <configuration>
+        <verify-metadata>true</verify-metadata>
+        <verify-signatures>false</verify-signatures>
+        <trusted-artifacts>
+            <trust group="^(?!net[.]zetetic$).*" regex="true"/>
+        </trusted-artifacts>
+    </configuration>
+    <components>
+        <component group="net.zetetic" name="sqlcipher-android" version="4.14.1">
+            <artifact name="sqlcipher-android-4.14.1.pom">
+                <sha256 value="3f380cfa3f6d03839927617e35aa37fd2342297c80d3e83f36f8fc36afc66845"/>
+            </artifact>
+            <artifact name="sqlcipher-android-4.14.1.module">
+                <sha256 value="3f24a932bfe9860c82575313defd0c3d8e323eaff307d6acf325a79b49d7c887"/>
+            </artifact>
+            <artifact name="sqlcipher-android-4.14.1.aar">
+                <sha256 value="468b3ca671eac27b100da0528b3e20a13cd12705e5e3a057ed2adf1a83f6699b" origin="Maven Central module metadata"/>
+            </artifact>
+        </component>
+    </components>
+</verification-metadata>

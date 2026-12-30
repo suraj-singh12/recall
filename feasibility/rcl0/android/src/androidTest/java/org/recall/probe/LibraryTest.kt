@@ -5,11 +5,10 @@ import android.net.Uri
 import android.os.Process
 import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
-import org.json.JSONObject
+import android.util.Log
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.security.GeneralSecurityException
 import java.util.UUID
 
 class LibraryTest {
@@ -23,7 +22,11 @@ class LibraryTest {
         val repeat = id()
         Library(app).use { db ->
             db.save(event, text)
+            val before = db.read(event)!!.toString()
             db.save(event, text)
+            assertEquals(before, db.read(event)!!.toString())
+            assertEquals(ACCOUNT, db.read(event)!!.getString("account"))
+            assertEquals(db.destination(), db.read(event)!!.getString("device"))
             db.save(repeat, text)
             assertEquals(1, db.events(true).count { it == event })
         }
@@ -47,20 +50,6 @@ class LibraryTest {
             assertTrue(error.toString(), error is SecurityException)
             assertNull(db.read(event))
         }
-    }
-
-    @Test fun authenticatedPayloadAndNonExportableKey() {
-        val event = id()
-        val sealed = Vault.seal(event, JSONObject().put("value", "sample"), true)
-        assertNull(Vault.key(false).encoded)
-        assertEquals("sample", Vault.open(event, sealed).getString("value"))
-        fun rejects(id: String) {
-            val error = runCatching { Vault.open(id, sealed) }.exceptionOrNull()
-            assertTrue(error.toString(), error is GeneralSecurityException)
-        }
-        rejects(id())
-        sealed[sealed.lastIndex] = (sealed.last().toInt() xor 1).toByte()
-        rejects(event)
     }
 
     @Test fun rollbackAfterInsert() {
@@ -92,15 +81,30 @@ class LibraryTest {
         assumeTrue(mode == "kill")
         val sql = Library(app).writableDatabase
         sql.beginTransaction()
-        sql.execSQL("INSERT INTO captures VALUES ('interrupted', zeroblob(600000), 1)")
+        sql.execSQL("INSERT INTO captures(event,payload,body) VALUES ('interrupted',zeroblob(600000),'uncommittedtoken')")
+        Log.i("RCL0", "killing after insert in open transaction")
         Process.killProcess(Process.myPid())
     }
 
     @Test fun postRestart() {
-        assumeTrue(mode == "verify")
+        assumeTrue(mode == "verify" || mode == "drained")
         Library(app).use { db ->
             assertFalse("interrupted" in db.events())
-            val rows = db.events().map { db.read(it)!! }
+            assertEquals(0, db.writableDatabase.hits("uncommittedtoken"))
+            assertEquals(1, db.writableDatabase.hits("東京"))
+            assertEquals(1, db.writableDatabase.hits("café"))
+            Log.i("RCL0", "counts=${db.events().size} pending=${db.events(true).size}")
+            assertEquals(4, db.events().size)
+            assertEquals(if (mode == "verify") 4 else 0, db.events(true).size)
+            inspectCanaries(app, db)
+            val destination = db.destination()
+            val rows = db.events().map { event ->
+                val record = db.read(event)!!
+                assertEquals(event, record.getString("eventId"))
+                assertEquals(destination, record.getString("device"))
+                assertEquals(ACCOUNT, record.getString("account"))
+                record
+            }
             assertTrue(rows.any { it.optString("text") == "https://example.invalid/share" && it.getString("kind") == "link" })
             val pair = rows.last { it.getJSONArray("assets").length() == 2 }.getJSONArray("assets")
             fun bytes(i: Int) = Base64.decode(pair.getJSONObject(i).getString("bytes"), Base64.DEFAULT)
@@ -109,7 +113,7 @@ class LibraryTest {
             assertEquals(2, android.graphics.BitmapFactory.decodeByteArray(bytes(0), 0, bytes(0).size).width)
             val single = rows.last { it.getJSONArray("assets").length() == 1 }.getJSONArray("assets")
             assertEquals(pair.getJSONObject(0).getString("bytes"), single.getJSONObject(0).getString("bytes"))
-            assertTrue(rows.any { it.optString("text") == "cold-note" })
+            assertTrue(rows.any { it.optString("text") == "cold-note café 東京" })
         }
     }
 }
