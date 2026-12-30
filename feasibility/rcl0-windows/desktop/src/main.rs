@@ -1,6 +1,6 @@
 // Windows adaptation of PR #3. No clipboard, network or arbitrary drop content.
 mod store;
-use std::{env, fs, io::Write, time::Instant};
+use std::{env, fs, io::Write, sync::Mutex, time::Instant};
 use store::*;
 use tauri::{
     menu::MenuBuilder, tray::TrayIconBuilder, DragDropEvent, Manager, RunEvent, WindowEvent,
@@ -26,8 +26,11 @@ fn record(source: &str) -> Result<String> {
     Ok(result)
 }
 #[tauri::command]
-fn ready(start: tauri::State<'_, Instant>) -> std::result::Result<usize, String> {
-    log(&format!("ready_ms={}", start.elapsed().as_millis()));
+fn ready(start: tauri::State<'_, Mutex<Instant>>) -> std::result::Result<usize, String> {
+    log(&format!(
+        "ready_ms={}",
+        start.lock().unwrap().elapsed().as_millis()
+    ));
     verify().map_err(|_| "Unable to verify saved items".into())
 }
 #[tauri::command]
@@ -38,6 +41,47 @@ fn background(app: &tauri::AppHandle, source: &str) {
     log(&format!("{source} windows={}", app.webview_windows().len()));
     if record(source).is_err() {
         log("save failed")
+    }
+}
+#[tauri::command]
+fn cancel(window: tauri::WebviewWindow) -> std::result::Result<(), String> {
+    log("cancel");
+    window.close().map_err(|_| "Could not close".into())
+}
+
+// The resident tray requires no hidden window or running WebView.
+// UI creation runs on the event loop, serializing repeated requests.
+fn open_today(app: &tauri::AppHandle, reopen: bool) -> Result<()> {
+    if let Some(window) = app.get_webview_window("main") {
+        window.set_focus()?;
+        log("focused existing view");
+        return Ok(());
+    }
+    if reopen {
+        *app.state::<Mutex<Instant>>().lock().unwrap() = Instant::now();
+    }
+    let main = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+        .data_directory(root().join("webview"))
+        .build()?;
+    match env::args().nth(1).as_deref() {
+        Some("--narrow") => main.set_size(tauri::LogicalSize::new(320.0, 480.0))?,
+        Some("--zoom") => main.set_zoom(1.5)?,
+        _ => {}
+    }
+    log(&format!("open windows={}", app.webview_windows().len()));
+    Ok(())
+}
+fn request_today(app: &tauri::AppHandle) {
+    let handle = app.clone();
+    if app
+        .run_on_main_thread(move || {
+            if open_today(&handle, true).is_err() {
+                log("open failed")
+            }
+        })
+        .is_err()
+    {
+        log("schedule failed")
     }
 }
 fn main() -> Result<()> {
@@ -70,7 +114,7 @@ fn main() -> Result<()> {
             return Ok(());
         }
         Some(s) if s.starts_with("chrome-extension://") => return host(s),
-        Some("--narrow") | Some("--zoom") | None => {}
+        Some("--narrow") | Some("--zoom") | Some("--resident") | None => {}
         Some(_) => return Err("unexpected argument".into()),
     }
     if !root().is_dir() {
@@ -82,19 +126,17 @@ fn main() -> Result<()> {
         r#"--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE tauri.localhost, EXCLUDE ipc.localhost" --proxy-server=http://127.0.0.1:1 --proxy-bypass-list="tauri.localhost;ipc.localhost""#,
     );
     tauri::Builder::default()
-        .manage(start)
+        .manage(Mutex::new(start))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
-            let main = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
-                .data_directory(root().join("webview"))
-                .build()?;
-            match env::args().nth(1).as_deref() {
-                Some("--narrow") => main.set_size(tauri::LogicalSize::new(320.0, 480.0))?,
-                Some("--zoom") => main.set_zoom(1.5)?,
-                _ => {}
+            if env::args().nth(1).as_deref() != Some("--resident") {
+                open_today(app.handle(), false)?;
+            } else {
+                log("resident windows=0");
             }
             let menu = MenuBuilder::new(app)
                 .text("capture", "Capture")
+                .text("today", "Today")
                 .text("quit", "Quit Recall probe")
                 .build()?;
             TrayIconBuilder::new()
@@ -103,6 +145,7 @@ fn main() -> Result<()> {
                 .menu(&menu)
                 .on_menu_event(|app, e| match e.id().as_ref() {
                     "capture" => background(app, "tray"),
+                    "today" => request_today(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -114,11 +157,27 @@ fn main() -> Result<()> {
                         background(app, "shortcut")
                     }
                 })?;
+            app.global_shortcut()
+                .on_shortcut("Ctrl+Alt+Shift+F10", |app, _, event| {
+                    if event.state == ShortcutState::Pressed {
+                        request_today(app)
+                    }
+                })?;
             log("shortcut registered");
             Ok(())
         })
         .on_window_event(|window, e| match e {
-            WindowEvent::Destroyed => log("destroyed"),
+            WindowEvent::Destroyed => {
+                log("destroyed");
+                let app = window.app_handle().clone();
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    log(&format!(
+                        "resident windows={}",
+                        handle.webview_windows().len()
+                    ))
+                });
+            }
             WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
                 for p in paths {
                     let result = (|| -> Result<()> {
@@ -149,7 +208,7 @@ fn main() -> Result<()> {
             }
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![ready, capture, observed])
+        .invoke_handler(tauri::generate_handler![ready, capture, observed, cancel])
         .build(tauri::generate_context!())?
         .run(|_, e| {
             if let RunEvent::ExitRequested {
