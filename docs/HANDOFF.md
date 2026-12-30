@@ -44,3 +44,7 @@ The first implementation assignment is bounded M0, not a full application. Prove
 ## Handoff discipline
 
 An agent should be able to recover why a feature exists, how it behaves, what passed, what failed, what remains and what to do next from this repository. The owner may continue to discuss future ideas separately; update affected authoritative records when decisions are made. Do not pretend unapproved suggestions are decisions. No ongoing conversation is required to resume an already-agreed task.
+
+## Windows RCL0 draft · 2026-12-30
+
+Use the [Windows reproduction guide](../feasibility/rcl0-windows/README.md) and [live tracker](STATE.md) for this branch. Preserve PR 2 gates and reconcile the separate PR 3 Mac and browser evidence. Only synthetic feasibility is under review. Owner installation guidance and product decisions remain unchanged.
