@@ -92,3 +92,66 @@ Follow the [physical procedure](https://github.com/suraj-singh12/recall/blob/120
 Retain Kotlin and Android Keystore as candidates. The debug proof caps eight nonempty assets at 512 KiB combined and text at 32 KiB. In-memory Base64, provider stalls or premature EOF, key loss, exposed IDs, flags, byte lengths, installation preference and scheduling metadata require review. Same-event replay is idempotent only while identity survives. A fresh OS share is distinct. Death before commit can require re-sharing. Recovery scans run on launch and after save. WorkManager has no continuous execution guarantee. The app lacks Internet and broad storage permissions.
 
 Require independent review, physical evidence, a bounded streaming design, key recovery strategy and Android encrypted database/search qualification before adopting the architecture. Keep JNI optional until shared contracts exist. No RCL1, merge or release.
+
+## Correction round 1 · 30 December 2026
+
+This section supersedes the earlier Android database, scheduler, APK and reproduction findings. Prior evidence above remains historical. Starting feature 120ec0611ec8194b5dfd14e0036e71e8fd487816 and result 301edcd477eba8ab600aec92ab3535ccd204cc35 matched remote refs before acknowledgement at 16:01 UTC. Same Devin worker, workspace, SDK, KVM AOSP API 34 x86_64 image and toolchain as above. Synthetic disposable inputs only. Additional expenditure **₹0**.
+
+- Tested [Android source a61819e55d1da82050eb29a2cb302afdc24b2bdb](https://github.com/suraj-singh12/recall/commit/a61819e55d1da82050eb29a2cb302afdc24b2bdb) on draft [#4](https://github.com/suraj-singh12/recall/pull/4). Feature tip e1ea4ba8abbc0e8facff91042fba883ac43cac5e adds documentation.
+- Private session ca624f8f636b4be49d10d5ff0d41beca → Artifacts → round 1 rebuilt pair. Select by hash because earlier APKs share filenames. Both passed apksigner v2 verification. Local debug signing identity affects reproducibility.
+- RecallProbe-debug.apk SHA-256 `435690871d4180dd655b4708354322948ee02667cef99043eb2c246e521f431b`
+- RecallProbe-debug-androidTest.apk SHA-256 `be74b2ae6135b2b9fae02ec9668707ac1176bf526b1bce1e80e415e40e0d0035`
+
+### Database and dependency
+
+One authoritative app-private SQLCipher library holds installation UUID, event ID, account, destination, pending flag, JSON payload, original attachment bytes and FTS5 external-content index. A transaction commits each capture with its pending state and trigger updates. Android Keystore wraps a random 32-byte database secret using AES-256-GCM with a fresh IV and database-specific authenticated data. The envelope is atomic in no-backup storage. Saved activity state wraps the event ID. Access fails closed on an existing database without a usable envelope. No plaintext migration or fallback.
+
+- **PASS** — [Zetetic Android 4.14.1](https://github.com/sqlcipher/sqlcipher-android/tree/v4.14.1), coordinate `net.zetetic:sqlcipher-android:4.14.1`, AndroidX SQLite 2.6.2. Gradle pins the AAR, POM and module checksums for this component. AAR SHA-256 `468b3ca671eac27b100da0528b3e20a13cd12705e5e3a057ed2adf1a83f6699b` matched [Central metadata](https://repo.maven.apache.org/maven2/net/zetetic/sqlcipher-android/4.14.1/sqlcipher-android-4.14.1.module). Repository checksum verification only. No independent publisher signature verification or audit of other dependency groups.
+- **PASS** — both packaged BSD-style notices matched [Android](https://github.com/sqlcipher/sqlcipher-android/blob/v4.14.1/LICENSE) and [core](https://github.com/sqlcipher/sqlcipher/blob/v4.14.0/LICENSE.md) tags. All four unstripped libsqlcipher.so files matched AAR bytes and contained ENABLE_FTS5. x86_64 runtime passed. arm64-v8a, armeabi-v7a and x86 runtime **NOT TESTED**.
+
+### Emulator checks
+
+| Status | Observation |
+| --- | --- |
+| PASS | Three JVM tests. Connected XML reported 10 cases, eight passed with two mode-only skips invoked separately below. Offline debug lint reported no issues. Test-only Rust JNI budget check passed. |
+| PASS | App PRAGMA cipher_version returned `4.14.0 community`. FTS5 unicode61 matched École and Καλημέρα, removed the old matches after changing the indexed body to mañana, rebuilt the index, closed and reopened, found mañana, deleted the row and passed the FTS integrity command. This tests SQL triggers directly. No product editing UI. |
+| PASS | Correct local key reopened the library. Missing envelope, wrong random database secret wrapped by the valid key, changed GCM tag and a flipped byte at offset 100 of page one all refused access on disposable copies. Checked original database and envelope bytes after trials. Keystore key encoding was unavailable. |
+| PASS | Recovery used a closed encrypted snapshot plus a separately wrapped database secret. An independent ephemeral synthetic AES key authorized rewrapping under the local Keystore key after loss of the copy’s envelope. The restored record and search token matched. Ordinary reopen needed only the original envelope. |
+| PASS | Same-event retry kept the same JSON, account and installation with one pending row. A distinct deliberate event created a different memory. An abort trigger rolled back insertion and allowed retry. Missing grants and file scheme were refused. |
+| PASS | Online access was disabled for two cold SENDs (Unicode text and URL), image SEND and PNG plus text SEND_MULTIPLE. Revoking only the second grant before confirmation rejected a further pair. Deleted fixture sources and checked copied PNG and text bytes. |
+| PASS | Intentional process kill after a 600,000-byte uncommitted insert. Restart and offline AVD reboot each returned four committed rows, four pending, no interrupted row or indexed token, and one match each for café and 東京. Rechecked event, account, installation and attachments after reconnect. |
+| PASS | Generic WorkManager chain survived offline restart. First nonempty scan retried under connected constraint with linear 10 s backoff. Reconnect completed the chain with four records and zero pending. No event, destination, account or attachment inputs in work requests. Verification is local only. |
+
+Initial old-format data was refused. Only disposable data was reset. Enabling WAL initially failed because SQLCipher reused a cleared passphrase for a pooled connection. Keeping that array until close fixed the failure. During the clean rebuild the AVD exited before connected testing. Restarted the same AVD and separated static and connected tasks. The APK hashes matched across reruns.
+
+### Reproduction
+
+Use the [updated setup and physical guide](https://github.com/suraj-singh12/recall/blob/e1ea4ba8abbc0e8facff91042fba883ac43cac5e/feasibility/rcl0/android/README.md#physical-m0-d-acceptance). Cache dependencies first. From the corrected checkout with the setup above run the following on a dedicated, empty, unlocked AOSP emulator. This resets disposable receiver data and reboots the AVD. The earlier direct shell SQLite commands against library.db apply only to the historical proof.
+
+```sh
+cd feasibility/rcl0/android
+gradle --offline clean assembleDebug testDebugUnitTest lintDebug assembleDebugAndroidTest
+gradle --stop
+adb -e wait-for-device
+adb -e shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done'
+adb -e shell wm dismiss-keyguard
+gradle --offline connectedDebugAndroidTest
+sha256sum build/outputs/apk/{debug,androidTest/debug}/*.apk
+for apk in build/outputs/apk/{debug,androidTest/debug}/*.apk; do apksigner verify --verbose "$apk"; done
+adb -e install -r build/outputs/apk/debug/RecallProbe-debug.apk
+adb -e install -r -t build/outputs/apk/androidTest/debug/RecallProbe-debug-androidTest.apk
+adb -e shell pm clear org.recall.probe
+python3 -u emulator.py
+adb -e logcat -d -s RCL0:I
+```
+
+### Observations and limits
+
+- **PASS, bounded canary scan.** Live rollback journal, database, WAL and SHM were observed across journal modes. The no-backup directory included the wrapped secret, WorkManager database, WAL and SHM. Shared preferences contained no files. The capture checks scanned 27 text markers (UTF-8 and UTF-16LE) plus raw fixture bytes, including event, memory, installation, synthetic account, attachment identifiers, hashes and content. Separate live sidecar tests used a random searchable token. No matches in the scanned files or up to 2,000 app-visible log entries. Six fixed markers were absent from available adb log buffers before reboot and after draining. Pending is an encrypted integer column verified through app queries. A single bit cannot serve as a unique canary.
+- **Residual exposure.** File names, sizes, change times, Keystore alias, generic worker class, job IDs, dependency chain, connectivity constraints, timing, counts and retries are observable. One job succeeded on attempt two and ten on attempt one, including empty scans. Android and sender handle share extras, grant URIs and source bytes. The synthetic account constant is in the APK. Authorized debugging and process memory can expose plaintext and keys in use. Scans exclude historical deleted blocks and inaccessible logs.
+- **Measurements.** Cold adb TotalTime 1,405 ms for text and 1,235 ms for URL. Eleven link commits with an open library took 3,684–6,305 µs, median 4,540 µs. Offline sample after restart showed 36,952 KiB PSS, 144,688 KiB RSS, 32,768-byte database and 16,928-byte journal. App/test APK sizes were 9,894,927 and 408,728 bytes. Single emulator observations only.
+- **PASS, frozen baseline.** All 17 prototype entries matched tree `8dc2f39b79e1b3735102a3a670bb8fc95a9f7386`. From repository root run `git rev-parse HEAD:prototype` and `git show 24ba2e394a9c51df227c13cb529b7d73848c25a9:prototype/SHA256SUMS | sha256sum -c -` on the feature revision. All 14 checks passed.
+- **NOT TESTED.** Physical Keystore alias invalidation, hardware security level, arbitrary page tampering, rollback to older valid snapshots, recovery without authorized material, cross-device restore, production escrow, real accounts, cloud acknowledgement, large media, OEM power management and full product parity. Keep the 512 KiB combined limit and single synthetic destination for this proof. Fresh OS deliveries can create distinct events. Precommit loss can require sharing again.
+- **BLOCKED, physical M0-D.** No authorized phone available. Follow the linked procedure with the rebuilt private pair on an approved disposable profile. Verify device ABI, chooser shares from real apps, revoked access, offline kill and reboot, encrypted search and copied bytes, snapshot recovery and network interruption. Retain sanitized counts and remove fixtures. Require independent review and physical evidence before acceptance.
+
+**Final round 1 status — PASS on the Android 14 x86_64 emulator. Physical acceptance and production recovery remain open.** Keep the draft unmerged. Additional spend ₹0.
