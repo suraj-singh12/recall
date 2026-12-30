@@ -44,3 +44,5 @@ The first implementation assignment is bounded M0, not a full application. Prove
 ## Handoff discipline
 
 An agent should be able to recover why a feature exists, how it behaves, what passed, what failed, what remains and what to do next from this repository. The owner may continue to discuss future ideas separately; update affected authoritative records when decisions are made. Do not pretend unapproved suggestions are decisions. No ongoing conversation is required to resume an already-agreed task.
+
+For an owner-selected cloud assignment, follow the [bounded exchange and recovery procedure](CLOUD.md). Read both task branches before resuming. No active assignment is implied by this document.

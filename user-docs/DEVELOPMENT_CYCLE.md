@@ -17,3 +17,7 @@ flowchart LR
 - M5: release and physical-device qualification.
 
 No phase is finished until the relevant tests pass and evidence is recorded. Agents must maintain the [live tracker](../docs/STATE.md), [handoff](../docs/HANDOFF.md) and user guide. An integrated commit is not automatically deployed or released. [Engineering SOP](../docs/SOP.md).
+
+### Optional Codex Cloud session
+
+For a separately approved task, paste the single coordinator prompt into an authorized included-capacity chat. Keep credentials private. Only Recall's [public exchange](../docs/CLOUD.md) carries sanitized progress. If the chat ends, give the coordinator the last task ID and commit. Resume from the verified checkpoint only after confirming no other worker is active. No automatic billing. Mac review is required before integration. Deployment requires separate approval and workers.dev only.

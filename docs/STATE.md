@@ -50,3 +50,5 @@ Start with the bounded [M0 validation plan](M0_VALIDATION.md), reconciled with [
 | 2026-12-30 | Architecture review and 8 synthetic Linux primitive checks, [receipt](../feasibility/probe-results.txt). | No physical or live browser results; provider proposals only. |
 | 2026-12-30 | Public sanitized repository initialized, prototype source verified byte-for-byte; baseline 24ba2e3 main/dev aligned. | No release, deployment, license or paid service. |
 | 2026-12-30 | Repository-only handoff, decisions, requirements, M0 test plan, SOP and plain-language user-docs established. | M0 remains next; no new implementation or qualification inferred from this documentation. |
+
+30 December 2026 · [Cloud coordination](CLOUD.md) documented. No M0 execution, cloud access qualification or release implied. The owner authorizes each assignment separately.
