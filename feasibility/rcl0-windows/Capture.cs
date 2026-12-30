@@ -18,7 +18,7 @@ class CaptureView : Form {
     static readonly string Fixture = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"fixture"));
     static readonly string[] Files = {"fixture.png","fixture.bin","unicode.txt"};
     readonly List<RadioButton> choices = new List<RadioButton>();
-    readonly Label day, title, origin, preview, destination, feedback;
+    readonly Label day, title, origin, preview, leaf, destination, feedback;
     readonly Button save, cancel;
     readonly Panel card;
     readonly float scale;
@@ -26,6 +26,7 @@ class CaptureView : Form {
     readonly Stopwatch clock = Stopwatch.StartNew();
     long last = -1000;
     bool busy;
+    string snapshot;
     int Px(int value) { return (int)Math.Round(value*scale); }
 
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
@@ -100,11 +101,11 @@ class CaptureView : Form {
         StartPosition=FormStartPosition.Manual;
         Location=new Point(Px(100),Px(100));
         AutoScroll=true;
-        ClientSize=new Size(Px(mode=="--native-narrow"?320:440),Px(464));
+        ClientSize=new Size(Px(mode=="--native-narrow"?320:440),Px(360));
         MinimumSize=new Size(Px(314),Px(300));
         day=AddText(this,DateTime.Now.ToString("dddd d MMMM",System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant(),12,Muted,true);
         title=AddText(this,"Today",28,Ink,true);
-        card=new Panel {BackColor=Color.White,TabIndex=0};
+        card=new Panel {BackColor=Color.White,TabIndex=0,AccessibleName="Capture"};
         Controls.Add(card);
         card.Paint+=(s,e)=>{
             e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
@@ -116,7 +117,11 @@ class CaptureView : Form {
             }
         };
         origin=AddText(card,"Note  ·  Windows",14,Muted,true);
-        preview=AddText(card,"नमस्ते · café · 東京 🌱",17,Ink,false);
+        preview=AddText(card,"नमस्ते · café · 東京",17,Ink,false);
+        leaf=AddText(card,"🌱",17,Green,false);
+        leaf.Font=new Font("Segoe UI Emoji",Px(17),FontStyle.Regular,GraphicsUnit.Pixel);
+        leaf.AccessibleName="Seedling";
+        preview.AccessibleName="नमस्ते · café · 東京 🌱";
         destination=AddText(card,"Save to",14,Ink,true);
         save=Action("Save memory",true);
         cancel=Action("Cancel",false);
@@ -126,6 +131,7 @@ class CaptureView : Form {
         feedback=AddText(this,"",14,Green,false);
         feedback.AccessibleRole=AccessibleRole.StatusBar;
         feedback.AccessibleName="Save status";
+        feedback.TextChanged+=(s,e)=>feedback.AccessibleName="Save status: "+feedback.Text;
         AllowDrop=true;
         DragEnter+=(s,e)=>e.Effect=GetFiles(e)==null?DragDropEffects.None:DragDropEffects.Copy;
         DragDrop+=(s,e)=>{
@@ -140,7 +146,7 @@ class CaptureView : Form {
             owner.Exited+=(a,b)=>Application.Exit();
             if(owner.HasExited){Close();return;}
             Arrange();
-            save.Focus();
+            choices[0].Focus();
             Console.WriteLine("ready");
             Console.Out.Flush();
         };
@@ -168,8 +174,13 @@ class CaptureView : Form {
 
     void Reload() {
         string[] parts;
-        try { parts=Query("list").Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries); }
+        try {
+            string current=Query("list");
+            if(current==snapshot && save.Enabled)return;
+            snapshot=current;
+            parts=current.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries); }
         catch(IOException){feedback.Text="Could not verify saved items";save.Enabled=false;return;}
+        bool restoreFocus=choices.Any(r=>r.Focused);
         string prior=choices.Where(r=>r.Checked).Select(r=>(string)r.Tag).FirstOrDefault()??"new";
         foreach(var item in choices) item.Dispose();
         choices.Clear();
@@ -183,6 +194,8 @@ class CaptureView : Form {
         save.AccessibleName=save.Text;
         save.Enabled=true;
         feedback.Text=parts[0]+" saved on this device";
+        if(choices.Count>1 && ClientSize.Height==Px(360)) ClientSize=new Size(ClientSize.Width,Px(464));
+        if(restoreFocus)choices.First(r=>r.Checked).Focus();
         Arrange();
     }
 
@@ -220,7 +233,9 @@ class CaptureView : Form {
         title.SetBounds(x,y+Px(20),width,Px(44));
         int inside=width-2*pad;
         origin.SetBounds(pad,pad,inside,Px(24));
-        preview.SetBounds(pad,Px(44),inside,Px(32));
+        int textWidth=Math.Min(inside-Px(32),preview.PreferredWidth);
+        preview.SetBounds(pad,Px(44),textWidth,Px(32));
+        leaf.SetBounds(pad+textWidth,Px(44),Px(32),Px(32));
         destination.SetBounds(pad,Px(88),inside,Px(24));
         int pos=Px(116);
         foreach(var radio in choices) {
