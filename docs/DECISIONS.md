@@ -23,10 +23,23 @@
 | D17 | Deferred | No agent-wide memory access. Optional personal agent on web for insights only may be explored later by explicit opt-in to a narrowly scoped derived report; default local insights need no agent. External transfer cannot be described as local processing. Never raw DB, credentials or keys. |
 | D18 | Candidate | Tauri 2/Rust desktop; Kotlin/Compose Android; TypeScript/React/Vite web and extension. Cross-platform Rust domain reuse/JNI/WASM subject to qualification. Same design and contract tests, not arbitrary code duplication. |
 | D19 | Candidate | SQLite/FTS5 and SQLCipher native, encrypted IndexedDB/cache and local browser worker. Tesseract/local platform OCR, whisper.cpp, optional compact embedding/visual models, deterministic graph. Choose after M0/M3 evidence; do not promise specific accuracy or speed before benchmarks. |
-| D20 | Candidate | Capped Workers Free/D1 Free + Firebase Spark account sign-in pilot. No provisioning approved; hard aggregate quota and key management must be tested. No metered R2/Blaze spend. Existing owner's hub or other verified free alternatives remain conditional. |
+| D20 | Candidate | Capped Workers Free/D1 Free + Firebase Spark account sign-in pilot. No provisioning approved; hard aggregate quota and key management must be tested. No metered R2/Blaze spend. Hosting is restricted to workers.dev under D28. |
 | D21 | Candidate | Windows low-friction tray/drop baseline, native Share requires package identity. Certified Store MSIX might be distributed/signed at no cost after separate verified onboarding; do not buy a certificate or enroll without approval. See architecture. |
 | D22 | Candidate | Prototype Patterns threshold of at least four distinct memories across at least three dates spanning five days is a useful demo rule, not a locked production science/behavior threshold. Validate against corpus and explain counts. |
 | D23 | Deferred | Real product licensing, app stores, publication and public production deployment; owner decision required. Public visibility of repo is not itself a license grant. |
 
 ## Change procedure
 Append or amend a dated decision only after its status changes. Give reason, owner acceptance when relevant and which requirements/architecture/state/user docs changed. Do not overturn an agreed decision through implementation detail. Record proposed alternatives as candidates and distinguish observed evidence from opinions.
+
+## Standing boundaries
+
+30 December 2026 · D24–D29 · Agreed for all execution engines. These owner rules take precedence over candidate designs. See [PR acceptance gates](SOP.md#6-pr-acceptance-gates).
+
+| ID | Decision and rationale |
+|---|---|
+| D24 | Freeze the entire original v6.3 prototype. Check Git tree and checksums at every PR acceptance to detect drift. No edits, replacement or deletion. Only the owner may approve a successor. |
+| D25 | The visual, interaction and workflow reference governs the separate real implementation. Reject generic replacements, omitted capabilities and unauthorized redesign. |
+| D26 | Identify gaps, risks and dependencies first. Work autonomously within scope and consolidate material decisions for owner approval. |
+| D27 | Inspect running mobile and desktop behavior before product submission. Compare design, functions, accessibility, responsiveness, offline persistence and recovery. Passing CI alone leaves these gates open. |
+| D28 | One agent, bounded task and reviewed PR. Reuse evidence. Protect privacy, keep intelligence local, spend ₹0 and limit hosting to workers.dev. |
+| D29 | Task or issue → feature branch → dev → staging acceptance → owner-approved main → separately authorized release. Maintain tracker, handoff, decisions, engineering and user documentation after each meaningful milestone and main merge for independent continuity. |

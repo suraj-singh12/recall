@@ -5,7 +5,8 @@ flowchart LR
   Dev["dev · integration"] --> Work["Bounded feature branch"]
   Work --> Check["Focused checks + PR"]
   Check --> Dev
-  Dev -->|Accepted promotion| Stable["main · stable baseline"]
+  Dev --> Stage["Staging acceptance"]
+  Stage -->|Owner approval| Stable["main · stable baseline"]
   Stable --> Review["Review docs and current state"]
 ```
 

@@ -10,7 +10,7 @@
 
 | Area | State | Evidence / next action |
 |---|---|---|
-| Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; minor refinements can be considered during real implementation |
+| Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
 | Native shells | NOT TESTED | Time-boxed Tauri macOS/Windows and Kotlin/JNI Android installation/share spikes |
 | Browser-only / extension | NOT TESTED | Actual WebCrypto/IndexedDB, native messaging, account binding, fallback and restart cases |
@@ -52,3 +52,5 @@ Start with the bounded [M0 validation plan](M0_VALIDATION.md), reconciled with [
 | 2026-12-30 | Repository-only handoff, decisions, requirements, M0 test plan, SOP and plain-language user-docs established. | M0 remains next; no new implementation or qualification inferred from this documentation. |
 
 30 December 2026 · [Cloud coordination](CLOUD.md) documented. No M0 execution, cloud access qualification or release implied. The owner authorizes each assignment separately.
+
+30 December 2026 · D24–D29 recorded in the same documentation PR. Product checks inapplicable to this documentation change. M0 remains unstarted.
