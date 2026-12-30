@@ -1,0 +1,20 @@
+{
+  "task": "RCL-FX-01",
+  "kind": "REQUEST",
+  "attempt": 1,
+  "seq": 1,
+  "revision": "1b19f89ffce322fdb9ce998817acf5145c2e523c",
+  "reply_to": "1b19f89ffce322fdb9ce998817acf5145c2e523c",
+  "sha": "1b19f89ffce322fdb9ce998817acf5145c2e523c",
+  "plan": {
+    "request": "recall/RCL-FX-01/request",
+    "result": "recall/RCL-FX-01/result",
+    "protocol": "1cb109d8004bd8fa6cf3dce3eb04f7bfbc1962ce",
+    "budget": "Zero spend. Included capacity only. Stop if unavailable.",
+    "seconds": 900,
+    "deadline": 1798726771,
+    "scope": "Disposable synthetic transport check only. No product change, implementation branch, PR, account changes, service or deployment. No RCL0 authority.",
+    "test": "Only the authorized owner GitHub connection may write. Verify request signature and activity, then create result branch at revision. Write ACK as status.json, then OUTPUT as receipt.json with tests equal to DRAFT and evidence equal to {}. Use separate verified commits, one push per message. Wait for coordinator CORRECTION_REQUIRED, then ACK and OUTPUT with tests equal to READY, then await ACCEPT. Follow docs/CLOUD.md at protocol revision. Stop after 15 minutes or deadline, whichever comes first. Preserve the last SHA. If GitHub access, signing or active polling is unavailable report the exact limitation. Never invent review or approval."
+  },
+  "scope_hash": "7bf634f475820435b4ceea24336116487e6c2734c253a41ea26cf8428e0850b3"
+}
