@@ -24,17 +24,24 @@ Open http://127.0.0.1:4173 in a browser. No build or package installation is req
 - On-device extraction, search and evidence-backed patterns. No cloud AI or passive surveillance.
 - ₹0 operating and development-service budget; no purchases or paid subscriptions.
 
-## Project documentation
+## Start here
 
 | Start here | Purpose |
 |---|---|
+| [Owner and user guides](user-docs/README.md) | Simple guides, system map and commands |
+| [Developer handoff](docs/HANDOFF.md) | Full context for a new agent, no conversation required |
 | [Current state](docs/STATE.md) | Live tracker, evidence, blockers and next step |
 | [Product specification](docs/PRODUCT.md) | Agreed features, privacy boundaries and design |
+| [Requirement and acceptance matrix](docs/REQUIREMENTS.md) | Exact behaviors and delivery gates |
+| [Decision register](docs/DECISIONS.md) | Settled choices, proposals and deferred ideas |
 | [System architecture](docs/ARCHITECTURE.md) | Proposed technologies, platform and sync feasibility |
 | [Prototype](prototype/README.md) | Exact v6.3 reference, run instructions and limitations |
-| [Engineering procedure](AGENTS.md) | Standing instructions for all contributors and agents |
+| [Standing agent instructions](AGENTS.md) | Mandatory starting point for contributors |
+| [Engineering SOP](docs/SOP.md) | Development, evidence and documentation maintenance |
+| [M0 qualification plan](docs/M0_VALIDATION.md) | First bounded feasibility assignment |
 | [Feasibility evidence](feasibility/README.md) | Initial reproducible synthetic checks |
 
 **Status:** design baseline and initial research complete; implementation and physical qualification have not started. No production service or app-store release exists.
 
 Licensing and redistribution terms have not been selected. Do not assume an open-source license solely because this repository is public.
+

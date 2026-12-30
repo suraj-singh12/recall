@@ -22,3 +22,9 @@ Native apps for Mac, Windows and Android; web hub equally important; iPhone via 
 
 ## Scope discipline
 No full implementation is implied by prototype. Native capture, cross-device sync, inference engines, notifications, real account security, storage and production qualification have separate gates. Shared spaces and separate private vault are deferred. Every additional feature must justify user value and have an agreed acceptance criterion. Track change in STATE and maintain architecture boundary.
+
+
+## Design detail from review
+The reference style is a premium native-feeling, calm experience: quick glance summary before interface controls; time and content type visible, not just item count. Prioritize essential actions at top and place less-used controls beneath. Avoid unrelated labels or equally loud elements. Give selected content a dedicated bounded view on mobile instead of rendering unbounded details below a full-page list. One consistent padding/spacing system, type, icon and button hierarchy; settings should not present arbitrary horizontal scrolling or random buttons. Show one direct search across recall modes, one direct list of today's memories on sharing, and one clear action row where possible. Keep Patterns level with other core navigation rather than a floating unrelated modal. Refine minor inconsistencies without redesigning functioning flows.
+
+See [observable acceptance matrix](REQUIREMENTS.md), [decision register](DECISIONS.md) and [prototype metrics](../prototype/docs/DESIGN_SYSTEM.md). Later agreed concepts remain staged: feature coverage in a mock does not mean readiness or a commitment to include everything in the first release.
