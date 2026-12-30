@@ -65,3 +65,55 @@ For the remaining attended gate, use the following with an independently recorde
 ```
 
 The interface check uses real HTML and an IPC stub in isolated Edge. It checks accessible roles, tab order, contrast, overflow, repeat suppression and cancellation. Native accessibility, persistence, tray and cold startup require separate installed checks.
+
+## Focused correction 2
+
+Use [standing gates at 3153891](https://github.com/suraj-singh12/recall/tree/31538910f28ad193846ada42004993f04b2ebdda). Browser scope is Edge. Keep the existing WebView control. The alternate capture surface is an optimized .NET Framework x64 child of the Tauri resident. Rust still owns writes and credentials. No WebView is created in native mode. Use a trusted disposable directory with both executables and known fixture bytes. Do not distribute this experiment.
+
+Build the control separately from 3bc5d7259527de53970f129a813aa8b4ff002d6d with the same release recipe or use its independently hash-verified release. Set $control and $controlHash accordingly. Use two fresh installs and the same external synthetic drag source in each. Run the following in stages with the setup variables above.
+
+```powershell
+$web=Join-Path $env:LAB web
+$win=Join-Path $env:LAB win
+$csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+& "$p/install.ps1" $control $controlHash $web
+& "$p/install.ps1" $b (Get-FileHash $b).Hash $win
+& $csc /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ "/out:$win\RecallCapture.exe" "$p\Capture.cs"
+foreach($dir in $web,$win){
+    & $csc /nologo /target:winexe "/out:$dir\DropSource.exe" "$p\DropSource.cs"
+}
+Get-FileHash "$win/*.exe"
+py -u "$p/lifecycle.py" $web web resident
+# Stop the control and its drag source before starting the candidate.
+py -u "$p/lifecycle.py" $win win native-resident
+```
+
+Start the matching DropSource in another shell. Keep only one resident. Wait for shortcut registration and at least 12 cold samples. Use Ctrl+Alt+Shift+F10 to open Today and Alt+F4 to destroy one warm-up view. Open again. Repeat the following three times, allowing at least six consecutive stable samples per visible and destroyed state (prefer ten seconds).
+
+1. Observe the visible view at 440 × 360 logical pixels. Close with Alt+F4 or exercise Cancel and Escape on native.
+2. Confirm zero windows in the receipt and only the console child in the CSV. Use Ctrl+Alt+Shift+F9 from DropSource. Wait for one shortcut Saved entry and at least one CSV row with that state.
+3. Open Today with the registered F10 chord. Require the count to increase by one. Let the final reopen settle too.
+
+Use the same measure.ps1 script on both. summarize.py expects the observed child counts (7 WebView control, 2 native, 1 closed). Inspect the local CSV if topology changes. Never filter out descendants to meet a budget. Read the last three samples of each six-row interval by median total working set. The second and third visible observations also serve as the first two reopens.
+
+Before stopping the native process, repeat F10 while open, double-click Save memory once, then use Shift+Tab, Down, Tab and Enter to append to Memory 1. Wait beyond the system double-click interval between actions. With New memory selected again, drop the three fixtures together from DropSource. Require two groups of two and three. The view expands vertically as destinations appear. Close DropSource. Verify before and after killing only the path-checked resident PID in fixture/pid. The sampler also stops its own process on timeout.
+
+```powershell
+py "$p/summarize.py" "$web/web.csv" "$win/win.csv"
+$exe="$win/recall-probe.exe"
+& $exe --verify
+& $exe --native-list
+node "$p/check-groups.cjs" $win
+& $exe --native-narrow
+& $exe --native-large
+```
+
+Launch each separately. Check keyboard order, append selection, cancellation, status and restored counts at 320 logical pixels and 1.5× process-local scale. Closing the view leaves the resident running. Stop that test PID before each launch. Run edge.cjs and host-test.cjs as above once with all windows destroyed, then verify the group digest again. Run desktop/check.py with --kill, then --native separately to compare restored counts. Use --batch only after recording expected counts. Run --clean for both installs after stopping their processes.
+
+For offline declaration validation only, set $sdk to the installed Windows SDK x64 MakeAppx.exe and run the following with a fresh destination.
+
+```powershell
+& "$p/package-check.ps1" -Binary $exe -Directory "$env:LAB/package" -MakeAppx $sdk
+```
+
+This checks an unsigned manifest and extraction with placeholder assets. There is no registered identity or activation handler. Do not sign or register. The independent physical tray gate above still requires an actual dismissal followed by a single menu selection.
