@@ -1,0 +1,1 @@
+{"productName":"Recall Probe","version":"0.0.1","identifier":"local.recall.synthetic","build":{"frontendDist":"ui"},"app":{"withGlobalTauri":true,"windows":[{"title":"Recall · synthetic feasibility","width":440,"height":300}],"security":{"csp":"default-src 'self'; style-src 'unsafe-inline'; connect-src ipc: http://ipc.localhost"}},"bundle":{"active":false}}

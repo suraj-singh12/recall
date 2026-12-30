@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Recall synthetic routing proof",
+  "version": "0.0.1",
+  "permissions": ["nativeMessaging"],
+  "background": {"service_worker":"worker.js"},
+  "content_security_policy":{"extension_pages":"script-src 'self'; object-src 'none'; connect-src 'none'"}
+}

@@ -8,7 +8,7 @@
 
 ## 2. Development cycle
 
-`main` is stable accepted source, `dev` integration, `feature/<bounded-scope>` (or `docs/<scope>`) branched from current dev. Commit reproducible atomic changes, including applicable documentation and tests. Open PR into dev with source revision, scope, evidence, rollback and remaining limitations. Review diff and credentials/data exposure. Qualify only relevant jobs; record failure rather than relabeling or endless reruns. Integrate accepted changes into dev, then promote qualified dev to main with owner authorization when appropriate; never publish a release or service by implication. No force-push, history rewrite, permission change, signing-key upload or destructive migration.
+`main` is stable accepted source, `dev` integration, `feature/<bounded-scope>` (or `docs/<scope>`) branched from current dev. Commit reproducible atomic changes, including applicable documentation and tests. Open PR into dev with source revision, scope, evidence, rollback and remaining limitations. Review diff and credentials/data exposure. Qualify only relevant jobs; record failure rather than relabeling or endless reruns. Integrate reviewed changes into dev, verify staging acceptance, then promote qualified dev to main only with owner approval; never publish a release or service by implication. No force-push, history rewrite, permission change, signing-key upload or destructive migration.
 
 Documentation-only maintenance uses the same branch workflow and focused link/command/static-source checks, not a redundant full OS CI matrix. Initial public baseline at 24ba2e3 is already owner-authorized and not a feature release.
 
@@ -28,3 +28,25 @@ Documentation-only maintenance uses the same branch workflow and focused link/co
 
 ## 5. Do not reopen settled decisions
 The owner continues to discuss ideas; record new decisions rather than relying on chat. If a new proposal contradicts an agreed boundary, show concrete evidence and request a decision before expanding scope. Do not create a second tracker, agent coordinator, hidden data collector or mandatory AI backend.
+
+## 6. PR acceptance gates
+
+Apply to A, B and C. The coordinator reviews independently. Record the actual candidate SHA, original tree ID, checksum result and scope at every PR acceptance. Stop on drift. Never regenerate the reference to make a check pass. Only the owner can approve a successor.
+
+Run from a clean checkout of the exact PR tip with original history available. The tree covers all 17 tracked entries including the manifest and guides. The original manifest also verifies 14 distribution files.
+
+```sh
+set -eu
+base=24ba2e394a9c51df227c13cb529b7d73848c25a9
+tree=8dc2f39b79e1b3735102a3a670bb8fc95a9f7386
+test "$(git rev-parse "$base:prototype")" = "$tree"
+test "$(git rev-parse HEAD:prototype)" = "$tree"
+test -z "$(git status --porcelain --untracked-files=all --ignored -- prototype/)"
+git show "$base:prototype/SHA256SUMS" | shasum -a 256 -c -
+```
+
+Before coding, map affected capabilities to reference screens, interactions and failure states. List risks, dependencies and missing evidence. Work independently inside the agreed task. Bring material decisions together for owner review. Keep one worker and one reviewed PR. Reuse same-scope proof where revision and environment still apply.
+
+Before product submission, exercise the separate running implementation on mobile and desktop alongside v6.3. Follow each changed workflow end to end with synthetic data. Compare hierarchy, controls, typography, spacing, focus, navigation and feedback. Check narrow and wide layouts, keyboard and touch, legibility, assistive labels, denied permissions, offline save, restart persistence and recovery after interruption. Record device, viewport, expected and observed behavior, failures and corrections. Block missing capability, generic substitutes, unapproved redesign or missing required evidence even if CI passes. Documentation-only work records product checks as inapplicable with reason and still verifies the frozen tree and links.
+
+Use the [development sequence](../user-docs/DEVELOPMENT_CYCLE.md). Confirm staging acceptance before owner-approved main. Never infer release permission. Keep intelligence local and data private. Enforce ₹0 and workers.dev-only hosting. No provisioning by implication. At each material milestone and every main merge review and update STATE, HANDOFF, decisions, engineering docs and user guidance together.

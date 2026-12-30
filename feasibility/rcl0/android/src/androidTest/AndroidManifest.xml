@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider android:name="org.recall.probe.Fixtures"
+            android:authorities="org.recall.probe.fixtures"
+            android:exported="false" android:grantUriPermissions="true">
+        </provider>
+        <activity android:name="org.recall.probe.FixtureActivity" android:exported="true"/>
+    </application>
+</manifest>

@@ -41,7 +41,7 @@ Open http://127.0.0.1:4173 in a browser. No build or package installation is req
 | [M0 qualification plan](docs/M0_VALIDATION.md) | First bounded feasibility assignment |
 | [Feasibility evidence](feasibility/README.md) | Initial reproducible synthetic checks |
 
-**Status:** design baseline and initial research complete; implementation and physical qualification have not started. No production service or app-store release exists.
+**Status** · [RCL0 feasibility findings](docs/RCL0_REVIEW.md) ready for review. Synthetic proofs only. No released app or production service.
 
 Licensing and redistribution terms have not been selected. Do not assume an open-source license solely because this repository is public.
 

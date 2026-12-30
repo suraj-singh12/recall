@@ -1,5 +1,7 @@
 # Recall — repository handoff
 
+[Current feasibility review](RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
+
 **Audience:** any developer or coding agent starting without prior conversation.  
 **Prepared:** 2026-12-30. This is a maintained entry point, not a replacement for the live tracker.
 
@@ -39,8 +41,12 @@ The UX is the clarity of a premium native product: capture immediately, glance a
 
 ## Next work
 
-The first implementation assignment is bounded M0, not a full application. Prove individual platform capture/availability, browser routing, encryption and storage contracts without paid accounts, real data or release. See the live STATE tracker for the actual next action, known blockers and exact acceptance gate. Start on current dev in a feature branch. Reuse prior evidence; do not repeat work just to create more logs. If new architecture contradicts a requirement, stop at the gate and record the concrete reason and alternative.
+Resume from [STATE](STATE.md) and [RCL0 review](RCL0_REVIEW.md). Reuse the linked platform results. The [Android physical procedure](../feasibility/rcl0/android/README.md) waits for an approved phone. No automatic worker restart or promotion.
 
 ## Handoff discipline
 
 An agent should be able to recover why a feature exists, how it behaves, what passed, what failed, what remains and what to do next from this repository. The owner may continue to discuss future ideas separately; update affected authoritative records when decisions are made. Do not pretend unapproved suggestions are decisions. No ongoing conversation is required to resume an already-agreed task.
+
+For an owner-selected cloud assignment, follow the [bounded exchange and recovery procedure](CLOUD.md). Read both task branches before resuming. No active assignment is implied by this document.
+
+[Standing gates](SOP.md#6-pr-acceptance-gates) apply equally to A/B/C. Verify the full frozen prototype at every review. D24–D29 supersede conflicting proposals.
