@@ -1,0 +1,145 @@
+/* Recall design system: consistent semantic controls across the established v6.2 layouts.
+   Role-based components intentionally coexist with the existing layout rules.
+   4/8/12/16/24 spacing, 10px controls, 12px cards, 14px controls / 12px metadata. */
+:root{
+ --rc-s1:4px;--rc-s2:8px;--rc-s3:12px;--rc-s4:16px;--rc-s6:24px;
+ --rc-control:40px;--rc-compact:36px;--rc-icon-control:36px;
+ --rc-radius:9px;--rc-card:12px;--rc-font:14px;--rc-label:14px;--rc-small:12px;
+ --rc-action:#276a55;--rc-action-hover:#215b4a;--rc-action-text:#fff;--rc-danger:#a94842;--rc-danger-hover:#8e3833;
+ --rc-focus:#276a55;--rc-neutral-hover:var(--shade);
+}
+.mobile{--rc-control:42px;--rc-compact:40px;--rc-icon-control:38px}
+@media(max-width:580px){.shell,.modal{--rc-control:42px;--rc-compact:38px;--rc-icon-control:38px}}
+:is(#shell,#overlay) [data-ui]{
+ font-family:inherit;letter-spacing:0;box-sizing:border-box;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+:is(#shell,#overlay) [data-ui]:focus-visible,:is(#shell,#overlay) :is(input,textarea,select,summary):focus-visible{
+ outline:2px solid var(--rc-focus);outline-offset:2px;
+}
+:is(#shell,#overlay) [data-ui]:disabled{opacity:.46;cursor:default;pointer-events:none}
+:is(#shell,#overlay) [data-ui="primary"],:is(#shell,#overlay) [data-ui="danger"],:is(#shell,#overlay) [data-ui="secondary"],:is(#shell,#overlay) [data-ui="toggle"]{
+ display:inline-flex;align-items:center;justify-content:center;gap:var(--rc-s2);min-height:var(--rc-control);
+ padding:9px 14px;border:1px solid transparent;border-radius:var(--rc-radius);
+ font-weight:650;font-size:var(--rc-font);line-height:1.2;text-align:center;white-space:nowrap;text-decoration:none;
+}
+:is(#shell,#overlay) [data-ui="primary"]{background:var(--rc-action);color:var(--rc-action-text)}
+:is(#shell,#overlay) [data-ui="primary"]:hover:not(:disabled){background:var(--rc-action-hover)}
+:is(#shell,#overlay) [data-ui="danger"]{background:var(--rc-danger);color:#fff}
+:is(#shell,#overlay) [data-ui="danger"]:hover:not(:disabled){background:var(--rc-danger-hover)}
+:is(#shell,#overlay) [data-ui="secondary"],:is(#shell,#overlay) [data-ui="toggle"]{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:is(#shell,#overlay) [data-ui="secondary"]:hover:not(:disabled),:is(#shell,#overlay) [data-ui="toggle"]:hover:not(:disabled){background:var(--rc-neutral-hover)}
+:is(#shell,#overlay) [data-ui="toggle"][aria-pressed=true]{background:var(--green-light);color:var(--green);border-color:var(--green)}
+:is(#shell,#overlay) [data-ui-size="compact"]{min-height:var(--rc-compact);padding:7px 11px;font-size:13px}
+:is(#shell,#overlay) [data-ui="primary"]>.icon,:is(#shell,#overlay) [data-ui="danger"]>.icon,:is(#shell,#overlay) [data-ui="secondary"]>.icon,:is(#shell,#overlay) [data-ui="toggle"]>.icon{width:17px;height:17px;flex:none}
+:is(#shell,#overlay) [data-ui="icon"]{display:inline-grid;place-items:center;min-width:var(--rc-icon-control);width:var(--rc-icon-control);height:var(--rc-icon-control);min-height:var(--rc-icon-control);padding:0;border:1px solid var(--line);border-radius:var(--rc-radius);background:var(--surface);color:var(--green);flex:none}
+:is(#shell,#overlay) [data-ui="icon"] .icon{width:18px;height:18px}
+:is(#shell,#overlay) [data-ui="icon"]:hover:not(:disabled){background:var(--green-light);border-color:var(--line)}
+#overlay [data-ui="icon"].close{border:0;background:var(--shade);color:var(--ink)}
+#shell .searchbox [data-ui="icon"][data-ui-size="inline"]{width:33px;min-width:33px;height:36px;min-height:36px;background:none;border:0}
+#shell .searchbox [data-ui="icon"][data-ui-size="inline"]:hover{background:var(--green-light)}
+#shell .date-controls [data-ui="icon"]{border:0;background:none;color:var(--green);min-width:34px;width:34px}
+#shell .date-controls [data-ui="icon"].small-calendar{background:var(--shade)}
+#shell .date-controls .today-btn[data-ui=secondary]{padding:7px 9px;min-height:36px;font-size:12px}
+#shell .date-controls [data-ui="icon"] .icon{width:17px;height:17px}
+#shell .toolbar [data-ui="primary"][data-ui-size="capture"]{min-height:42px;height:42px}
+#shell.mobile .toolbar [data-ui="primary"][data-ui-size="capture"]{width:42px;min-width:42px;padding:0}
+#shell.mobile .toolbar [data-ui="primary"][data-ui-size="capture"] .icon{width:23px;height:23px}
+@media(max-width:580px){#shell .toolbar [data-ui="primary"][data-ui-size="capture"]{width:42px;height:42px;min-width:42px;padding:0}#shell .toolbar [data-ui="primary"][data-ui-size="capture"] .icon{width:23px;height:23px}}
+@media(max-width:350px){#shell .searchbox [data-ui="icon"][data-ui-size="inline"]{width:29px;min-width:29px}#shell .date-controls [data-ui="icon"]{min-width:30px;width:30px}}
+:is(#shell,#overlay) [data-ui="text"],:is(#shell,#overlay) [data-ui="back"]{
+ display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;min-height:36px;
+ padding:7px 2px;color:var(--green);font-weight:650;font-size:13px;line-height:1.35;
+ border:0;background:transparent;border-radius:var(--rc-radius);text-align:left;text-decoration:none;
+}
+:is(#shell,#overlay) [data-ui="text"]>.icon,:is(#shell,#overlay) [data-ui="back"]>.icon{width:17px;height:17px;flex:none}
+:is(#shell,#overlay) [data-ui="text"]:hover,:is(#shell,#overlay) [data-ui="back"]:hover{text-decoration:underline}
+#shell [data-ui="back"]{min-height:38px;padding:7px 0}
+#shell .quiet-search-hint [data-ui="text"]{min-height:0;display:inline;padding:0;font-size:inherit}
+#shell .quiet-footer-link[data-ui="text"]{color:var(--muted);margin-top:8px}
+#shell .v62-pager [data-ui="icon"]{width:36px;min-width:36px;height:36px;min-height:36px}
+#shell .v62-pager [data-ui="icon"]:disabled{opacity:.38}
+#shell .v63-top-action[data-ui-size="compact"]{min-height:36px;padding:7px 10px;font-size:13px}
+#shell .v62-detail-page .memory-add[data-ui=primary]{min-height:40px;padding:8px 12px;font-size:14px}
+#shell .v63-top-with-action [data-ui=back]{font-size:13px}
+:is(#shell,#overlay) .modal-actions{display:flex;gap:var(--rc-s2);align-items:center;justify-content:flex-end;margin-top:var(--rc-s4);flex-wrap:wrap}
+:is(#shell,#overlay) .modal-actions>[data-ui]{flex:none}
+:is(#shell,#overlay) .modes,:is(#shell,#overlay) .choices{
+ display:inline-flex;align-items:center;gap:3px;background:var(--shade);border:1px solid var(--line);padding:3px;border-radius:var(--rc-radius);
+}
+:is(#shell,#overlay) :is(.modes,.choices) [data-ui="segment"]{
+ color:var(--muted);background:transparent;border:1px solid transparent;border-radius:7px;
+ font-weight:600;font-size:13px;line-height:1.2;padding:7px 10px;min-height:32px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+}
+:is(#shell,#overlay) :is(.modes,.choices) [data-ui="segment"].active{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:0 1px 3px #14281f12;font-weight:650}
+:is(#shell,#overlay) :is(.modes,.choices) [data-ui="segment"] .icon{width:15px;height:15px}
+@media(max-width:350px){#shell .modes [data-ui="segment"]{padding:6px 7px;font-size:12px}#shell .quiet-device select{max-width:108px}}
+/* Uniform navigational rows. The approved layouts are unchanged; just standardize the controls. */
+:is(#shell,#overlay) .settings-category-list{border:1px solid var(--line);border-radius:var(--rc-card);background:var(--surface);overflow:hidden}
+:is(#shell,#overlay) .settings-category-list .settings-category[data-ui="row"]{display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface);width:100%;text-align:left;min-height:58px;padding:11px 12px!important;color:var(--ink)}
+:is(#shell,#overlay) .settings-category-list .settings-category[data-ui="row"]:last-child{border-bottom:0}
+:is(#shell,#overlay) .settings-category-list .settings-category[data-ui="row"]:hover{background:var(--shade)}
+:is(#shell,#overlay) .settings-category-icon,:is(#shell,#overlay) .device-icon{display:grid;place-items:center;flex:none;background:var(--green-light);color:var(--green);border-radius:8px;width:34px;height:34px}
+:is(#shell,#overlay) .settings-category-icon .icon,:is(#shell,#overlay) .device-icon .icon{width:19px;height:19px}
+:is(#shell,#overlay) .settings-category-name{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+:is(#shell,#overlay) .settings-category-name b{font-size:var(--rc-label);font-weight:650;line-height:1.35}
+:is(#shell,#overlay) .settings-category-name small{font-size:var(--rc-small);line-height:1.4;color:var(--muted);margin:0}
+:is(#shell,#overlay) .settings-category-chevron,:is(#shell,#overlay) .settings-category-name+.icon{width:16px;height:16px;color:var(--muted);flex:none}
+:is(#shell,#overlay) .settings-category-chevron>.icon{width:16px;height:16px}
+:is(#shell,#overlay) .settingsline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);min-height:56px}
+:is(#shell,#overlay) .settingsline>div:first-child{flex:1;min-width:0}
+:is(#shell,#overlay) .settingsline label,:is(#shell,#overlay) .device-info b{font-size:var(--rc-label);font-weight:650;line-height:1.35;color:var(--ink)}
+:is(#shell,#overlay) .settingsline p,:is(#shell,#overlay) .device-info small{font-size:var(--rc-small);line-height:1.4;color:var(--muted);margin:4px 0 0}
+:is(#shell,#overlay) .settingsline button,:is(#shell,#overlay) .device-row button{flex:none}
+:is(#shell,#overlay) .device-row,:is(#shell,#overlay) .reminder-item{min-height:58px;padding:11px 12px;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--rc-card);align-items:center}
+:is(#shell,#overlay) .device-info,:is(#shell,#overlay) .reminder-item>span,:is(#shell,#overlay) .reminder-item>div:first-child{flex:1;min-width:0}
+:is(#shell,#overlay) .reminder-item b{font-size:var(--rc-label);line-height:1.35;font-weight:650}
+:is(#shell,#overlay) .reminder-item small{font-size:var(--rc-small);line-height:1.4;color:var(--muted)}
+:is(#shell,#overlay) .reminder-item>div:last-child:not(:first-child){display:flex;align-items:center;gap:6px}
+:is(#shell,#overlay) .v63-pack-row,:is(#shell,#overlay) .v63-pack-capture{padding:11px 12px;min-height:58px;gap:10px}
+:is(#shell,#overlay) .v63-pack-row b,:is(#shell,#overlay) .v63-pack-capture b{font-size:var(--rc-label);font-weight:650;line-height:1.35}
+:is(#shell,#overlay) .v63-pack-row small,:is(#shell,#overlay) .v63-pack-capture small{font-size:var(--rc-small);line-height:1.4;color:var(--muted)}
+:is(#shell,#overlay) .related[data-ui="row"]{min-height:52px;padding:9px 11px;border-radius:var(--rc-card);gap:10px}
+:is(#shell,#overlay) .related[data-ui="row"] b{font-size:var(--rc-label);font-weight:650;line-height:1.35}
+:is(#shell,#overlay) .related[data-ui="row"] small{font-size:var(--rc-small);line-height:1.4}
+:is(#shell,#overlay) .related[data-ui="row"] .thumb{width:38px;height:36px}
+:is(#shell,#overlay) .related[data-ui="row"]:hover,:is(#shell,#overlay) .v63-pack-row:hover,:is(#shell,#overlay) .share-memory-row:hover{background:var(--shade)}
+:is(#shell,#overlay) :is(.chain-row,.share-memory-row,.share-memory-new)[data-ui="row"]{min-height:52px}
+:is(#shell,#overlay) :is(.chain-copy,.share-memory-row>span:nth-child(2)) b{font-size:var(--rc-label);line-height:1.35;font-weight:650}
+:is(#shell,#overlay) :is(.chain-copy,.share-memory-row>span:nth-child(2)) small{font-size:var(--rc-small);line-height:1.4;color:var(--muted)}
+/* Forms use one border treatment and one rhythm across settings, reminders, capture and share. */
+:is(#shell,#overlay) :is(input[type="text"],input[type="search"],input[type="date"],input[type="time"],textarea,select):not(#searchInput):not(#v6ShareSearch){
+ font-family:inherit;font-size:14px;color:var(--ink);line-height:1.4;background:var(--surface);border:1px solid var(--line);border-radius:var(--rc-radius);padding:9px 11px;min-height:var(--rc-control);box-sizing:border-box;
+}
+:is(#shell,#overlay) :is(input[type="text"],textarea){font-size:16px}
+:is(#shell,#overlay) :is(.quiet-device select,.quiet-save-destination select,.capture-type-row select){background:var(--shade);min-height:38px}
+:is(#shell,#overlay) :is(.field-label,.refine-field>span,.capture-type-row label,.quiet-save-destination label,.reminder-fields label){font-size:13px;font-weight:650;color:var(--ink);line-height:1.35}
+:is(#shell,#overlay) :is(.refine-field,.capture-type-row,.quiet-save-destination){gap:var(--rc-s3)}
+:is(#shell,#overlay) .refine-field{padding:11px 0;min-height:54px}
+:is(#shell,#overlay) .v63-pack-selection-head b{font-size:var(--rc-label)}
+:is(#shell,#overlay) :is(.v63-picker-row label>span,.v63-picker-children span) b{font-size:var(--rc-label);line-height:1.35}
+:is(#shell,#overlay) :is(.hint,.settings-footnote){font-size:13px;line-height:1.55;color:var(--muted)}
+:is(#shell,#overlay) :is(.pill,.material){border-radius:6px;font-size:11px;font-weight:600}
+body[data-theme="dark"]{--rc-action:#387c58;--rc-action-hover:#306d4d;--rc-focus:#8ec9a5;--rc-danger:#b04a43;--rc-danger-hover:#933c35}
+body[data-theme="dark"] :is(#shell,#overlay) [data-ui="primary"]{color:#fff}
+/* Respect responsive visibility; role styles do not reveal hidden alternate date buttons. */
+#shell:not(.mobile) .date-controls .small-calendar{display:none}
+#shell.mobile .date-controls .today-btn{display:none}
+@media(max-width:580px){#shell:not(.mobile) .date-controls .small-calendar{display:inline-grid}#shell:not(.mobile) .date-controls .today-btn{display:none}}
+/* Feedback should never cover or intercept navigation. */
+#toast{pointer-events:none}
+@media(max-width:580px){#toast{bottom:78px;max-width:calc(100vw - 32px);text-align:center}}
+/* Settings share one grouped-row treatment and predictable action-column width. */
+#shell .rc-device-list{border:1px solid var(--line);border-radius:var(--rc-card);overflow:hidden;background:var(--surface)}
+#shell .rc-device-list .device-row{border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;min-height:58px}
+#shell .rc-device-list .device-row:last-child{border-bottom:0}
+#shell [data-ui="toggle"]{min-width:76px}
+#shell.mobile .settingsline:has(>.choices){flex-direction:column;align-items:stretch;gap:9px}
+#shell.mobile .settingsline:has(>.choices)>.choices{display:flex;align-self:stretch}
+#shell.mobile .settingsline:has(>.choices)>.choices button{flex:1}
+@media(max-width:580px){
+ #shell .settingsline:has(>.choices){flex-direction:column;align-items:stretch;gap:9px}
+ #shell .settingsline:has(>.choices)>.choices{display:flex;align-self:stretch}
+ #shell .settingsline:has(>.choices)>.choices button{flex:1}
+}
+body[data-theme="dark"] #shell .bottomnav button,body[data-theme="dark"] #shell .sidebar .nav button:not(.active){color:var(--muted)}
+body[data-theme="dark"] #shell .bottomnav button.active,body[data-theme="dark"] #shell .sidebar .nav button.active{color:var(--green)}

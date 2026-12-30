@@ -1,0 +1,12 @@
+# Recall design system and Patterns concept
+
+Keep the accepted product layouts; do not redesign or add controls just to demonstrate a capability. The canonical control treatments are in `dist/design-system.css`, applied by `v64ControlRole` in `dist/app.js`.
+
+- Primary: green fill, one main affirmative action; danger uses a distinct red for irreversible demo choices. Secondary: neutral bordered control. Text/back: unobtrusive, readable. Icon-only: labelled, consistent target size. A choice segment, toggle or navigational row is not a primary action.
+- Common 4/8/12/16/24 spacing; 9px controls, 12px cards. Consistent labels, metadata, disabled and keyboard-focus states. Test 320px width before declaring mobile polish complete.
+- Compact memory list and focused capture are separate views. Wide layouts use a bounded split. Preserve list position and search on app Back.
+- Settings use consistent grouped rows and plain language. The offline pack New action remains available when packs already exist; users can edit packs and select whole memories or individual captures.
+- Patterns is a first-class destination, not another modal mode. This prototype computes observations from synthetic saved records locally in browser memory. The provisional threshold is at least 4 unique memory IDs across 3 distinct days spanning at least 5 calendar days. Counts of captures within one memory must not inflate memory counts. Every graph node opens the supporting capture, and the complete evidence list is available. A sparse separate account must show the empty state. Observations describe intentional saving, never ambient behavior, identity, or psychology. No cloud inference, real embeddings, or external agent integration is implemented. Future true local engine should validate threshold/model choices and preserve provenance, account separation and privacy.
+- Reference principles: Apple HIG tab bars, toolbars, charting data and design principles; Obsidian local graph (focus on one relationship rather than a cluttered global graph).
+
+Verified in the interactive concept: 320/375 mobile and desktop views, standardized primary/secondary/toggle metrics, dark theme, grouped device controls, 16 preview flows, existing capture/search, 14-day/7-day pattern periods, evidence/back links, sparse second account, distinct-memory counting (9 → 9 on append; 9 → 10 on new distinct memory). Tests use synthetic data; no production integration or physical native qualification.

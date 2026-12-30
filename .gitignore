@@ -1,0 +1,26 @@
+# Local state, credentials, private data and generated production products
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.log
+/private/
+/local-data/
+/user-data/
+/secrets/
+/.openai/
+/target/
+/node_modules/
+**/node_modules/
+**/.DS_Store
+**/__pycache__/

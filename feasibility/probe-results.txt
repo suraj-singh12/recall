@@ -1,0 +1,10 @@
+PASS Retry leaves one capture, index entry and pending event
+PASS Reopening preserves committed item; failed transaction absent
+PASS FTS exact query with account scoping returns only intended synthetic record
+PASS Retry does not resurrect tombstoned event
+HOST ONLY: 10k synthetic text inserts+index ms 323.2 lookup ms 0.43
+PASS 10k-record exact test returns expected 100 matches
+PASS Tesseract synthetic English screenshot extraction
+PASS Python AES-GCM and Node WebCrypto interoperate with bound synthetic metadata
+PASS Different authenticated account label fails decryption
+TOTAL 8 PASS; synthetic Linux-host primitives only

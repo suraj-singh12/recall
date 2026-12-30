@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Recall synthetic web feasibility</title>
+<body style="font:16px system-ui;margin:32px"><h1>Recall web primitive test</h1><pre id="report">Running…</pre>
+<script>
+(async()=>{
+const out=[];
+function check(label,v){if(!v) throw Error(label);out.push("PASS "+label)}
+const b=new Uint8Array(32);crypto.getRandomValues(b);
+const key=await crypto.subtle.importKey("raw",b,"AES-GCM",false,["encrypt","decrypt"]);
+const iv=crypto.getRandomValues(new Uint8Array(12)),aad=new TextEncoder().encode("synthetic-A");
+const secret=new TextEncoder().encode("Recall test capture");
+const bytes=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:aad},key,secret);
+let bad=false;try{await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode("synthetic-B")},key,bytes)}catch{bad=true}
+check("WebCrypto rejects changed account metadata",bad);
+const open=()=>new Promise((resolve,reject)=>{let r=indexedDB.open("recall-synthetic",1);r.onupgradeneeded=()=>r.result.createObjectStore("queue",{keyPath:"id"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+let db=await open();await new Promise((resolve,reject)=>{let tx=db.transaction("queue","readwrite");tx.objectStore("queue").put({id:"fixed",bytes,iv,aad});tx.objectStore("queue").put({id:"fixed",bytes,iv,aad});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();
+db=await open();let rows=await new Promise((resolve,reject)=>{let r=db.transaction("queue").objectStore("queue").getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});db.close();
+check("IndexedDB durable transaction reopened with single retry ID",rows.length===1);
+const restored=await crypto.subtle.decrypt({name:"AES-GCM",iv:rows[0].iv,additionalData:rows[0].aad},key,rows[0].bytes);
+check("Encrypted browser capture round trip",new TextDecoder().decode(restored)==="Recall test capture");
+check("Secure context on loopback",isSecureContext);
+out.push("Storage persistence granted: "+(await navigator.storage.persisted()));
+out.push("OPFS available: "+!!navigator.storage.getDirectory);
+indexedDB.deleteDatabase("recall-synthetic");
+document.querySelector("#report").textContent=out.join("\n");
+})().catch(e=>document.querySelector("#report").textContent="FAIL "+e.message)
+</script></body>
