@@ -2,7 +2,9 @@
 
 **Updated:** 2026-12-30  
 **Current milestone:** M0 — platform and architecture feasibility.  
-**Design baseline:** v6.3, preserved in [prototype](../prototype/README.md).
+**Design baseline:** v6.3, preserved in [prototype](../prototype/README.md).  
+**Original source baseline:** [24ba2e3](https://github.com/suraj-singh12/recall/commit/24ba2e394a9c51df227c13cb529b7d73848c25a9), preserved prototype identical to accepted source.  
+**Current assignment:** M0 not started; documentation handoff expanded. Check live refs rather than using original baseline as current HEAD.
 
 ## Status
 
@@ -29,7 +31,7 @@
 
 ## Next bounded action
 
-Build the smallest independent platform proofs specified in [architecture section 8](ARCHITECTURE.md#8-execution-path). Measure the actual entry point and retain public-safe evidence. Use no paid service; do not start full feature development or deploy. Prioritize install/capture lifecycle, native bridge destination routing and storage/crypto compatibility; stop at explicit failed gates.
+Start with the bounded [M0 validation plan](M0_VALIDATION.md), reconciled with [handoff](HANDOFF.md), [decision register](DECISIONS.md), [requirements matrix](REQUIREMENTS.md) and [architecture](ARCHITECTURE.md). Build the smallest independent platform proofs. Measure the actual entry point and retain public-safe evidence. Use no paid service; do not start full feature development or deploy. Prioritize install/capture lifecycle, native bridge destination routing and storage/crypto compatibility; stop at explicit failed gates.
 
 ## Decisions and boundaries
 
@@ -38,3 +40,13 @@ Build the smallest independent platform proofs specified in [architecture sectio
 - Web account and local app routing is intentional and account-bound, no fallback that exposes private data.
 - Safari/iOS native distribution deferred; iPhone web route remains important.
 - All evidence here must be synthetic and sanitized. Do not put real account information or private prototype deployment URLs into this repo.
+
+
+## Milestone log
+
+| Date | Result / evidence | Remaining boundary |
+|---|---|---|
+| 2026-12-30 | v6.3 local interactive prototype accepted for design reference; 16 concept flows and distinct-memory Patterns threshold checked, see [design system](../prototype/docs/DESIGN_SYSTEM.md). | No functional native/browser or synchronization integration. |
+| 2026-12-30 | Architecture review and 8 synthetic Linux primitive checks, [receipt](../feasibility/probe-results.txt). | No physical or live browser results; provider proposals only. |
+| 2026-12-30 | Public sanitized repository initialized, prototype source verified byte-for-byte; baseline 24ba2e3 main/dev aligned. | No release, deployment, license or paid service. |
+| 2026-12-30 | Repository-only handoff, decisions, requirements, M0 test plan, SOP and plain-language user-docs established. | M0 remains next; no new implementation or qualification inferred from this documentation. |

@@ -1,0 +1,19 @@
+# Everyday Recall
+
+**Available today:** interactive sample-data design v6.3. No real library, live account, OS share receiver or notifications.
+
+To explore it, start the [local prototype](COMMANDS.md#try-the-design), then try these flows.
+
+| What you want to do | Flow in the intended product |
+|---|---|
+| Save an idea | Share to Recall → New memory or a visible memory from today. No mandatory title or classification. |
+| See the day | Today → a quick glimpse and time rail → select a moment. Filter all devices or a particular one. |
+| Reopen a memory | Select a memory, choose the capture. See the original and the available time, device and source. |
+| Find something | Use one Search bar. Type a clue, use voice or provide an image example when supported. Open supporting originals. |
+| Remember later | Set a reminder linked to the memory. Contextual reminders rely on explicitly supplied context and platform permissions. |
+| Resume a thought | Reopen the related memory/decision chain; continue with notes, links or pictures. |
+| See recurring interests | Open Patterns, select a recurring theme, inspect its evidence graph. A new or sparse account has no established pattern. |
+| Keep important material offline | Select memories/captures in an offline pack. Add or edit packs without overwriting existing data. |
+| Manage privacy | Settings → Data & privacy. Manage selected sources, devices, account, export/restore. |
+
+In the demo all content, transport states and account switching are synthetic simulations. Changing devices is a screen preview, not a live connection. The voice samples are bundled demonstration clips. For technical delivery status see [live state](../docs/STATE.md).
