@@ -1,12 +1,6 @@
 # Recall — live project tracker
 
-[Mac menu and local shortcut proof](../feasibility/rcl0/mac/README.md) passed with synthetic events. Chrome, Brave and Edge remain in scope. Android phone testing is deferred. No released app. [Windows report](https://github.com/suraj-singh12/recall/blob/0fab275215edd0b4b02adaaf02fbd4dbae445b13/results/RCL0-WINDOWS.md) remains partial. [Android emulator report](https://github.com/suraj-singh12/recall/blob/82b24abdef9b08479a3d5d11edda1e4fb75481e3/results/RCL0-ANDROID.md) covers encrypted storage and retry. RCL0 remains under review.
-
-**Updated:** 2026-12-30  
-**Current milestone:** M0 — platform and architecture feasibility.  
-**Design baseline:** v6.3, preserved in [prototype](../prototype/README.md).  
-**Original source baseline:** [24ba2e3](https://github.com/suraj-singh12/recall/commit/24ba2e394a9c51df227c13cb529b7d73848c25a9), preserved prototype identical to accepted source.  
-**Current assignment** [RCL0-01 Mac receipt](../feasibility/rcl0/mac/README.md) · Temporary installation, closed-window document open and isolated encrypted recovery passed. Windows correction 1 partial. Android emulator correction passed according to the returned report. No released app. Use synthetic samples only.
+**RCL0 · Feasibility review ready.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1 awaits a separate assignment. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -14,11 +8,18 @@
 |---|---|---|
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
-| Native shells | Mac local installation and restart PASS | Time-boxed Tauri macOS/Windows and Kotlin/JNI Android installation/share spikes |
-| Browser-only / extension | Partial PASS on Mac | Actual WebCrypto/IndexedDB, native messaging, account binding, fallback and restart cases |
+| Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
+| Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
 | Local engines | Candidates only | Verify pack/licensing/CPU/RAM and offline accuracy on actual targets |
-| Physical acceptance | OPEN | Mac limited proof. Windows and Android receipts available |
+| Physical acceptance | Bounded | Mac and Windows synthetic tests. Android device deferred. No production acceptance. |
+| Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; entire v6.3 tree frozen under PR 2 |
+| Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
+| Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
+| Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
+| Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
+| Local engines | Candidates only | Verify pack/licensing/CPU/RAM and offline accuracy on actual targets |
+| Physical acceptance | Bounded | Mac and Windows synthetic tests. Android device deferred. No production acceptance. |
 | Production deployment | NOT STARTED | No deployment/release authorization or paid account |
 | License | No decision | Public repository does not imply license |
 
@@ -33,7 +34,7 @@
 
 ## Next bounded action
 
-Review outstanding gates in the bounded [M0 validation plan](M0_VALIDATION.md), reconciled with [handoff](HANDOFF.md), [decision register](DECISIONS.md), [requirements matrix](REQUIREMENTS.md) and [architecture](ARCHITECTURE.md). Build the smallest independent platform proofs. Measure the actual entry point and retain public-safe evidence. Use no paid service; do not start full feature development or deploy. Prioritize install/capture lifecycle, native bridge destination routing and storage/crypto compatibility; stop at explicit failed gates.
+Review the [RCL0 findings](RCL0_REVIEW.md). Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. Integrate the combined review once, without replaying constituent drafts. Owner approval is required before main promotion or starting RCL1.
 
 ## Decisions and boundaries
 
@@ -58,3 +59,7 @@ Review outstanding gates in the bounded [M0 validation plan](M0_VALIDATION.md), 
 30 December 2026 · [Cloud coordination](CLOUD.md) documented. No M0 execution, cloud access qualification or release implied. The owner authorizes each assignment separately.
 
 30 December 2026 · D24–D29 recorded in the same documentation PR. Product checks inapplicable to this documentation change. M0 remains unstarted.
+
+2026-12-30 · Windows RCL0 source [c679af1](https://github.com/suraj-singh12/recall/commit/c679af1db61d183c284863ec83a73bbe5f27cc67), portable release build on Windows x64. Closed-window shortcut, three-file OLE drop, Edge lost-ACK retry and forced restart passed with synthetic fixtures. Tray click and Share Target blocked. Idle summed working set exceeded target. Verify tray activation interactively, profile WebView2 memory and qualify package identity separately before product acceptance. No promotion or RCL1. See the receipt above for exact boundaries.
+
+2026-12-30 · RCL0 review consolidated. [Windows correction 2, Mac and Android evidence, cost and deferred checks](RCL0_REVIEW.md). No release.
