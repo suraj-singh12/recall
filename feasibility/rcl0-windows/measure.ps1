@@ -52,7 +52,7 @@ function Measure-ProofTree {
 for($i=0;$i -lt $Samples -and !$parent.HasExited;$i++){
     $row=Measure-ProofTree
     if (!$row){break}
-    if ($Csv) {$row | Export-Csv -LiteralPath $Csv -Append -NoTypeInformation}
+    if ($Csv) {$row | Export-Csv -LiteralPath $Csv -Append}
     else {$row}
     if ($i+1 -lt $Samples) {Start-Sleep -Milliseconds $IntervalMs}
 }

@@ -42,3 +42,26 @@ node "$p/host-test.cjs" $exe
 Force-stop only the proof PID recorded in fixture/pid after checking its executable path. Relaunch via check.py with --kill to verify authenticated restart and terminate after readiness. Run the executable separately with --narrow and --zoom, quitting between runs. Run --batch for 50 more direct synthetic writer calls. Verify counts, timings and byte equality. Never run two GUI instances concurrently. No system network or DPI changes. The WebView uses an embedded page, restrictive CSP and process-only DNS/proxy simulation.
 
 Before deleting the private test directory, quit all test processes, run `& $exe --clean` and require exit 0. This deletes only the random generic test credential. No keys or profiles belong in Git. An interrupted session may need cleanup of its own registration and credential. The database contains clear routing metadata and AES-GCM sealed payloads. SQLCipher is an independent compatibility probe. No production security, browser pairing, visual parity or Share Target acceptance is implied.
+
+
+## Focused correction 1
+
+The optional --resident switch starts without creating a WebView. Ctrl+Alt+Shift+F10 or Today on the tray opens one view, or focuses it if already open. Cancel or Escape destroys that view without saving. Ctrl+Alt+Shift+F9 commits the fixed shortcut fixture. For the physical tray gate use only the actual tray menu. Registration, a shortcut or a simulated menu callback cannot substitute.
+
+For a matched profile use separate fresh installs of the pinned and corrected binaries. Supply -FixtureSource to install.ps1 to copy matching PNG, binary and Unicode inputs after byte comparison. Missing or different inputs fall back to the known synthetic bytes in the new installation. Use PowerShell 7.7 and the earlier environment. The commands below are separate runs. Stop one proof before the next.
+
+```powershell
+node "$p/interface.cjs"
+py -u "$p/profile.py" $before --baseline
+py -u "$p/profile.py" $d
+```
+
+Each profile warms up and kills one instance, then samples the proof tree approximately once per second to local CSV. Allow visible and closed states to settle. Close the window, check the receipt and invoke the capture shortcut from the fixture source. Baseline restarts automatically after eight seconds. In the corrected run use the Today shortcut to reopen, repeating three times, then stop only the verified test PID. Do not sum private bytes as a substitute for working set. Child CPU totals fall when children exit. CSV files stay local.
+
+For the remaining attended gate, use the following with an independently recorded binary hash. The script creates its own temporary fixture, prompts for window closure, menu dismissal and actual Capture, verifies zero then one decrypted tray row and forces a restart. It removes the generated test credential and directory on completion. The script requires a person to confirm real tray interaction.
+
+```powershell
+& "$p/tray-check.ps1" -Binary $b -ExpectedHash $expected
+```
+
+The interface check uses real HTML and an IPC stub in isolated Edge. It checks accessible roles, tab order, contrast, overflow, repeat suppression and cancellation. Native accessibility, persistence, tray and cold startup require separate installed checks.
