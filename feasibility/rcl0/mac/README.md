@@ -29,6 +29,13 @@ swiftc -module-cache-path "$QA/swift-cache" mac/vault.swift -o "$QA/vault"
 "$QA/vault" "$SQLPY" "$PWD/mac/store.py"
 ```
 
-For a trusted compatible Firefox use the existing browser.cjs from repo root with an isolated home. Prepare Library/Application Support/Firefox/Profiles and Library/Caches/Firefox/Profiles inside it. Point HOME and CFFIXED_USER_HOME there for the test process only. Keep normal OS protections enabled. Do not reuse the failed-signature build.
+Browser scope now covers Chrome, Brave and Edge. Earlier Firefox measurements are historical only.
 
 Proceed with evidence review only. M0 remains open for cross-platform proof. No new architectural commitment, release or promotion.
+
+
+## M0-B follow-up on physical Mac
+
+[Tested source ee49f7b](https://github.com/suraj-singh12/recall/commit/ee49f7b41fa6b3adc8ca42058b6d5e9999aa1d15). Run `bash feasibility/rcl0/mac/menu-test.sh` from the repository root in a graphical session. Installed Swift tools only, ₹0. The temporary AppKit accessory attached a status menu without a main window. Empty input refused. Synthetic Unicode on a private pasteboard matched the atomic file byte for byte. The first shifted shortcut failed. Local Command-K passed, retry reopened one event and a deliberate second event created exactly two files. Temporary build removed. The independent route suite passed rollback, retry identity, lost ACK, quota, replay, framing and authenticated media. Its default SQLite lacked cipher_version. See the prior separate SQLCipher receipt.
+
+This demonstrates AppKit menu dispatch and a synthetic local key equivalent alongside the earlier installed Tauri document-open proof. No global shortcut, manual menu selection, signed Share extension, Finder/Photos chooser, product UI integration or encryption claim for this disposable file. Keep native Share conditional. No system settings changed.

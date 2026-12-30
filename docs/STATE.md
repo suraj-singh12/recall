@@ -1,10 +1,12 @@
 # Recall — live project tracker
 
+[Mac menu and local shortcut proof](../feasibility/rcl0/mac/README.md) passed with synthetic events. Chrome, Brave and Edge remain in scope. Android phone testing is deferred. No released app. [Windows report](https://github.com/suraj-singh12/recall/blob/0fab275215edd0b4b02adaaf02fbd4dbae445b13/results/RCL0-WINDOWS.md) remains partial. [Android emulator report](https://github.com/suraj-singh12/recall/blob/82b24abdef9b08479a3d5d11edda1e4fb75481e3/results/RCL0-ANDROID.md) covers encrypted storage and retry. RCL0 remains under review.
+
 **Updated:** 2026-12-30  
 **Current milestone:** M0 — platform and architecture feasibility.  
 **Design baseline:** v6.3, preserved in [prototype](../prototype/README.md).  
 **Original source baseline:** [24ba2e3](https://github.com/suraj-singh12/recall/commit/24ba2e394a9c51df227c13cb529b7d73848c25a9), preserved prototype identical to accepted source.  
-**Current assignment** [RCL0-01 Mac receipt](../feasibility/rcl0/mac/README.md) · Temporary installation, closed-window document open and isolated encrypted recovery passed. Windows and Android pending. No released app. Use synthetic samples only.
+**Current assignment** [RCL0-01 Mac receipt](../feasibility/rcl0/mac/README.md) · Temporary installation, closed-window document open and isolated encrypted recovery passed. Windows correction 1 partial. Android emulator correction passed according to the returned report. No released app. Use synthetic samples only.
 
 ## Status
 
@@ -16,7 +18,7 @@
 | Browser-only / extension | Partial PASS on Mac | Actual WebCrypto/IndexedDB, native messaging, account binding, fallback and restart cases |
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
 | Local engines | Candidates only | Verify pack/licensing/CPU/RAM and offline accuracy on actual targets |
-| Physical acceptance | OPEN | Mac limited proof. Windows and Android pending |
+| Physical acceptance | OPEN | Mac limited proof. Windows and Android receipts available |
 | Production deployment | NOT STARTED | No deployment/release authorization or paid account |
 | License | No decision | Public repository does not imply license |
 

@@ -14,7 +14,6 @@ From repository root with Node 26.12.1 and Playwright 1.66.0 resolvable via NODE
 node feasibility/rcl0/routes.cjs
 node feasibility/rcl0/browser.cjs chromium "$CHROME"
 node feasibility/rcl0/browser.cjs chromium "$BRAVE"
-node feasibility/rcl0/browser.cjs firefox
 node feasibility/rcl0/extension.cjs
 ```
 
