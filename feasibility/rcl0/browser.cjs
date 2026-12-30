@@ -1,5 +1,6 @@
 // Execute from repository root with Playwright available via NODE_PATH.
-const { chromium, firefox } = require('playwright');
+if (process.argv[2] !== 'chromium') throw Error('Use chromium for Chrome, Brave or Edge');
+const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const http = require('node:http');
@@ -89,6 +90,6 @@ async function prove(browser, executablePath) {
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
 server.listen(0,'127.0.0.1',async()=>{
-  try{await prove(process.argv[2]==='firefox'?firefox:chromium,process.argv[3])}
+  try{await prove(chromium,process.argv[3])}
   catch(e){console.error(e);process.exitCode=1}finally{server.close()}
 });
