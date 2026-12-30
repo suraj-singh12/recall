@@ -106,10 +106,10 @@ D1 is a capped feasibility pilot, not a scalable video store. Full-resolution ph
 | 10,000 synthetic text records exact lookup | **PASS — 100 expected hits**; host-only 323.2 ms insertion/index and 0.43 ms lookup, not hardware/SLA |
 | Tesseract English test image | **PASS — isolated synthetic host** |
 | AES-GCM Python ↔ Node WebCrypto, wrong account AAD | **PASS — primitive compatibility only** |
-| Native packaging/share on Windows/macOS/Android | [Mac local bundle and document-open proof](../feasibility/rcl0/mac/README.md). Native Share unverified. Windows and Android pending. |
-| Browser IndexedDB/actual WebCrypto/OPFS | **NOT tested** — local preview connection refused; Node WebCrypto is not browser evidence |
-| Chrome/Brave/Edge native registration and web-only direct capture | **Docs-supported / NOT integrated** |
-| SQLCipher, Rust/JNI/WASM builds, offline models, key recovery, cloud quota, real sync | **NOT tested** |
+| [Android probe](../feasibility/rcl0/android/README.md) | API 34 emulator sharing, Keystore-wrapped SQLCipher, FTS5, snapshot recovery and test-only JNI passed. Physical M0-D deferred. |
+| [Mac](../feasibility/rcl0/mac/README.md) | Installed bundle and document open, separate AppKit shortcut, SQLCipher and disposable Keychain proofs. Signed Share unverified. |
+| [Browser routes](../feasibility/rcl0/README.md) | Chrome and Brave WebCrypto and IndexedDB probes, isolated Chromium messaging and web-only retry. Installed production bridge pending. |
+| Shared domain, offline models, production key recovery, live quota and sync | Unverified |
 | Production/public deployment | **Not started** |
 
 No real memories or cloud accounts used. The [small Python probe](../feasibility/probe.py) and [output](../feasibility/probe-results.txt) accompany this document; it does not implement Recall and does not prove security or app installation. Host was Linux x86_64, Python SQLite 3.55.0 with FTS5, Tesseract 5.5.0 English, Node 24.24.0. Neither current owner machine nor Android phone was connected.

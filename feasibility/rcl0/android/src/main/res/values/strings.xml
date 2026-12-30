@@ -1,0 +1,11 @@
+<resources>
+    <string name="capture">Capture</string>
+    <string name="new_memory">New memory</string>
+    <string name="unsupported">Unsupported share. Try a smaller selection.</string>
+    <string name="preview">%1$s\nAttachments · %2$d</string>
+    <string name="saving">Saving…</string>
+    <string name="saved">Saved locally</string>
+    <string name="failed">Could not save. Check file access and size, then share again.</string>
+    <string name="unreadable">Could not read local memories</string>
+    <string name="summary">Saved locally · %1$d\nPending checks · %2$d</string>
+</resources>
