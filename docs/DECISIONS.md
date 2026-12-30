@@ -2,6 +2,8 @@
 
 **Date of initial decisions:** December 2026. Status labels are deliberate: **Agreed** describes product intent, **Candidate** a proposal requiring evidence, **Deferred** work outside the immediate release path. Use this record and STATE rather than inferring decisions from demo behavior.
 
+30 December 2026 · D19 evidence · [Mac isolated SQLCipher and key recovery passed](../feasibility/rcl0/mac/README.md). Keep the cross-platform decision open.
+
 | ID | Status | Choice and reason |
 |---|---|---|
 | D01 | Agreed | Cross-device memory, not device-specific note storage. Mac, Windows, Android and web are equally meaningful surfaces; iPhone web/Shortcut route if native app distribution costs money. |
@@ -22,7 +24,7 @@
 | D16 | Deferred | Shared spaces and extra private vault feature not necessary for initial delivery; independent accounts and encryption are core, not collaboration. The ideas were discussed, retain them as later product decisions rather than adding UI now. |
 | D17 | Deferred | No agent-wide memory access. Optional personal agent on web for insights only may be explored later by explicit opt-in to a narrowly scoped derived report; default local insights need no agent. External transfer cannot be described as local processing. Never raw DB, credentials or keys. |
 | D18 | Candidate | Tauri 2/Rust desktop; Kotlin/Compose Android; TypeScript/React/Vite web and extension. Cross-platform Rust domain reuse/JNI/WASM subject to qualification. Same design and contract tests, not arbitrary code duplication. |
-| D19 | Candidate | [Mac isolated SQLCipher and key recovery passed](../feasibility/rcl0/mac/README.md). Keep the cross-platform decision open. SQLite/FTS5 and SQLCipher native, encrypted IndexedDB/cache and local browser worker. Tesseract/local platform OCR, whisper.cpp, optional compact embedding/visual models, deterministic graph. Choose after M0/M3 evidence; do not promise specific accuracy or speed before benchmarks. |
+| D19 | Candidate | SQLite/FTS5 and SQLCipher native, encrypted IndexedDB/cache and local browser worker. Tesseract/local platform OCR, whisper.cpp, optional compact embedding/visual models, deterministic graph. Choose after M0/M3 evidence; do not promise specific accuracy or speed before benchmarks. |
 | D20 | Candidate | Capped Workers Free/D1 Free + Firebase Spark account sign-in pilot. No provisioning approved; hard aggregate quota and key management must be tested. No metered R2/Blaze spend. Existing owner's hub or other verified free alternatives remain conditional. |
 | D21 | Candidate | Windows low-friction tray/drop baseline, native Share requires package identity. Certified Store MSIX might be distributed/signed at no cost after separate verified onboarding; do not buy a certificate or enroll without approval. See architecture. |
 | D22 | Candidate | Prototype Patterns threshold of at least four distinct memories across at least three dates spanning five days is a useful demo rule, not a locked production science/behavior threshold. Validate against corpus and explain counts. |
