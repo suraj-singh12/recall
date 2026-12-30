@@ -188,3 +188,109 @@ py "$p/desktop/check.py" $exe --kill
 Run bridge checks with the main window destroyed. Stop only the verified proof PID between independent GUI launches. For direct launches record that PID in fixture/pid before sampling from another shell. Use --clean after testing each installation.
 
 Both disposable test keys removed, no proof processes left, isolated profiles, tools and builds removed. Preserved the requested local attended kit without a credential, local measurement evidence, prior lab and original inputs. No private evidence or binary uploaded. No acceptance or promotion.
+
+## Focused correction 2 of 2 · 30 December 2026
+
+**PARTIAL PASS. Keep RCL0 open.** The optional native capture flow met the visible memory target. The default WebView flow still failed it. Actual tray interaction and Share activation remain unproved. No whole-product acceptance.
+
+### Execution and evidence boundaries
+
+- 17:37:17–18:05:09 UTC through cleanup and feature readback, report prepared through 18:06 UTC in the same session. One Codex desktop worker on the assigned ordinary-user physical Windows 11 26H2 x64 machine, build 26300.9974, Ryzen 5 5600H, 12 logical processors, 16,487,870,464 bytes RAM. Synthetic fixtures only. Interactive Windows input via accessibility tools, local inspection and programmatic checks. No human tray attestation. ₹0 additional spend.
+- Verified the existing checkpoint and absence of competing Windows work. Read startup material, SOP, M0 gates, full prior receipt, guide and [PR 2](https://github.com/suraj-singh12/recall/pull/2) at 31538910f28ad193846ada42004993f04b2ebdda. Edge only. Main and dev both 1b19f89ffce322fdb9ce998817acf5145c2e523c. Existing [draft 5](https://github.com/suraj-singh12/recall/pull/5) started at 3bc5d7259527de53970f129a813aa8b4ff002d6d. Prior result 0fab275215edd0b4b02adaaf02fbd4dbae445b13, 27,724 bytes, SHA-256 72d2a0ffbc58e3eb66e9f843a27450a6a1d4acd49c54401dbd5a8b8fa0396e4b.
+- Fresh isolated worktree. Rust changes b76d1a3a2fbe0ace9b268e337500b607c673e278. Final measured source 964d8a4e024a069f8ad4ac4fa3d369d9f8d32627. [Final head 342b3212636675ab794cf688e8ae438e3b7c195a](https://github.com/suraj-singh12/recall/commit/342b3212636675ab794cf688e8ae438e3b7c195a) adds the guide only. Reviewed ten changed files under feasibility/rcl0-windows, clean diff check, normal push and identical fetched head. Confirmed open draft targeting dev.
+- **PASS** Before and after, prototype tree 8dc2f39b79e1b3735102a3a670bb8fc95a9f7386 matched original 24ba2e394a9c51df227c13cb529b7d73848c25a9. Compared all 17 raw blobs and all 14 original SHA256SUMS entries. Clean including ignored paths. All three restored inputs and six attended-kit files matched original bytes.
+- Rust/Cargo 1.101.0 MSVC x64, MSVC 14.44, Windows SDK 10.0.26100.0, locked Tauri 2.13.1, SQLite 3.50.2, Framework64 csc 14.8.10001.0, Node 24, Python 3.14, PowerShell 7.7, optimized x64 WinForms, Edge 159.0.4402.78, Playwright 1.66.0. Reused verified tools and locked versions in user space.
+
+| Artifact | SHA-256 |
+|---|---|
+| Prior control and attended kit exe | b588fb93b8fc6b733a34889bdfddd1acbfdc1a7d01fa6b7c69586cc1e9dbfa35 |
+| Release recall-probe.exe | f18ba3a83127ec3ffb5f41d3b057fa4d5331c30f9707c3a43e0181e059b815f4 |
+| Final RecallCapture.exe | 89760af27833e184b769ba3f32883c8701d015ca4857f1ebfa399ac883a26fa3 |
+| DropSource.exe | 3ae937aee3dc5a707f09d801f45fed454410351957e6f4bf96375509259b63b4 |
+| Portable install.ps1 | 7845cc574351c6110e4b4ea36d5bb562a3e5c6c618fb98784f51a10ed0e0c92d |
+| Unsigned declaration probe MSIX | 4ea8e8fbd3c56814f213b29f507c0bbfda4c664b4f874cb0d66cb68ab8ec6e3a |
+
+### Physical release comparison
+
+First diagnostic visible medians were 379,658,240 bytes WebView and 73,920,512 native. The control overlapped compilation and native initially used a taller card. Superseded both with the paired observations below after compilation. A shortcut collision with the earlier closed resident prevented one registration. Stopped that verified resident and restarted measurement before accepting samples.
+
+Same PC, 125% display, fresh installs, 440 × 360 logical client, windowless start, one warm-up open/close, three visible/closed cycles, three real closed shortcut writes and reopens. Same measure.ps1 over each complete process tree, including console child. No trimming. External drag source and sampler independent of both trees. Seven children visible in control including six WebView2, two in native including one WinForms process, one in each closed/cold state with zero WebViews. No hidden capture view. Native guards repeated open and exits the view process on close.
+
+Each row uses the actual median-WS observation of the final three of six consecutive stable-topology samples. CPU is total process-tree CPU seconds consumed over the indicated elapsed seconds. Private bytes reported separately. Cold also had identical WS and private values over the first three four-sample blocks with zero CPU delta, one cold start per matched arm. Visible 2 and 3 are also reopens 1 and 2. No extra independent cycles implied.
+
+| State | Parent WS B | Child WS B | Total WS B | Private B | CPU s / wall s |
+|---|---:|---:|---:|---:|---:|
+| Web cold | 13516800 | 8642560 | 22159360 | 3784704 | 0.0000/5.02 |
+| Web visible1 | 33509376 | 342315008 | 375824384 | 161452032 | 0.6875/4.96 |
+| Web closed1 | 33652736 | 8622080 | 42274816 | 7733248 | 0.0000/4.95 |
+| Web visible2 | 33955840 | 341463040 | 375418880 | 148529152 | 1.2656/5.16 |
+| Web closed2 | 33763328 | 8704000 | 42467328 | 7811072 | 0.0000/5.07 |
+| Web visible3 | 34091008 | 344674304 | 378765312 | 162729984 | 0.6719/5.21 |
+| Web closed3 | 34009088 | 8704000 | 42713088 | 8036352 | 0.0156/5.17 |
+| Web reopen3 | 34189312 | 342667264 | 376856576 | 160899072 | 0.5156/5.17 |
+| Native cold | 18063360 | 8650752 | 26714112 | 4403200 | 0.0000/5.15 |
+| Native visible1 | 19873792 | 62529536 | 82403328 | 40583168 | 0.7969/5.10 |
+| Native closed1 | 19816448 | 8630272 | 28446720 | 4517888 | 0.0000/5.05 |
+| Native visible2 | 20054016 | 60170240 | 80224256 | 38178816 | 0.3750/5.05 |
+| Native closed2 | 20017152 | 8712192 | 28729344 | 4591616 | 0.0000/4.99 |
+| Native visible3 | 20045824 | 66531328 | 86577152 | 44658688 | 1.1406/5.08 |
+| Native closed3 | 19980288 | 8712192 | 28692480 | 4497408 | 0.0000/4.90 |
+| Native reopen3 | 20021248 | 57540608 | 77561856 | 35475456 | 0.4219/5.01 |
+
+| Three-interval medians | WS B | Private B | CPU s | Latency ms |
+|---|---:|---:|---:|---:|
+| Web visible | 375824384 | 161452032 | 0.6875 | 594 |
+| Native visible | 82403328 | 40583168 | 0.7969 | 275 |
+| Web closed | 42467328 | 7811072 | 0 | 6.744 |
+| Native closed | 28692480 | 4517888 | 0 | 6.905 |
+| Web reopened | 376856576 | 160899072 | 0.6719 | 610 |
+| Native reopened | 80224256 | 38178816 | 0.4219 | 273 |
+
+Registration wall times 115/126 ms (Web/native), warm-up readiness 629/377 ms. Four successive internal view-ready durations 507/594/610/664 and 275/293/273/258 ms. Closed shortcut writer times 6.184/7.104/6.744 and 6.905/6.187/17.653 ms. Ready and commit timings exclude human reaction and do not measure first paint. Sampling includes transient initialization CPU. No sustained CPU claim.
+
+- **FAIL** Web visible 358.41 MiB versus prior 360.18 MiB. Children alone exceeded the strict 200,000,000-byte threshold. Closing released WebViews, yet retained 40.50 MiB.
+- **PASS** Native visible 78.59 MiB, closed 27.36 MiB, cold 25.48 MiB versus prior windowless 27.97 MiB, reopened 76.51 MiB. Recommend a windowless Tauri resident with an on-demand native capture view. Defer the heavy WebView to explicit full-product navigation and budget it separately. The optional proof does not solve full-product memory.
+
+### Capture and persistence
+
+- **PASS within fixture scope** Compared the running proof with the local v6.3 reference. Restored uppercase date, Today hierarchy, rounded white card, 16 px spacing, green primary, readable source, named New memory and today's targets, Save memory / Add to memory, Cancel and status feedback. Segoe UI 28 px heading, 17 px preview and 14 px actions. Corrected seedling rendering with Segoe UI Emoji and avoided rebuilding unchanged options on activation after observing lost focus. Checked 440 and 320 logical widths, regular scale and 1.5× process-local enlargement at OS 125%. No clipped actions observed for two groups. Ink/paper 12.70, muted/paper 6.95, white/green 6.52 and green/paper 6.18 contrast ratios. System radio glyphs remained small at elevated scale. No OS DPI change, full screen reader audit, arbitrary group stress or whole-product parity.
+- **PASS** Inspected accessibility names and focus. New memory → Tab to Save → Tab to Cancel → Enter closed at zero. Escape preserved count. Repeated Today reported existing view and one child view. Three F9 captures with verified zero windows returned 1/2/3 on reopen. Double-click saved one new note in 17.485 ms. Shift+Tab, Down, Tab, Enter appended one in 8.096 ms. Feedback confirmed each and reset to New memory. Narrow keyboard append selection followed by Escape preserved both groups.
+- **PASS** Real OLE Copy from the separate synthetic source saved PNG 105 B, binary 256 B and UTF-8 42 B as one new three-item group in 10.405/9.094/11.501 ms per record. The two notes each matched the Unicode payload. Forced termination with the view open, then authenticated eight rows and restored groups of two and three at both sizes. Group route digest 4d776e7c3832abb2ef5f1f51bc1eae3e63a93232f234d87163b170335e01b2b8 remained identical after restart, reconnect and batch. Unique event IDs, pinned fixture account/native destination, day, group, source and pending state checked. Modified authenticated metadata and ciphertext rejected in memory.
+- **PASS** Rechecked Edge because the shared writer and verifier changed. Actual offline isolated Edge worker relaunch, missing host, explicit quota refusal, lost acknowledgement, retry and empty queue passed. Seven negative frames rejected. Exactly one Edge event after replay. Both default WebView and native reopened nine saved events (WebView 783 ms wall, 687 ms internal, native 147 ms internal). Database 12,288 B at nine and 28,672 B after 50 more writes, all 59 verified. Batch writer min/median/max 5.153/6.4385/17.685 ms. Reference and interface checks also passed in isolated Edge. Browser persistence grant remained false.
+- **Limitations** Fixed preview and whitelisted files, immediate drop, individual transactions per file, same-day native groups only. Legacy shortcuts and Edge retain v1 routes. The v2 UI suppresses rapid repeats but has no durable user-intent outbox across a lost native UI reply. The bridge test covers Edge retries. Routing metadata remains readable, payloads sealed with AES-GCM and a disposable Windows credential. Local helper and pipe trust, synchronous database reads and whole-fixture verification need production review. Previous SQLCipher evidence carried forward, no new SQLCipher claim.
+
+### Physical gates
+
+- **BLOCKED** Inspected and hash-checked the preserved kit, including Verify-Tray.ps1 SHA-256 b58c8df905f14517b91791ac793ba2594ea90d87f9cc1a9e648cf07731acb807. Launched it with PowerShell 7, confirmed zero saves, physically closed the main view and observed destruction. The interactive inventory exposed neither notification area nor overflow. Sent one attended instruction. No dismissal confirmation or selection receipt arrived. Interrupted the waiting kit and checked cleanup. **NOT TESTED** actual menu dismissal at zero and one Capture selection. Registration and F9 do not satisfy this gate.
+- **PASS for offline packaging only** SDK MakeAppx pack and unpack succeeded with default validation, matching extracted declaration, placeholder logo and corrected executable, no signature. **BLOCKED** GetCurrentPackageFullName returned 15700 (no package identity). No registered windows.shareTarget declaration or activation handler for ShareOperation. **NOT TESTED** genuine chooser delivery. A future authorized [Windows Share Target](https://learn.microsoft.com/en-us/windows/apps/develop/windows-integration/integrate-sharesheet-receive) requires identity, registration and implementing receipt/completion. Keep the tested drop and closed-window shortcut fallback within fixture limits.
+
+### Reproduction and closeout
+
+Follow the [paired receipt guide](https://github.com/suraj-singh12/recall/blob/342b3212636675ab794cf688e8ae438e3b7c195a/feasibility/rcl0-windows/README.md#focused-correction-2) for staging, exact compiler flags, installation, input sequence and verified PID stops. Run stages separately, one GUI instance at a time.
+
+```powershell
+git rev-parse HEAD:prototype
+git diff --check 3bc5d72 HEAD
+node "$p/reference.cjs"
+node "$p/interface.cjs"
+Push-Location "$p/desktop"
+cargo build --release --locked -j 3
+Pop-Location
+py -u "$p/lifecycle.py" $web web resident
+py -u "$p/lifecycle.py" $win win native-resident
+py "$p/summarize.py" "$web/web.csv" "$win/win.csv"
+& $exe --verify
+node "$p/check-groups.cjs" $win
+& $exe --native-narrow
+& $exe --native-large
+node "$p/edge.cjs" $exe
+node "$p/host-test.cjs" $exe
+py "$p/desktop/check.py" $exe --kill
+& $exe --native
+& $exe --batch
+node "$p/check-groups.cjs" $win
+& "$p/package-check.ps1" -Binary $exe -Directory "$env:LAB/check2" -MakeAppx $sdk
+& $exe --clean
+```
+
+**PASS cleanup** No remaining run-owned proof processes. Temporary Edge mapping removed. Four disposable installs all returned missing credential 1168 after cleanup. Removed this run's tools, builds, temporary profiles, package, local screenshot files and generated schema directory. Retained synthetic CSV measurements and receipts locally. Original evidence, restored inputs and attended kit preserved. No signing, package registration, machine changes, CI campaign, merge, publication, deployment, RCL1 or additional worker. Stop after this correction.
