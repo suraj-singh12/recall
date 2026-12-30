@@ -1,6 +1,6 @@
 # Recall — repository handoff
 
-[Current feasibility review](RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
+[Accepted RCL0 findings on dev](RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
 
 **Audience:** any developer or coding agent starting without prior conversation.  
 **Prepared:** 2026-12-30. This is a maintained entry point, not a replacement for the live tracker.
