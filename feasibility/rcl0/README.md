@@ -1,5 +1,7 @@
 # RCL0-01 · partial feasibility receipt
 
+**Read the [Mac follow-up](mac/README.md) first.** It updates A, B, E, F, G and I below. The initial findings remain here for reproducibility.
+
 30 December 2026, approximately 14:32–14:41 UTC. Tested [source c8e3c2a](https://github.com/suraj-singh12/recall/commit/c8e3c2a82ddcdc9b3e5c3d412327de9123c42406) on macOS 27.3 arm64 M3. Reused the [eight Linux synthetic checks](../probe-results.txt). All new inputs synthetic. ₹0. No production service, install, signed distribution or product acceptance. Preserve v6.3 tree 8dc2f39b79e1b3735102a3a670bb8fc95a9f7386. Candidates remain provisional.
 
 ## Reproduction with existing tools

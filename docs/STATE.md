@@ -4,7 +4,7 @@
 **Current milestone:** M0 — platform and architecture feasibility.  
 **Design baseline:** v6.3, preserved in [prototype](../prototype/README.md).  
 **Original source baseline:** [24ba2e3](https://github.com/suraj-singh12/recall/commit/24ba2e394a9c51df227c13cb529b7d73848c25a9), preserved prototype identical to accepted source.  
-**Current assignment** [RCL0-01 proof and remaining checks](../feasibility/rcl0/README.md) · Mac and browser feasibility only. No released app. Use synthetic samples only.
+**Current assignment** [RCL0-01 Mac receipt](../feasibility/rcl0/mac/README.md) · Temporary installation, closed-window document open and isolated encrypted recovery passed. Windows and Android pending. No released app. Use synthetic samples only.
 
 ## Status
 
@@ -12,11 +12,11 @@
 |---|---|---|
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; minor refinements can be considered during real implementation |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
-| Native shells | Mac debug restart PASS, installed tests pending | Time-boxed Tauri macOS/Windows and Kotlin/JNI Android installation/share spikes |
+| Native shells | Mac local installation and restart PASS | Time-boxed Tauri macOS/Windows and Kotlin/JNI Android installation/share spikes |
 | Browser-only / extension | Partial PASS on Mac | Actual WebCrypto/IndexedDB, native messaging, account binding, fallback and restart cases |
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
 | Local engines | Candidates only | Verify pack/licensing/CPU/RAM and offline accuracy on actual targets |
-| Physical acceptance | OPEN | Mac debug proof only. Windows and Android pending |
+| Physical acceptance | OPEN | Mac limited proof. Windows and Android pending |
 | Production deployment | NOT STARTED | No deployment/release authorization or paid account |
 | License | No decision | Public repository does not imply license |
 
@@ -31,7 +31,7 @@
 
 ## Next bounded action
 
-Start with the bounded [M0 validation plan](M0_VALIDATION.md), reconciled with [handoff](HANDOFF.md), [decision register](DECISIONS.md), [requirements matrix](REQUIREMENTS.md) and [architecture](ARCHITECTURE.md). Build the smallest independent platform proofs. Measure the actual entry point and retain public-safe evidence. Use no paid service; do not start full feature development or deploy. Prioritize install/capture lifecycle, native bridge destination routing and storage/crypto compatibility; stop at explicit failed gates.
+Review outstanding gates in the bounded [M0 validation plan](M0_VALIDATION.md), reconciled with [handoff](HANDOFF.md), [decision register](DECISIONS.md), [requirements matrix](REQUIREMENTS.md) and [architecture](ARCHITECTURE.md). Build the smallest independent platform proofs. Measure the actual entry point and retain public-safe evidence. Use no paid service; do not start full feature development or deploy. Prioritize install/capture lifecycle, native bridge destination routing and storage/crypto compatibility; stop at explicit failed gates.
 
 ## Decisions and boundaries
 

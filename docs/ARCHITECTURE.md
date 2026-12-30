@@ -105,7 +105,7 @@ D1 is a capped feasibility pilot, not a scalable video store. Full-resolution ph
 | 10,000 synthetic text records exact lookup | **PASS — 100 expected hits**; host-only 323.2 ms insertion/index and 0.43 ms lookup, not hardware/SLA |
 | Tesseract English test image | **PASS — isolated synthetic host** |
 | AES-GCM Python ↔ Node WebCrypto, wrong account AAD | **PASS — primitive compatibility only** |
-| Native packaging/share on Windows/macOS/Android | **Docs-supported / NOT device-tested** |
+| Native packaging/share on Windows/macOS/Android | [Mac local bundle and document-open proof](../feasibility/rcl0/mac/README.md). Native Share unverified. Windows and Android pending. |
 | Browser IndexedDB/actual WebCrypto/OPFS | **NOT tested** — local preview connection refused; Node WebCrypto is not browser evidence |
 | Chrome/Brave/Edge/Firefox native registration and web-only direct capture | **Docs-supported / NOT integrated** |
 | SQLCipher, Rust/JNI/WASM builds, offline models, key recovery, cloud quota, real sync | **NOT tested** |

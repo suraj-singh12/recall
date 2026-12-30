@@ -1,6 +1,6 @@
 # M0 — platform feasibility handoff
 
-[RCL0-01 proof and remaining checks](../feasibility/rcl0/README.md) · Mac and browser feasibility only. No released app. Use synthetic samples only.
+[RCL0-01 Mac receipt](../feasibility/rcl0/mac/README.md) · Temporary installation, closed-window document open and isolated encrypted recovery passed. Windows and Android pending. No released app. Use synthetic samples only.
 
 **Objective:** verify the smallest meaningful platform routes before full memory implementation. Evidence from the first eight [synthetic checks](../feasibility/probe-results.txt) is reusable. No product build, release, cloud provisioning, personal data, paid tool or hardware claim is authorized by this plan alone.
 
