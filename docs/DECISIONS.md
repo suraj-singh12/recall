@@ -1,5 +1,9 @@
 # Decision register
 
+### RCL0 scope update to D06 and D14
+
+Owner removed Firefox from the browser and extension targets. Chrome, Brave and Edge remain. Safari remains deferred. Preserve historical observations without treating them as qualification requirements. Android physical M0-D is deferred until an approved phone is available. Continue independent feasible checks. No hardware pass or milestone promotion follows from deferral.
+
 **Date of initial decisions:** December 2026. Status labels are deliberate: **Agreed** describes product intent, **Candidate** a proposal requiring evidence, **Deferred** work outside the immediate release path. Use this record and STATE rather than inferring decisions from demo behavior.
 
 30 December 2026 · D19 evidence · [Mac isolated SQLCipher and key recovery passed](../feasibility/rcl0/mac/README.md). Keep the cross-platform decision open.
@@ -32,8 +36,3 @@
 
 ## Change procedure
 Append or amend a dated decision only after its status changes. Give reason, owner acceptance when relevant and which requirements/architecture/state/user docs changed. Do not overturn an agreed decision through implementation detail. Record proposed alternatives as candidates and distinguish observed evidence from opinions.
-
-
-### RCL0 scope update to D06 and D14
-
-Owner removed Firefox from the browser and extension targets. Chrome, Brave and Edge remain. Safari remains deferred. Preserve historical observations without treating them as qualification requirements. Android physical M0-D is deferred until an approved phone is available. Continue independent feasible checks. No hardware pass or milestone promotion follows from deferral.
