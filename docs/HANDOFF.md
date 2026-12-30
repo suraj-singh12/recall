@@ -39,6 +39,8 @@ The UX is the clarity of a premium native product: capture immediately, glance a
 
 ## Next work
 
+For RCL0-ANDROID see the [Android probe](../feasibility/rcl0/android/README.md) for build, emulator and physical steps. Reuse the evidence in STATE before scheduling work.
+
 The first implementation assignment is bounded M0, not a full application. Prove individual platform capture/availability, browser routing, encryption and storage contracts without paid accounts, real data or release. See the live STATE tracker for the actual next action, known blockers and exact acceptance gate. Start on current dev in a feature branch. Reuse prior evidence; do not repeat work just to create more logs. If new architecture contradicts a requirement, stop at the gate and record the concrete reason and alternative.
 
 ## Handoff discipline
