@@ -1,6 +1,6 @@
 # Recall · owner and user guide
 
-[Current feasibility review](../docs/RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
+[Accepted RCL0 findings on dev](../docs/RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
 
 Recall is designed to make saving and finding memories effortless across devices. The current repository contains the v6.3 interactive concept, not released software. Use sample data only.
 

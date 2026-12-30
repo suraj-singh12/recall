@@ -1,6 +1,6 @@
 # Recall M0 feasibility review
 
-**Recommendation · proceed to local memory planning under the recorded limits.** The desktop and emulator experiments establish viable capture paths. They do not qualify a shipping application. Physical Android acceptance remains deferred by the owner. RCL1 requires a separate decision.
+**Owner accepted RCL0 for dev with the recorded limits.** The desktop and emulator experiments establish viable capture paths. They do not qualify a shipping application. Physical Android acceptance remains deferred by the owner. RCL1 requires a separate decision.
 
 ## Evidence and decisions
 
@@ -22,6 +22,6 @@ The [Windows receipt](https://github.com/suraj-singh12/recall/blob/964329d57faf2
 
 ## Reproduction and integration
 
-Review [rules #2](https://github.com/suraj-singh12/recall/pull/2) at 3153891, [Mac and browser #3](https://github.com/suraj-singh12/recall/pull/3) at 93089ef, [Android #4](https://github.com/suraj-singh12/recall/pull/4) at e1ea4ba with [receipt](https://github.com/suraj-singh12/recall/blob/82b24abdef9b08479a3d5d11edda1e4fb75481e3/results/RCL0-ANDROID.md), and [Windows #5](https://github.com/suraj-singh12/recall/pull/5) at 342b321. Their histories are combined on #3 for a single review against dev 1b19f89. The earlier per-branch receipts describe their own checkpoints. Do not merge those changes twice.
+Review [rules #2](https://github.com/suraj-singh12/recall/pull/2) at 3153891, [Mac and browser #3](https://github.com/suraj-singh12/recall/pull/3) at 93089ef, [Android #4](https://github.com/suraj-singh12/recall/pull/4) at e1ea4ba with [receipt](https://github.com/suraj-singh12/recall/blob/82b24abdef9b08479a3d5d11edda1e4fb75481e3/results/RCL0-ANDROID.md), and [Windows #5](https://github.com/suraj-singh12/recall/pull/5) at 342b321. Their histories landed together via #3 at d04aa0f on dev, based on 1b19f89. The earlier per-branch receipts describe their own checkpoints. Do not merge those changes twice.
 
 Run the [prototype gate](SOP.md#6-pr-acceptance-gates), node feasibility/rcl0/routes.cjs, and the platform checks linked above when affected. No active service or schema migration. Before integration rollback consists of leaving dev unchanged. After integration use a reviewed revert of the combined change. No release, registration or deployment is included.

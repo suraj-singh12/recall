@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-**RCL0 · Feasibility review ready.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1 awaits a separate assignment. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 · Feasibility accepted on dev.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1 awaits a separate assignment. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -18,7 +18,7 @@
 
 ## Roadmap
 
-- [ ] M0 — prove install/capture, portability, browser contracts and ₹0 constraints; synthetic and physical results separate.
+- [x] M0 — feasibility accepted with the documented limits and deferrals.
 - [ ] M1 — reliable local memory, attachments, search, export/restore.
 - [ ] M2 — encrypted account/device sync, browser-only and native extension routing.
 - [ ] M3 — local extraction, fuzzy/voice/image search, reminders, packs, progress.
@@ -27,7 +27,7 @@
 
 ## Next bounded action
 
-Review the [RCL0 findings](RCL0_REVIEW.md). Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. Integrate the combined review once, without replaying constituent drafts. Owner approval is required before main promotion or starting RCL1.
+Use the [accepted findings](RCL0_REVIEW.md) when preparing RCL1. Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. The four drafts are integrated. Do not replay them. Owner approval is required before main promotion or starting RCL1.
 
 ## Decisions and boundaries
 
@@ -56,3 +56,5 @@ Review the [RCL0 findings](RCL0_REVIEW.md). Preserve the native Windows decision
 2026-12-30 · Windows RCL0 source [c679af1](https://github.com/suraj-singh12/recall/commit/c679af1db61d183c284863ec83a73bbe5f27cc67), portable release build on Windows x64. Closed-window shortcut, three-file OLE drop, Edge lost-ACK retry and forced restart passed with synthetic fixtures. Tray click and Share Target blocked. Idle summed working set exceeded target. Verify tray activation interactively, profile WebView2 memory and qualify package identity separately before product acceptance. No promotion or RCL1. See the receipt above for exact boundaries.
 
 2026-12-30 · RCL0 review consolidated. [Windows correction 2, Mac and Android evidence, cost and deferred checks](RCL0_REVIEW.md). No release.
+
+2026-12-30 · Owner accepted RCL0. [PR #3](https://github.com/suraj-singh12/recall/pull/3) landed at [d04aa0f](https://github.com/suraj-singh12/recall/commit/d04aa0fae03dabde9c3d1d8a94927eb10cf7472f) on dev with the exact reviewed tree. #2, #4 and #5 included. The prototype gate passed again. No main promotion or release.
