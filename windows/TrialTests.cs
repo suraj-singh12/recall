@@ -186,11 +186,18 @@ internal static class TrialTests {
                 using(new FileStream(Path.Combine(PathOf("midnight"),"library.recall.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
                     Find<Button>(q,"Add to memory").PerformClick();
                 Assert(saves==1 && v.Data.events.Count==3 && Find<TextBox>(q,"Note").ReadOnly,"actual write failure pins intent");
+                // Test-only observation of the synthetic pending candidate, no product hook.
+                var pinned=(Item)typeof(Quick).GetField("pending",System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).GetValue(q);
+                Assert(pinned!=null && pinned.target==future.id,"prepared candidate retained");
+                string pinnedId=pinned.id,pinnedAt=pinned.at,pinnedHash=pinned.hash;
                 now=now.AddDays(1);
                 Find<Button>(q,"Retry").PerformClick();
                 Assert(saves==2 && v.Data.events.Count==4 && v.Data.events.Last().target==future.id
-                    && v.Data.events.Last().day==future.day && v.Data.events.Last().Content=="frozen retry",
-                    "retry keeps original destination and day across midnight");
+                    && v.Data.events.Last().day==future.day && v.Data.events.Last().Content=="frozen retry"
+                    && v.Data.events.Last().id==pinnedId && v.Data.events.Last().at==pinnedAt
+                    && v.Data.events.Last().hash==pinnedHash,
+                    "retry keeps exact original ID, timestamp, hash and destination across midnight");
             }
         }
         using(var v=new Vault(PathOf("ordered"))){
