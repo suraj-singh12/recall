@@ -61,7 +61,17 @@ data class Event(
     }
 }
 
+// Search filters actual matching captures before ordering and grouping. Today remains chronological.
+fun orderCaptures(events: List<Event>, searching: Boolean): List<Event> =
+    if (searching) events.sortedWith(compareByDescending<Event> { Instant.parse(it.at) }.thenBy { it.id })
+    else events.sortedBy { Instant.parse(it.at) }
+
 data class Library(val account: String = uuid(), val device: String = uuid(), val events: List<Event> = emptyList()) {
+    fun captureRoots(day: String): List<Event> = events.filter { it.target == null && it.day == day }
+
+    fun canCaptureTo(target: String?, day: String): Boolean =
+        target == null || captureRoots(day).any { it.id == target }
+
     fun append(batch: List<Event>, local: Boolean = true): Library {
         val indexed = events.associateByTo(linkedMapOf()) { it.id }
         for (event in batch) {

@@ -4,13 +4,13 @@ Use a disposable emulator with synthetic material. The debug trial keeps a singl
 
 ## Capture
 
-From another app, choose **Share → Recall**. Review the text, link or file list and the destination on this device. Or open **+** in Recall, enter a thought or link and optionally choose **Attach files**. Leave **New memory** selected or tap it to choose a memory from today. Tap **Save memory** once. A batch belongs to one memory. Close with **×** or Back to discard the draft.
+From another app, choose **Share → Recall**. Review the text, link or file list and the destination on this device. Or open **+** in Recall, enter a thought or link and optionally choose **Attach files**. Leave **New memory** selected or choose a memory directly from today's list. If your selected memory becomes yesterday's before saving, choose a current destination again; your draft and attachments are kept. Tap **Save memory** once. A batch belongs to one memory. Close with **×** or Back to discard the draft.
 
 Wait for **Saved locally**. If **Retry save** appears, it reuses the prepared events. For a revoked file grant, cancel and share again from the source. After a forced shutdown, check Today before starting another share. Drafts are temporary and a new share is a separate capture.
 
 ## Find and review
 
-**Today** shows local capture times and counts. Use the arrows or **Date** to revisit another day. **Glance** groups a memory, **Timeline** lists individual captures. Use **All devices** to filter historical devices from an imported library. **Search** spans dates and finds notes, URLs, dates, times, filenames, types, device IDs and source information offline. Open a card and use **Previous** and **Next** within its memory.
+**Today** shows local capture times and counts. Use the arrows or **Date** to revisit another day. **Glance** groups a memory, **Timeline** lists individual captures. Use **All devices** to filter historical devices from an imported library. **Search** spans dates, puts the newest matching capture first, and finds notes, URLs, dates, times, filenames, types, device IDs and source information offline. Open a card and use **Previous** and **Next** within its memory.
 
 **Save original** writes a readable copy outside the encrypted library to the location you choose. For a protected copy of the library use **Backup** instead.
 
