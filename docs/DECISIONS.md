@@ -53,3 +53,7 @@ Append or amend a dated decision only after its status changes. Give reason, own
 ### D30 · Windows quick capture, 30 December 2026
 
 Owner approved a windowless resident with an on-demand native capture view as the preferred Windows direction. Retain one writer and the v6.3 interaction model. Windows Share Target registration is deferred to implementation planning. Preserve the feature and verify genuine chooser delivery before advertising it. [Evidence](RCL0_REVIEW.md).
+
+### D31 · RCL1-01 browser trial, 31 December 2026
+
+Use an encrypted, size-limited snapshot for this bounded browser trial. Keep passphrase keys in memory and use the transaction completion event for receipts. The browser-only profile is independent of native installations. No silent fallback or parallel native database. Review capacity and migration before adopting this format beyond the trial.

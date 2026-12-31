@@ -1,6 +1,8 @@
 # Recall — live project tracker
 
-**RCL0 · Feasibility accepted on dev.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1 awaits a separate assignment. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+[RCL1-01 · Local browser trial](RCL1.md) is ready for review. Native integration and full milestone acceptance remain open.
+
+**RCL0 · Feasibility accepted on dev.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1-01 is under review. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -27,7 +29,7 @@
 
 ## Next bounded action
 
-Use the [accepted findings](RCL0_REVIEW.md) when preparing RCL1. Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. The four drafts are integrated. Do not replay them. Owner approval is required before main promotion or starting RCL1.
+Use the [accepted findings](RCL0_REVIEW.md) during RCL1. Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. The four drafts are integrated. Do not replay them. Owner approval is required before main promotion or starting RCL1.
 
 ## Decisions and boundaries
 

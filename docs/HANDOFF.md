@@ -1,5 +1,7 @@
 # Recall — repository handoff
 
+[RCL1-01 · Local browser trial](RCL1.md) is ready for review. Native integration and full milestone acceptance remain open.
+
 [Accepted RCL0 findings on dev](RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
 
 **Audience:** any developer or coding agent starting without prior conversation.  
