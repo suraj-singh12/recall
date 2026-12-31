@@ -85,8 +85,10 @@ def captures():
     share('Café 東京')
     saved()
     share('https://example.invalid')
-    tap('New memory')
-    option = next(n.get('text') for n in tree().iter('node') if n.get('text', '').endswith(' · Café 東京'))
+    # R02: existing today's memory and the selected New memory default are both present without a popup.
+    nodes = list(tree().iter('node'))
+    assert any(n.get('text') == 'New memory' and n.get('checked') == 'true' for n in nodes)
+    option = next(n.get('text') for n in nodes if n.get('text', '').endswith(' · Café 東京'))
     tap(option)
     saved()
     home()

@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -77,6 +79,20 @@ class LayoutTest {
             }
             awaitText("Save memory")
             draw("capture")
+            runner.runOnMainSync {
+                val destinations = views().filterIsInstance<RadioGroup>().single()
+                val options = tree(destinations).filterIsInstance<RadioButton>()
+                val roots = library.captureRoots(java.time.LocalDate.now().toString())
+                assertEquals(listOf("New memory") + roots.map { it.time + " · " + it.content.take(48) },
+                    options.map { it.text.toString() })
+                assertTrue(options.first().isChecked)
+                assertTrue((destinations.parent as View).height <= 160 * app.resources.displayMetrics.density + 1)
+                if (roots.isNotEmpty()) {
+                    options.last().performClick()
+                    assertTrue(options.last().isChecked)
+                    assertFalse(options.first().isChecked)
+                }
+            }
             runner.runOnMainSync { views().first { it.contentDescription == "Cancel capture" }.performClick() }
             awaitText("Today")
             runner.runOnMainSync {

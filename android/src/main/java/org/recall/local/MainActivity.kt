@@ -12,6 +12,7 @@ import android.view.*
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 
@@ -29,6 +30,7 @@ private class Session {
     var draft = ""
     var files = emptyList<Uri>()
     var target: String? = null
+    var targetConfirmed = true
     var attempt: List<Event>? = null
     var message = ""
     var working = false
@@ -40,6 +42,7 @@ private class Session {
         draft = ""
         files = emptyList()
         target = null
+        targetConfirmed = true
         attempt = null
     }
 }
@@ -278,7 +281,7 @@ class MainActivity : Controls() {
         val visible = library.events.filter { session.device == null || it.device == session.device }
         val events = visible.filter {
             if (searching) it.matches(session.query) else it.day == current.toString()
-        }.sortedBy { java.time.Instant.parse(it.at) }
+        }.let { orderCaptures(it, searching) }
         val groups = events.groupBy { it.group }
         if (!searching) put(label(current.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy")).uppercase(), 12, muted, true))
         val title = if (searching) "Search" else if (current == LocalDate.now()) "Today" else "Memories"
@@ -335,7 +338,7 @@ class MainActivity : Controls() {
             return@with
         }
         val cards = if (session.timeline) events.map { listOf(it) } else groups.values.toList()
-        val ordered = if (searching) cards.asReversed() else cards
+        val ordered = cards
         if (wide && !session.timeline) {
             for (pair in ordered.chunked(2)) put(row().apply {
                 put(card(pair.first()), grow = true)
@@ -344,9 +347,9 @@ class MainActivity : Controls() {
         } else ordered.forEach { put(card(it), 10) }
     }
 
-    private fun range(rows: List<Event>): String {
-        val start = rows.first().time
-        val end = rows.last().time
+    private fun range(rows: List<Event>, descending: Boolean = false): String {
+        val start = (if (descending) rows.last() else rows.first()).time
+        val end = (if (descending) rows.first() else rows.last()).time
         return if (start == end) start else "$start–$end"
     }
 
@@ -357,7 +360,7 @@ class MainActivity : Controls() {
             isFocusable = true
             put(row().apply {
                 put(label(event.content.lineSequence().firstOrNull { it.isNotBlank() } ?: event.kind, 16, ink, true, 2), grow = true)
-                put(label(range(events), 12, muted), 6)
+                put(label(range(events, session.query.isNotBlank()), 12, muted), 6)
             })
             put(row().apply {
                 val photo = events.firstOrNull { it.kind == "Photo" }
@@ -440,7 +443,8 @@ class MainActivity : Controls() {
             put(button("×", description = "Cancel capture") { onBackPressed() }, 4)
         })
         val editable = session.attempt == null
-        val roots = library.events.filter { it.target == null && it.day == LocalDate.now().toString() }
+        val captureDay = session.attempt?.firstOrNull()?.day ?: LocalDate.now().toString()
+        val roots = library.captureRoots(captureDay)
         if (shared) {
             put(label("Android Share", 13, green, true), 12)
             if (session.draft.isNotEmpty()) put(label(session.draft, lines = 5), 8)
@@ -462,14 +466,33 @@ class MainActivity : Controls() {
         session.files.forEach { put(label(it.lastPathSegment ?: "Attachment", 14, muted, lines = 2), 6) }
         put(label("Save to · This device", 14, ink, true), 16)
         fun option(root: Event) = root.time + " · " + root.content.take(48)
-        val choices = listOf("New memory") + roots.map(::option)
-        val selected = roots.firstOrNull { it.id == session.target }
-        put(button(selected?.let(::option) ?: if (session.target == null) "New memory" else "Select a memory") {
-            AlertDialog.Builder(this@MainActivity).setTitle("Save to").setItems(choices.toTypedArray()) { _, i ->
-                session.target = roots.getOrNull(i - 1)?.id
-                render()
-            }.show()
-        }.apply { isEnabled = editable }, 6)
+        val destinations = RadioGroup(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            val ids = mutableMapOf<Int, String?>()
+            val choices = listOf(null to "New memory") + roots.map { it.id to option(it) }
+            for ((target, title) in choices) {
+                val control = RadioButton(this@MainActivity).apply {
+                    id = View.generateViewId()
+                    text = title
+                    setTextColor(ink)
+                    minHeight = dp(48)
+                    maxLines = 2
+                    isEnabled = editable
+                    isFocusable = true
+                }
+                ids[control.id] = target
+                addView(control, RadioGroup.LayoutParams(-1, -2))
+                if (session.targetConfirmed && session.target == target) check(control.id)
+            }
+            setOnCheckedChangeListener { _, id ->
+                if (id in ids) {
+                    session.target = ids[id]
+                    session.targetConfirmed = true
+                }
+            }
+        }
+        addView(scroll(destinations), LinearLayout.LayoutParams(-1,
+            dp(minOf(160, 48 * (roots.size + 1)))).apply { topMargin = dp(6) })
         put(label("No title, folder or tag required.", 13, muted), 8)
         put(button(if (editable) "Save memory" else "Retry save", true) { save() }, 16)
     }
@@ -479,9 +502,20 @@ class MainActivity : Controls() {
         val text = session.draft
         val files = session.files
         val destination = session.target
+        val now = ZonedDateTime.now()
+        if (session.attempt == null &&
+            (!session.targetConfirmed || !current.canCaptureTo(destination, now.toLocalDate().toString()))) {
+            session.message = if (session.targetConfirmed)
+                "That memory is from a previous day. Choose a destination to save your draft."
+            else "Choose a destination to save your draft."
+            session.target = null
+            session.targetConfirmed = false
+            render()
+            return
+        }
         work("Could not save. Check access, destination and size limits.", {
             val attempt = session.attempt ?: current.prepare(
-                originals(contentResolver, text, files, shared), destination
+                originals(contentResolver, text, files, shared), destination, now
             ).also { session.attempt = it }
             store.commit(attempt)
         }) {

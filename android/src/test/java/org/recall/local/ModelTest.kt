@@ -46,6 +46,34 @@ class ModelTest {
         assertThrows(IllegalArgumentException::class.java) { lib.append(listOf(event.copy(time = "25:45"))) }
     }
 
+    @Test fun searchOrderUsesActualLatestMatchAndInstantPrecision() {
+        val now = ZonedDateTime.parse("2026-01-01T10:00:00Z")
+        val old = lib.prepare(listOf(note), null, now.minusDays(1)).single().copy(id = "old")
+        val root = lib.prepare(listOf(note), null, now).single().copy(id = "root")
+        val middle = lib.prepare(listOf(note), null, now.plusNanos(100)).single().copy(id = "middle")
+        val newest = lib.prepare(listOf(note), root.id, now.plusNanos(200)).single().copy(id = "a")
+        val equal = lib.prepare(listOf(note), null, now.plusNanos(200)).single().copy(id = "b")
+        val candidates = listOf(old, root, middle, equal, newest)
+        val search = orderCaptures(candidates.filter { it.matches("東京") }, true)
+        assertEquals(listOf(newest, equal, middle, root, old), search)
+        assertEquals(listOf(newest, equal, middle, old), search.groupBy { it.group }.values.map { it.first() })
+        assertEquals(listOf(root, middle, equal, newest), orderCaptures(candidates.filter { it.day == root.day }, false))
+    }
+
+    @Test fun staleDestinationRefusesBeforePreparationAndFrozenBatchRetries() {
+        val now = ZonedDateTime.parse("2026-01-01T23:59:59Z")
+        val root = lib.prepare(listOf(note), null, now).single()
+        val saved = lib.append(listOf(root))
+        assertEquals(listOf(root), saved.captureRoots(root.day))
+        assertTrue(saved.canCaptureTo(root.id, root.day))
+        assertFalse(saved.canCaptureTo(root.id, now.plusSeconds(2).toLocalDate().toString()))
+        assertTrue(saved.canCaptureTo(null, now.plusSeconds(2).toLocalDate().toString()))
+        val prepared = saved.prepare(listOf(note, note), root.id, now)
+        assertTrue(prepared.all { it.target == root.id && it.day == root.day && it.at == root.at })
+        val committed = saved.append(prepared)
+        assertEquals(committed, committed.append(prepared))
+    }
+
     @Test fun limits() {
         assertArrayEquals(note.bytes, note.bytes.inputStream().bounded(note.bytes.size))
         assertThrows(IllegalArgumentException::class.java) { note.bytes.inputStream().bounded(1) }
