@@ -1,6 +1,6 @@
 # Recall — repository handoff
 
-[RCL1-01 · Local browser trial](RCL1.md) is ready for review. Native integration and full milestone acceptance remain open.
+[RCL1-01 · Local browser trial](RCL1.md) and [RCL1-02 · Mac trial](RCL1_MAC.md) are integrated on `dev`. Full milestone acceptance remains open.
 
 [Accepted RCL0 findings on dev](RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
 
@@ -43,7 +43,7 @@ The UX is the clarity of a premium native product: capture immediately, glance a
 
 ## Next work
 
-Resume from [STATE](STATE.md) and [RCL0 review](RCL0_REVIEW.md). Review [the browser evidence](RCL1.md) in draft #7 before integration. Check recall/RCL1-DEVIN/request and its sibling result branch for a matching receipt before repeating any external checks. Reuse the linked platform results. The [Android physical procedure](../feasibility/rcl0/android/README.md) waits for an approved phone. No automatic worker restart or promotion.
+Resume from [STATE](STATE.md) and [RCL0 review](RCL0_REVIEW.md). Reuse [the browser evidence](RCL1.md) and the completed Linux receipt. Reuse the linked platform results. The [Android physical procedure](../feasibility/rcl0/android/README.md) waits for an approved phone. No automatic worker restart or promotion.
 
 ## Handoff discipline
 
@@ -55,4 +55,4 @@ For an owner-selected cloud assignment, follow the [bounded exchange and recover
 
 ## Native Mac review
 
-Resume [RCL1-02](RCL1_MAC.md) from its acceptance table and [sample workflow](../user-docs/MAC_TRIAL.md). Reconcile the separate browser draft #7 before integration. Keep native data in one library.
+Resume [RCL1-02](RCL1_MAC.md) from its acceptance table and [sample workflow](../user-docs/MAC_TRIAL.md). Keep native data in one library.

@@ -1,6 +1,6 @@
 # Recall
 
-[RCL1-01 · Local browser trial](docs/RCL1.md) is ready for review. Native integration and full milestone acceptance remain open. [Try it locally](user-docs/README.md).
+[RCL1-01 · Local browser trial](docs/RCL1.md) and [RCL1-02 · Mac trial](user-docs/MAC_TRIAL.md) are integrated on `dev`. Full milestone acceptance remains open.
 
 **Capture in seconds. Remember across devices. Find anything again.**
 
