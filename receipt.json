@@ -1,0 +1,123 @@
+{
+  "task": "RCL1-04",
+  "attempt": 1,
+  "revision": "b36c741c09404b08b4e991b33878f87e5b1c20b1",
+  "scope_sha256": "a01d37ffb0a7b75fce9932db9bf41d52aa9431c3985afb22004570d4d2b28895",
+  "sequence": 5,
+  "utc": "2026-12-31T14:28:55Z",
+  "first_ack_utc": "2026-12-31T14:11:03Z",
+  "state": "OUTPUT",
+  "github_login": "devin-ai-integration[bot]",
+  "request_sha": "937081580dba81fab0b8cd5d8e2ce434e943c45a",
+  "message": "Android trial submitted for coordinator review. API 34 emulator evidence only. Physical acceptance deferred.",
+  "feature_branch": "feature/rcl1-04-android",
+  "feature_sha": "0d8d6f808b77b42dc05ab355b9c8887d870b7615",
+  "cost_inr": 0,
+  "pr": "https://github.com/suraj-singh12/recall/pull/11",
+  "base_sha": "b36c741c09404b08b4e991b33878f87e5b1c20b1",
+  "changed_files": [
+    "android/.gitignore",
+    "android/build.gradle",
+    "android/emulator.py",
+    "android/exchange.mjs",
+    "android/gradle.properties",
+    "android/gradle/verification-metadata.xml",
+    "android/settings.gradle",
+    "android/src/androidTest/AndroidManifest.xml",
+    "android/src/androidTest/java/org/recall/local/FixtureActivity.java",
+    "android/src/androidTest/java/org/recall/local/Fixtures.java",
+    "android/src/androidTest/java/org/recall/local/LayoutTest.kt",
+    "android/src/androidTest/java/org/recall/local/RecoveryTest.kt",
+    "android/src/main/AndroidManifest.xml",
+    "android/src/main/assets/SQLCipher-Android-LICENSE",
+    "android/src/main/assets/SQLCipher-LICENSE",
+    "android/src/main/java/org/recall/local/Controls.kt",
+    "android/src/main/java/org/recall/local/Exchange.kt",
+    "android/src/main/java/org/recall/local/MainActivity.kt",
+    "android/src/main/java/org/recall/local/Model.kt",
+    "android/src/main/java/org/recall/local/Sharing.kt",
+    "android/src/main/java/org/recall/local/Store.kt",
+    "android/src/main/java/org/recall/local/Vault.kt",
+    "android/src/main/res/drawable/recall.xml",
+    "android/src/main/res/xml/extraction.xml",
+    "android/src/test/java/org/recall/local/ModelTest.kt",
+    "docs/RCL1-ANDROID.md",
+    "user-docs/ANDROID.md"
+  ],
+  "tests": {
+    "jvm": {
+      "passed": 5,
+      "failed": 0
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "connected_default": {
+      "passed": 1,
+      "skipped_mode_only": 2,
+      "failed": 0
+    },
+    "emulator": [
+      "PASS cancel",
+      "PASS cold text and append",
+      "PASS Android chooser and pair",
+      "PASS grant revocation, deleted sources, force-stop",
+      "PASS detail, back and keyboard search",
+      "PASS offline reboot",
+      "PASS layout 320",
+      "PASS layout 375",
+      "PASS layout 414",
+      "PASS layout 900"
+    ],
+    "exchange": "PASS: v1 app → Android → app, interrupted restore, binary fidelity, Unicode, retry",
+    "prototype_checks": 14
+  },
+  "evidence": {
+    "android_tree": "e7b5096f40d159096e69b259c0ffa69afce05d62",
+    "prototype_tree": "8dc2f39b79e1b3735102a3a670bb8fc95a9f7386",
+    "file_sha256": {
+      "android/.gitignore": "934fbdcf26d95f3331f0de6a77ad9925fcb0b06541be548d74df9f50e1fde4b5",
+      "android/build.gradle": "cab09a51e8976d4819c211cbb0a8f778ab4798820cb56a59e18111ab3205c03c",
+      "android/emulator.py": "1e72e575f94d958a7ae19946fd2e01683abf2dc8b198bfa45480494045dbacbe",
+      "android/exchange.mjs": "7818a5cade3eacffbd664e33fa4c9043e53431ae29d4712d65c7f2aaf777e1d5",
+      "android/gradle.properties": "a0162e15dfdb1f7818faea75652a306775768ebfa302286745494c1c8e3451a2",
+      "android/gradle/verification-metadata.xml": "b7b40d5e0796bb60318775c526922766da5b8589fb70f6164a98fcc9fe503630",
+      "android/settings.gradle": "a0bbee3394c24efc71792cf1f3997790889574038444c91dba2502d708bed2f8",
+      "android/src/androidTest/AndroidManifest.xml": "c859d611411a6227032e465046366f0c7526bee39573580dbbd50db164375d80",
+      "android/src/androidTest/java/org/recall/local/FixtureActivity.java": "9b0d601de27896dee6f318251e2567fede4f9afcc964e1da626a50c6ccd3fcbe",
+      "android/src/androidTest/java/org/recall/local/Fixtures.java": "8bc3704168cc17fecbf9f543d5e5a0f23514258c1cca8ab99cc37f252e57185f",
+      "android/src/androidTest/java/org/recall/local/LayoutTest.kt": "2c4eef2f94ba43f9e101510f9bdb9233b45b2d1686ccf2f308157db427063a9c",
+      "android/src/androidTest/java/org/recall/local/RecoveryTest.kt": "fbf17a1a595e8de77b8a8cc4bb23d4105b012753286f2fcfb9fb4b7560078442",
+      "android/src/main/AndroidManifest.xml": "a9a905c98ee9670abcc48e6f7e954e3bd4fe40d60c5ac6a477c4c2db5e6a2794",
+      "android/src/main/assets/SQLCipher-Android-LICENSE": "09e4af560ce2e3c9c2aa6b564e35947b03db7d1ae345f22a32793ed46542cc14",
+      "android/src/main/assets/SQLCipher-LICENSE": "2a2826f6acf46fa650730cf42cbb22a642be33a7ef119c9c4f4bf6daf3bef48e",
+      "android/src/main/java/org/recall/local/Controls.kt": "02c62a56b99d7905b543ad69675c729d59de84ad7ba2ab520305114cdd6e92ea",
+      "android/src/main/java/org/recall/local/Exchange.kt": "74939e80c705aa82fa12b134996b4dd042d22de6313c408b0f1c1581ef15b15c",
+      "android/src/main/java/org/recall/local/MainActivity.kt": "61ef348011307ff50a5c6dab254fba144803048109606e1781e050d3906ac686",
+      "android/src/main/java/org/recall/local/Model.kt": "ea161857801fbf71d1d253fbe1c0fe4c8065d77ec16e94d46be6cf868ca28cc8",
+      "android/src/main/java/org/recall/local/Sharing.kt": "4d1aebbf8c98a7527e175392dd71fe34e9f2bdde8da2d4c91fcf92281517d004",
+      "android/src/main/java/org/recall/local/Store.kt": "1f4905d2aebdbbd8caa2e0664cbdb0d86d507b7854ac6a9b3ccdb0cbaa47d067",
+      "android/src/main/java/org/recall/local/Vault.kt": "98967178ae15347154dcf4ec1e401afa9749403cdeeee0306d41706dd3361213",
+      "android/src/main/res/drawable/recall.xml": "057ce25d5fe5d92450c4c5340567ef6ba060c2cfab64767c53b0d26348e4b492",
+      "android/src/main/res/xml/extraction.xml": "4f414e0de15f50ff11bd16e1ad2332142da84c7156005b490108ab5b183163a0",
+      "android/src/test/java/org/recall/local/ModelTest.kt": "bd753f62a1f67851ec2e43842754c973dd4f5a98004c3fd9890704d8ca6e3e1a",
+      "docs/RCL1-ANDROID.md": "71d120d01b650602f3c0d2667d770af250708bcbfefd5a381aecae6d9bf8149f",
+      "user-docs/ANDROID.md": "4fca2c6b9d66ff7dd3e41ac4d3e62b6d2e21a70354400df8072c95611f5883ca"
+    },
+    "apk_sha256": {
+      "Recall-debug-androidTest.apk": "727e1f7f9c8f40eb2bc07a06167c9aba45ec20cb98382ec4c74f0cffe40d1370",
+      "Recall-debug.apk": "f2748c12ee045ebd8334e9976dabe2f830e6d38a5418a8c9fb667bda1f0adbc0"
+    },
+    "emulator_stdout_sha256": "d27b7dcce71bef9c4b786ae24d3c1beae8396a6ecb41ba786b4679f3f9c61ebc",
+    "exchange_stdout_sha256": "5e4faeb72c25d836d2a244bb8889504e1482c0c5628b53715c947ad954d33558"
+  },
+  "limitations": [
+    "Emulator only. Physical M0-D, hardware key backing, TalkBack and OEM providers deferred.",
+    "500 events, 2 MiB per original, 6 MiB serialized library, strict v1 subset. Restore into empty installation only.",
+    "In-memory drafts and prepared retries. Explicit re-share after process death is a new action.",
+    "Manual document-provider UI for backup and Save original not qualified end to end.",
+    "Visual comparison sampled, no pixel parity claim."
+  ],
+  "report_sha256": "25dfc9cd45e234e8c58a3c289ff6d8a5b39c99ef6adeda0e2eb489c31b12a2bd"
+}

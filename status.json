@@ -3,14 +3,15 @@
   "attempt": 1,
   "revision": "b36c741c09404b08b4e991b33878f87e5b1c20b1",
   "scope_sha256": "a01d37ffb0a7b75fce9932db9bf41d52aa9431c3985afb22004570d4d2b28895",
-  "sequence": 4,
-  "utc": "2026-12-31T14:25:40Z",
+  "sequence": 5,
+  "utc": "2026-12-31T14:28:55Z",
   "first_ack_utc": "2026-12-31T14:11:03Z",
-  "state": "IN_PROGRESS",
+  "state": "OUTPUT",
   "github_login": "devin-ai-integration[bot]",
   "request_sha": "937081580dba81fab0b8cd5d8e2ce434e943c45a",
-  "message": "Draft https://github.com/suraj-singh12/recall/pull/11 at verified head. 5 JVM, clean offline lint, 1 default connected pass with 2 explicit modes. Encrypted v1 round trip passed again. Offline chooser, grant revocation, reboot and 4 widths passed on first build. Repeating after header and recovery changes.",
+  "message": "Android trial submitted for coordinator review. API 34 emulator evidence only. Physical acceptance deferred.",
   "feature_branch": "feature/rcl1-04-android",
   "feature_sha": "0d8d6f808b77b42dc05ab355b9c8887d870b7615",
-  "cost_inr": 0
+  "cost_inr": 0,
+  "pr": "https://github.com/suraj-singh12/recall/pull/11"
 }
