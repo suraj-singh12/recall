@@ -47,6 +47,15 @@ import UniformTypeIdentifiers
     @Published var selected: String?
     @Published var timeline = false
     let url: URL
+    var chooseInput: () -> URL? = {
+        let panel = NSOpenPanel()
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+    var chooseOutput: (String) -> URL? = { name in
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        return panel.runModal() == .OK ? panel.url : nil
+    }
     init(directory: URL = .applicationSupportDirectory) {
         url = directory.appending(path: "Recall Mac Trial/Library.recall")
     }
@@ -64,9 +73,7 @@ import UniformTypeIdentifiers
     }
     func today() { date = Date(); query = ""; device = ""; selected = nil }
     func write(_ bytes: Data?, name: String) {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = (name as NSString).lastPathComponent
-        guard panel.runModal() == .OK, let target = panel.url else { return }
+        guard let target = chooseOutput((name as NSString).lastPathComponent) else { return }
         perform {
             if let bytes { try bytes.write(to: target, options: .withoutOverwriting) }
             else { try vault?.export(to: target) }
@@ -121,8 +128,7 @@ struct LibraryView: View {
                 Button(restoring == nil ? "Restore encrypted backup…" : "Cancel restore") {
                     password = ""; confirmation = ""; model.message = ""
                     if restoring != nil { restoring = nil; return }
-                    let panel = NSOpenPanel()
-                    if panel.runModal() == .OK { restoring = panel.url }
+                    restoring = model.chooseInput()
                 }
             }
         }.textFieldStyle(.roundedBorder).frame(width: 340).padding(32)
@@ -138,15 +144,17 @@ struct LibraryView: View {
                 Button { model.write(nil, name: "Recall-" + localStamp(Date()) + ".recall") } label: {
                     Label("Export backup…", systemImage: "lock.doc")
                 }.help("Export an encrypted backup to a new file")
+                    .keyboardShortcut("e", modifiers: [.command,.shift])
                 Button { model.today(); model.message = ""; model.vault = nil } label: {
                     Label("Lock library", systemImage: "lock")
                 }
+                    .keyboardShortcut("l", modifiers: [.command,.shift])
                 Text("Local library").foregroundStyle(.secondary)
             }.buttonStyle(.plain).padding(20).frame(width: 186, alignment: .leading).background(.quaternary.opacity(0.4))
             Divider()
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
-                    TextField("Find anything…", text: $model.query).focused($searching).textFieldStyle(.roundedBorder)
+                    TextField("Find anything…", text: $model.query).accessibilityLabel("Search memories").focused($searching).textFieldStyle(.roundedBorder)
                     Button { model.composing = true } label: { Label("Capture", systemImage: "plus") }
                         .buttonStyle(.borderedProminent)
                 }
@@ -198,7 +206,19 @@ struct Feed: View {
         } else {
             Text(String(groups.count) + (groups.count == 1 ? " memory · " : " memories · ") + summary(items))
                 .foregroundStyle(.secondary)
-            ScrollView {
+            ScrollViewReader { scroll in
+                if model.query.isEmpty && roots.count > 1 {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 12) {
+                            ForEach(roots) { event in
+                                Button(event.time) { scroll.scrollTo(event.id, anchor: .top) }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel("Jump to " + event.time + " " + String(event.label.prefix(32)))
+                            }
+                        }.padding(3)
+                    }.fixedSize(horizontal: false, vertical: true)
+                }
+                ScrollView {
                 LazyVGrid(columns: [model.timeline ? GridItem(.flexible()) : GridItem(.adaptive(minimum: 230))], spacing: 12) {
                     ForEach(rows) { event in
                         Button { model.selected = event.id } label: {
@@ -213,9 +233,12 @@ struct Feed: View {
                             }.frame(maxWidth: .infinity, alignment: .leading).padding()
                                 .background(.background, in: RoundedRectangle(cornerRadius: 12))
                                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.plain).id(event.id)
+                            .accessibilityLabel(event.time + " " + String(event.label.prefix(80)))
+                            .accessibilityHint("Open memory")
                     }
                 }.padding(2)
+                }
             }
         }
     }
@@ -227,31 +250,49 @@ struct Capture: View {
     @ViewValue private var file: URL? = nil
     @ViewValue private var target = ""
     @ViewValue private var errorText = ""
+    @FocusState private var editing: Bool
     @ViewValue private var pending: [Event] = []
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Capture").font(.title.bold())
             Group {
                 TextEditor(text: $text).accessibilityLabel("Note or link").frame(height: 100)
+                    .focused($editing).onAppear { editing = true }
                 Button(file?.lastPathComponent ?? "Attach file…") {
-                    let panel = NSOpenPanel()
-                    if panel.runModal() == .OK { file = panel.url }
+                    if let chosen = model.chooseInput() { file = chosen }
                 }
-                Picker("Save to", selection: $target) {
-                    Text("New memory").tag("")
-                    ForEach(model.events.filter { $0.target == nil && $0.day == localStamp(Date()) }) {
-                        Text(String($0.label.prefix(45))).tag($0.id)
-                    }
+                if file != nil {
+                    Button("Remove attachment") { file = nil }
                 }
+                let today = localStamp(Date())
+                let roots = model.events.filter { $0.target == nil && $0.day == today }
+                Text("Save to").font(.headline)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        destination("", "New memory")
+                        ForEach(roots.reversed()) { event in
+                            destination(event.id, event.time + " · " + String(event.label.prefix(48)))
+                        }
+                    }.padding(2)
+                }.frame(height: min(120, CGFloat(roots.count + 1) * 32 + 4))
             }.disabled(!pending.isEmpty)
             if !errorText.isEmpty { Text(errorText).foregroundStyle(.red) }
             HStack {
                 Button("Cancel") { model.composing = false }.keyboardShortcut(.cancelAction)
                 Spacer()
                 Button(pending.isEmpty ? "Save" : "Retry") { save() }
+                    .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent).disabled(text.isEmpty && file == nil)
             }
         }.padding(24).frame(width: 480)
+    }
+    private func destination(_ id: String, _ name: String) -> some View {
+        Button { target = id } label: {
+            Label(name, systemImage: target == id ? "checkmark.circle.fill" : "circle")
+                .lineLimit(1).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityAddTraits(target == id ? .isSelected : [])
     }
     private func save() {
         guard let vault = model.vault else { return }
@@ -268,13 +309,14 @@ struct Capture: View {
                     dest = note.group
                 }
                 if let file {
-                    let meta = try file.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey, .isRegularFileKey])
+                    let meta = try file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
                     guard meta.isRegularFile == true, let size = meta.fileSize, (1...8*1024*1024).contains(size)
                     else { throw Failure.limit }
-                    let type = meta.contentType ?? .data
+                    // A missing Launch Services type must not reject a readable original.
+                    let type = try? file.resourceValues(forKeys: [.contentTypeKey]).contentType
                     batch.append(lib.capture(try Data(contentsOf: file), name: file.lastPathComponent,
-                                             mime: type.preferredMIMEType ?? "application/octet-stream",
-                                             kind: type.conforms(to: .image) ? "Photo" : "File", target: dest, now: now))
+                                             mime: type?.preferredMIMEType ?? "application/octet-stream",
+                                             kind: type?.conforms(to: .image) == true ? "Photo" : "File", target: dest, now: now))
                 }
                 pending = batch
             }
@@ -282,7 +324,11 @@ struct Capture: View {
             model.today()
             model.message = "Saved on this Mac"
             model.composing = false
-        } catch { errorText = error.localizedDescription }
+        } catch {
+            // A size refusal occurs before any write. Keep the draft editable.
+            if case Failure.limit = error { pending = [] }
+            errorText = error.localizedDescription
+        }
     }
 }
 
@@ -310,7 +356,7 @@ struct Detail: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(item.label).textSelection(.enabled)
                         if item.kind == "Photo", let image = NSImage(data: item.data) {
-                            Image(nsImage: image).resizable().scaledToFit()
+                            Image(nsImage: image).resizable().scaledToFit().accessibilityLabel(item.name)
                         }
                         Text(item.day + " · " + item.time + " · " + item.source + " · " + item.device.prefix(6))
                         Text(item.mime + " · " + String(item.data.count) + " bytes").foregroundStyle(.secondary)
