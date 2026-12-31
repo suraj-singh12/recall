@@ -91,4 +91,36 @@ async function test() {
   await page.getByText(new RegExp('Browser input · This browser · '+imported.device.slice(0,6))).waitFor();assert.deepEqual(errors,[]);
   console.log('PASS imported-device label neutral and local device explicit; source provenance, filter, search and detail retained');
 }
-test().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{await context?.close();server.close();fs.rmSync(temp,{recursive:true,force:true});});
+async function testCap() {
+  const {empty,capture,append,derive,seal,decode,limit}=await import('../library.mjs');
+  const {createHash}=require('node:crypto');
+  const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const library=empty(), MiB=1024*1024;
+  for (const [index,size] of [8,8,7].entries()) {
+    append(library,await capture(library,null,new Uint8Array(size*MiB).fill(index+1),`prior-${index}.bin`,'application/octet-stream','Synthetic','File'));
+  }
+  assert(Buffer.byteLength(JSON.stringify(library))<limit);
+  const box=await seal(library,await derive(pass));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base='http://127.0.0.1:'+server.address().port+'/';
+  context=await chromium.launchPersistentContext(path.join(temp,'cap'),{executablePath:process.env.CHROME,headless:true,acceptDownloads:true,timezoneId:'UTC'});
+  page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(60000);
+  await page.goto(base);await click('Restore encrypted backup');
+  await page.locator('dialog input[type=file]').setInputFiles({name:'near-cap.recall',mimeType:'application/octet-stream',buffer:Buffer.from(JSON.stringify(box))});
+  await page.getByLabel('Backup passphrase').fill(pass);await click('Restore');await see('Restored on this device');
+  const before=await exported();assert.equal(before.events.length,3);assert.equal(hash(before.events),hash(library.events));
+  await click('Capture');await page.locator('textarea').fill('near-cap retained draft');
+  await page.locator('input[type=file]').setInputFiles(file('too-large.bin',Buffer.alloc(2*MiB,42)));
+  await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;window.writeCount=0;IDBObjectStore.prototype.put=function(...args){window.writeCount++;return put.apply(this,args);};});
+  await click('Save');await see('Local library limit reached. Export a backup. Nothing saved.');
+  console.log('Aggregate cap:',await page.locator('#feedback').innerText(),'draft disabled:',await page.locator('textarea').isDisabled());
+  assert(await page.locator('textarea').isEnabled());assert.equal(await page.locator('textarea').inputValue(),'near-cap retained draft');
+  assert.deepEqual(await page.locator('input[type=file]').evaluate(el=>Array.from(el.files,f=>f.name)),['too-large.bin']);
+  assert.equal(await page.evaluate(()=>window.writeCount),0);
+  await page.locator('input[type=file]').setInputFiles(file('smaller.bin',[1,128,255]));await click('Save');await see('Saved on this device');
+  assert.equal(await page.evaluate(()=>window.writeCount),1);
+  const after=await exported();assert.equal(after.events.length,5);assert.equal(hash(after.events.slice(0,3)),hash(before.events));
+  assert.equal(after.events[3].target,null);assert.equal(after.events[4].target,after.events[3].id);
+  assert.deepEqual(decode(after.events[4].data),Uint8Array.of(1,128,255));assert.deepEqual(errors,[]);
+  console.log('PASS serialized cap refused before DB put, draft/file editable, smaller re-selection saved exactly once, all prior originals preserved');
+}
+(process.env.CAP_ONLY ? testCap() : test()).catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{await context?.close();server.close();fs.rmSync(temp,{recursive:true,force:true});});

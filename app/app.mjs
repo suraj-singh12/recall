@@ -325,6 +325,7 @@ async function record() {
 async function save(form) {
   if (recording) throw Error("Stop recording first.");
   const next = { ...lib, events: [...lib.events] };
+  let sealed;
   if (!attempt) {
     const files = [
       ...form.querySelector("input[type=file]").files,
@@ -388,17 +389,19 @@ async function save(form) {
         "Microphone",
         "Voice",
       );
-    // Validate the complete batch before freezing it. A failed preparation
-    // must leave the original editor and file selections usable.
+    // Validate and seal the complete batch before freezing it. Deterministic
+    // preparation errors, including the serialized cap, leave the editor usable.
     for (const event of batch) append(next, event);
+    sealed = await seal(next, keys);
     attempt = batch;
     form
       .querySelectorAll("input,textarea,button[type=button]")
       .forEach((el) => (el.disabled = true));
   } else {
     for (const event of attempt) append(next, event);
+    sealed = await seal(next, keys);
   }
-  box = await db(box, await seal(next, keys));
+  box = await db(box, sealed);
   lib = next;
   date = attempt[0].day;
   device = query = "";
