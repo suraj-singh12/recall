@@ -1,0 +1,12 @@
+{
+  "task": "RCL1-DEVIN",
+  "attempt": 1,
+  "revision": "6013692f03e3abf65f96224f5246714686a5d1e2",
+  "scope_sha256": "b9de7abddf3faf1473360b081073438b5a134f386eb0f79ca70f4c1f06f36ef7",
+  "sequence": 1,
+  "github_login": "devin-ai-integration[bot]",
+  "first_ack_utc": "2026-12-31T12:50:27Z",
+  "utc": "2026-12-31T12:50:27Z",
+  "state": "ACK",
+  "detail": "Pinned request and draft verified. Included capacity confirmed by owner."
+}
