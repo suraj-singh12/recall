@@ -146,6 +146,17 @@ function preview(e) {
     { Voice: "voice", Note: "note", Link: "link", File: "file" }[e.kind],
   );
 }
+function glanceMedia(items) {
+  const photos = items.filter((e) => e.kind === "Photo").slice(0, 2);
+  const voice = items.some((e) => e.kind === "Voice");
+  if (!photos.length && !voice) return "";
+  return `<div class="previews">${photos.map(preview).join("")}${voice ? `<span class="voice-preview">${ic("voice")} Voice</span>` : ""}</div>`;
+}
+function glanceDevices(items) {
+  const labels = [...new Set(items.map((e) => e.device))].map(deviceLabel);
+  const shown = labels.slice(0, 2).join(" · ");
+  return shown + (labels.length > 2 ? ` +${labels.length - 2} devices` : "");
+}
 let groups = [];
 function feed() {
   const active = document.activeElement;
@@ -183,7 +194,7 @@ function feed() {
      ? groups
          .map(
            (g, i) =>
-             `<button class="card" id="jump${i}" data-memory="${i}"><small>${esc(formats(g))}</small><strong>${esc(content(g[0]).slice(0, 120))}</strong><div class="previews">${g.slice(0, 4).map(preview).join("")}</div><span>${captureTime(g[0], searching)} · ${g.length} ${g.length === 1 ? "capture" : "captures"}</span></button>`,
+             `<button class="card" id="jump${i}" data-memory="${i}"><span class="card-time">${captureTime(g[0], searching)} · ${g.length} ${g.length === 1 ? "capture" : "captures"}</span><strong>${esc(content(g[0]).slice(0, 120))}</strong><div class="card-body">${glanceMedia(g)}<small>${esc(formats(g))}</small></div><span class="card-devices">${esc(glanceDevices(g))}</span></button>`,
          )
          .join("")
      : events
