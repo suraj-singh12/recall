@@ -40,14 +40,18 @@ internal sealed class Item {
     public static string Hash(byte[] b) {
         using(var sha=SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(b)).Replace("-","").ToLowerInvariant();
     }
-    public static Item Make(Library lib,string target,byte[] b,string name,string mime,string kind,string source) {
+    public static Item Make(Library lib,string target,byte[] b,string name,string mime,string kind,string source,DateTimeOffset? captureTime=null) {
         if(b.Length<1||b.Length>Vault.MaxItem)throw new InvalidDataException("Use 1 byte to 8 MiB.");
-        var now=DateTimeOffset.Now;
+        var now=captureTime??DateTimeOffset.Now;
         return new Item {id=Guid.NewGuid().ToString(),account=lib.account,device=lib.device,target=target,
             at=now.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'",CultureInfo.InvariantCulture),
             day=now.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),time=now.ToString("HH:mm",CultureInfo.InvariantCulture),
             name=name,mime=mime,source=source,kind=kind,hash=Hash(b),data=Convert.ToBase64String(b)};
     }
+}
+
+internal sealed class LibraryCapacityException : IOException {
+    internal LibraryCapacityException():base("Library capacity reached. Export a backup. Nothing saved."){}
 }
 
 internal sealed class Vault : IDisposable {
@@ -116,7 +120,7 @@ internal sealed class Vault : IDisposable {
     byte[] Seal(Library lib){
         var plain=Encode(lib);
         try {
-            if(plain.Length>Cap)throw new IOException("Library capacity reached. Export a backup.");
+            if(plain.Length>Cap)throw new LibraryCapacityException();
             var iv=Cng.Random(12);
             var cipher=Cng.Transform(secret,iv,plain,true);
             var output=Encode(new Envelope {iv=Convert.ToBase64String(iv),salt=Convert.ToBase64String(salt),
@@ -175,9 +179,11 @@ internal sealed class Vault : IDisposable {
             owned=false;
         } finally {if(owned) File.Delete(temp);}
     }
-    void Write(Library lib) {
+    void Write(Library lib,Action prepared=null) {
         Validate(lib);
         var next=Seal(lib);
+        // Only a fully validated and sealed candidate is eligible to pin a retry.
+        if(prepared!=null)prepared();
         using(Gate()){
             Current();
             Publish(path,next,snapshot!=null);
@@ -185,7 +191,7 @@ internal sealed class Vault : IDisposable {
             snapshot=next;
         }
     }
-    internal bool Save(Item item){
+    internal bool Save(Item item,Action prepared=null){
         Require(Data!=null && item!=null && item.account==Data.account && item.device==Data.device);
         var prior=Data.events.FirstOrDefault(e=>e.id==item.id);
         if(prior!=null){
@@ -195,7 +201,7 @@ internal sealed class Vault : IDisposable {
         }
         var next=new Library{account=Data.account,device=Data.device,events=new List<Item>(Data.events)};
         next.events.Add(item);
-        Write(next);
+        Write(next,prepared);
         return true;
     }
     internal void Backup(string file){

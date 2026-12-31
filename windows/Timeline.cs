@@ -101,9 +101,13 @@ internal sealed class Timeline : Surface {
         string day=date.Value.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture);
         dayLabel.Text=dayLabel.AccessibleName=date.Checked?date.Value.ToString("dddd d MMMM",CultureInfo.InvariantCulture).ToUpperInvariant():"SEARCH";
         heading.Text=heading.AccessibleName=!date.Checked?"All days":day==Today?"Today":day;
-        var items=vault.Data.events.Where(e=>(!date.Checked||e.day==day)
-            &&(devices.SelectedIndex==0||e.device==(string)devices.SelectedItem)&&e.Matches(query.Text))
-            .Reverse().OrderByDescending(e=>e.at,StringComparer.Ordinal).ToArray();
+        var matches=vault.Data.events.Where(e=>(!date.Checked||e.day==day)
+            &&(devices.SelectedIndex==0||e.device==(string)devices.SelectedItem)&&e.Matches(query.Text));
+        // DateTimeOffset compares the actual instant, including fractional/plain imports.
+        var items=(!date.Checked||!String.IsNullOrWhiteSpace(query.Text)
+            ? matches.OrderByDescending(e=>DateTimeOffset.Parse(e.at,CultureInfo.InvariantCulture,DateTimeStyles.None))
+                .ThenBy(e=>e.id,StringComparer.Ordinal)
+            : matches.Reverse().OrderByDescending(e=>e.at,StringComparer.Ordinal)).ToArray();
         var groups=items.Select(e=>e.Group).Distinct().Count();
         glance.Text=glance.AccessibleName=groups+(groups==1?" memory":" memories")+"  ·  "+items.Length+
             (items.Length==1?" capture":" captures")+"     "+String.Join("   ·   ",items.GroupBy(e=>e.kind).Select(g=>g.Count()+" "+g.Key.ToLowerInvariant()+(g.Count()==1?"":"s")));
