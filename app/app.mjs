@@ -1,0 +1,427 @@
+import {
+  append,
+  capture,
+  content,
+  day,
+  decode,
+  derive,
+  empty,
+  group,
+  limit,
+  matches,
+  open,
+  seal,
+  store,
+} from "./library.mjs";
+const $ = (s) => document.querySelector(s);
+const root = $("#root"),
+  modal = $("#modal");
+const esc = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll('"', "&quot;");
+const btn = (action, label, icon = "", cls = "") =>
+  `<button type="button" data-action="${action}" class="${cls}">${icon ? ic(icon) : ""}${label}</button>`;
+const today = () => day(new Date());
+let db,
+  box,
+  lib,
+  keys,
+  date = today(),
+  query = "",
+  mode = "Glance",
+  device = "",
+  busy = false,
+  timer;
+let urls = [];
+function url(blob) {
+  const u = URL.createObjectURL(blob);
+  urls.push(u);
+  return u;
+}
+function clearUrls() {
+  urls.forEach((u) => URL.revokeObjectURL(u));
+  urls = [];
+}
+function notify(message) {
+  clearTimeout(timer);
+  $("#notice").textContent = "";
+  const node = modal.open ? $("#feedback") : $("#notice");
+  node.textContent = message;
+  timer = setTimeout(() => (node.textContent = ""), 6500);
+}
+async function run(fn) {
+  if (busy) return;
+  busy = true;
+  try {
+    await fn();
+  } catch (error) {
+    notify(error.message);
+  } finally {
+    busy = false;
+  }
+}
+const brand = logo;
+function gate() {
+  clearUrls();
+  lib = keys = undefined;
+  root.innerHTML = `<section class="gate"><strong class="brand">${brand}</strong>
+ <h1>${box ? "Unlock your library" : "Create a local library"}</h1>
+ <p>Only in this browser profile. Keep your passphrase and an encrypted backup. Clearing site data can erase everything here.</p>
+ <form id="unlock"><label>Passphrase<input type="password" required ${box ? "" : 'minlength="12" placeholder="At least 12 characters"'} autocomplete="off"></label>
+ ${box ? "" : '<label>Confirm passphrase<input type="password" required autocomplete="off"></label>'}
+ <button class="primary">${box ? "Unlock" : "Create library"}</button></form>
+ ${box ? "" : btn("restore", "Restore encrypted backup")}</section>`;
+  $("#unlock input").focus();
+}
+async function unlock(form) {
+  const password = form.elements[0].value;
+  if (box) ({ lib, keys } = await open(box, password));
+  else {
+    if (password !== form.elements[1].value)
+      throw Error("Passphrases do not match.");
+    const next = empty(),
+      secret = await derive(password);
+    box = await db(undefined, await seal(next, secret));
+    lib = next;
+    keys = secret;
+  }
+  home();
+}
+function home() {
+  root.innerHTML = `<aside><strong class="brand">${brand}</strong>${btn("today", "Today", "today")}${btn("search", "Search", "search")}<div class="spacer"></div>${btn("settings", "Settings", "settings")}<small>Local library</small></aside>
+ <section class="workspace"><header><label class="search">${ic("search")}<input type="search" aria-label="Find anything" placeholder="Find anything…" value="${esc(query)}"></label>${btn("capture", "Capture", "plus", "primary")}</header>
+ <div id="feed"></div></section>`;
+  $("input[type=search]").oninput = (e) => {
+    query = e.target.value;
+    feed();
+  };
+  feed();
+}
+const displayDate = () =>
+  new Date(date + "T12:00").toLocaleDateString("en", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+function formats(items) {
+  return [...new Set(items.map((e) => e.kind))]
+    .map((k) => {
+      const n = items.filter((e) => e.kind === k).length;
+      return n + " " + k.toLowerCase() + (n > 1 ? "s" : "");
+    })
+    .join(" · ");
+}
+function preview(e) {
+  if (e.kind === "Photo")
+    return `<img alt="${esc(e.name)}" src="${url(new Blob([decode(e.data)], { type: e.mime }))}">`;
+  return ic(
+    { Voice: "voice", Note: "note", Link: "link", File: "file" }[e.kind],
+  );
+}
+let groups = [];
+function feed() {
+  clearUrls();
+  const searching = query.trim() !== "";
+  const events = lib.events
+    .filter(
+      (e) =>
+        (!device || e.device === device) &&
+        (searching ? matches(e, query) : e.day === date),
+    )
+    .sort((a, b) => a.at.localeCompare(b.at));
+  groups = Array.from(Map.groupBy(events, group).values());
+  if (searching) groups.reverse();
+  const devices = [...new Set(lib.events.map((e) => e.device))];
+  $("#feed").innerHTML =
+    `<div class="row"><div><small>${searching ? "All dates" : displayDate()}</small><h1>${searching ? "Search" : date === today() ? "Today" : date}</h1>
+ <span role="status">${groups.length} ${groups.length === 1 ? "memory" : "memories"} · ${events.length} ${events.length === 1 ? "capture" : "captures"}</span></div>
+ ${searching ? btn("today", "Clear") : `<div class="controls">${btn("prev", '<span class="sr">Previous day</span>', "left")}<input aria-label="Pick date" type="date" value="${date}" max="${today()}">${btn("next", '<span class="sr">Next day</span>', "right")}</div>`}</div>
+ ${groups.length ? `<section class="summary" aria-label="Time rail">${groups.map((g, i) => `<button data-jump="${i}"><time>${searching ? g[0].day + " " : ""}${g[0].time}${g.length > 1 ? " – " + g.at(-1).time : ""}</time>${esc(formats(g))}</button>`).join("")}</section>` : ""}
+ <div class="row"><select aria-label="Device" id="device"><option value="">All devices</option>${devices.map((d) => `<option value="${esc(d)}" ${device === d ? "selected" : ""}>Browser · ${esc(d.slice(0, 6))}</option>`).join("")}</select>
+ <div class="controls">${["Glance", "Timeline"].map((k) => btn(k, k, "", mode === k ? "selected" : "")).join("")}</div></div>
+ ${events.length ? "" : `<p class="empty">${searching ? "No matches. Try a different keyword or date." : "No captures on this day."}</p>`}
+ <div class="cards ${mode}">${
+   mode === "Glance"
+     ? groups
+         .map(
+           (g, i) =>
+             `<button class="card" id="jump${i}" data-memory="${i}"><small>${esc(formats(g))}</small><strong>${esc(content(g[0]).slice(0, 120))}</strong><div class="previews">${g.slice(0, 4).map(preview).join("")}</div><span>${g[0].time} · ${g.length} ${g.length === 1 ? "capture" : "captures"}</span></button>`,
+         )
+         .join("")
+     : events
+         .map((e) => {
+           const i = groups.findIndex((g) => g.includes(e));
+           return `<button class="entry" ${groups[i][0] === e ? 'id="jump' + i + '"' : ""} data-memory="${i}" data-index="${groups[i].indexOf(e)}"><time>${e.time}</time>${preview(e)}<span>${esc(content(e).slice(0, 100))}</span></button>`;
+         })
+         .join("")
+ }</div>`;
+  $("#device").onchange = (e) => {
+    device = e.target.value;
+    feed();
+  };
+  if (!searching)
+    $("input[type=date]").onchange = (e) => {
+      if (e.target.value && e.target.validity.valid) {
+        date = e.target.value;
+        feed();
+      }
+    };
+}
+function dialog(title, html) {
+  modal.innerHTML = `<div class="row"><h2 id="dialogTitle">${title}</h2>${btn("close", '<span class="sr">Close</span>', "close")}</div>${html}<p id="feedback" role="alert"></p>`;
+  $("#notice").textContent = "";
+  modal.showModal();
+}
+function detail(list, i) {
+  const e = list[i],
+    link = e.kind === "Link" && /^https?:\/\//i.test(content(e));
+  const uri = url(
+    new Blob([decode(e.data)], {
+      type: e.kind === "Voice" ? e.mime : "application/octet-stream",
+    }),
+  );
+  dialog(
+    "Memory",
+    `<div class="detail"><div class="items">${list.map((item, n) => btn("item" + n, esc(content(item).slice(0, 64)), "", i === n ? "selected" : "")).join("")}</div>
+ <article><small>${e.kind} · ${i + 1} of ${list.length}</small>
+ <p>${esc(content(e))}</p>${e.kind === "Photo" ? preview(e) : e.kind === "Voice" ? `<audio controls src="${uri}"></audio>` : link ? `<a target="_blank" rel="noreferrer" href="${esc(content(e))}">Open link</a>` : ""}
+ <p>${esc(e.day + " · " + e.time + " · " + e.source + " · " + e.device.slice(0, 6))}</p>
+ <details><summary>Original details</summary>${esc(e.at + " · " + e.mime + " · " + decode(e.data).length + " bytes · SHA-256 " + e.hash)}</details>
+ <a download="${esc(e.name)}" href="${uri}">Download original</a></article></div>
+ <div class="row">${btn("close", "Back")}${i ? btn("item" + (i - 1), "Previous") : ""}${i + 1 < list.length ? btn("item" + (i + 1), "Next") : ""}</div>`,
+  );
+  modal
+    .querySelectorAll("[data-action^=item]")
+    .forEach(
+      (b) =>
+        (b.onclick = () => detail(list, Number(b.dataset.action.slice(4)))),
+    );
+}
+let recording, voice, pasted, attempt;
+function compose() {
+  const choices = lib.events.filter(
+    (e) => e.day === today() && e.target === null,
+  );
+  dialog(
+    "Capture",
+    `<form id="save"><textarea aria-label="Thought or link" placeholder="Write a thought or paste a link…" autofocus></textarea>
+ <label>Add files or photos<input type="file" multiple></label><div id="paste"></div>
+ ${btn("voice", "Record voice", "voice")}
+ <fieldset><legend>Save to</legend>
+ <label><input type="radio" name="target" value="" checked> New memory</label>
+ ${choices.map((e) => `<label><input type="radio" name="target" value="${esc(e.id)}"> ${esc(e.time + " · " + content(e).slice(0, 50))}</label>`).join("")}</fieldset>
+ <button class="primary">Save</button></form>`,
+  );
+  $("#save").onpaste = (e) => {
+    if (e.clipboardData.files.length) {
+      e.preventDefault();
+      pasted = [...e.clipboardData.files];
+      $("#paste").textContent = pasted.map((f) => f.name).join(", ");
+    }
+  };
+}
+function stop() {
+  recording?.stream.getTracks().forEach((t) => t.stop());
+}
+async function record() {
+  const button = $("[data-action=voice]");
+  if (recording) {
+    recording.stop();
+    stop();
+    return;
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (!button.isConnected || !modal.open) {
+    stream.getTracks().forEach((t) => t.stop());
+    return;
+  }
+  try {
+    const recorder = (recording = new MediaRecorder(stream));
+    recorder.ondataavailable = (e) => {
+      if (recording === recorder) {
+        voice = new File([e.data], "voice.webm", { type: e.data.type });
+        button.textContent = "Record again";
+        recording = null;
+      }
+    };
+    recorder.start();
+    button.textContent = "Stop recording";
+  } catch (err) {
+    stream.getTracks().forEach((t) => t.stop());
+    throw err;
+  }
+}
+async function save(form) {
+  if (recording) throw Error("Stop recording first.");
+  if (!attempt) {
+    const files = [
+      ...form.querySelector("input[type=file]").files,
+      ...(pasted ?? []),
+    ];
+    const text = form.querySelector("textarea").value;
+    if (!text.trim() && !files.length && !voice)
+      throw Error("Add a capture first.");
+    if (
+      files.reduce((n, f) => n + f.size, voice?.size ?? 0) + text.length >
+        limit ||
+      files.some((f) => !f.size || f.size > 8388608) ||
+      voice?.size > 8388608
+    )
+      throw Error("Choose nonempty files up to 8 MiB each.");
+    const batch = [];
+    let target = form.elements.namedItem("target").value || null;
+    async function add(...args) {
+      const e = await capture(lib, target, ...args);
+      batch.push(e);
+      target ??= e.id;
+    }
+    if (text.trim())
+      await add(
+        new TextEncoder().encode(text),
+        "capture.txt",
+        "text/plain",
+        "Browser input",
+        /^https?:\/\/\S+$/i.test(text) ? "Link" : "Note",
+      );
+    for (const file of files)
+      await add(
+        new Uint8Array(await file.arrayBuffer()),
+        file.name,
+        file.type || "application/octet-stream",
+        pasted?.includes(file) ? "Paste" : "Upload",
+        /^image\/(png|jpeg|webp|gif)$/.test(file.type) ? "Photo" : "File",
+      );
+    if (voice)
+      await add(
+        new Uint8Array(await voice.arrayBuffer()),
+        voice.name,
+        voice.type,
+        "Microphone",
+        "Voice",
+      );
+    attempt = batch;
+    form
+      .querySelectorAll("input,textarea,button[type=button]")
+      .forEach((el) => (el.disabled = true));
+  }
+  const next = { ...lib, events: [...lib.events] };
+  for (const event of attempt) append(next, event);
+  box = await db(box, await seal(next, keys));
+  lib = next;
+  date = attempt[0].day;
+  device = query = "";
+  modal.close();
+  home();
+  notify("Saved on this device");
+}
+function restore() {
+  dialog(
+    "Restore encrypted backup",
+    '<form id="import"><label>Backup<input type="file" required></label><label>Backup passphrase<input type="password" autocomplete="off" required></label><button class="primary">Restore</button></form>',
+  );
+}
+async function recover(form) {
+  if (lib?.events.length) throw Error("Use a fresh profile to restore.");
+  const file = form.elements[0].files[0];
+  if (file.size > limit * 1.35) throw Error("Backup too large.");
+  let next;
+  try {
+    next = JSON.parse(await file.text());
+  } catch {
+    throw Error("Invalid backup. Nothing changed.");
+  }
+  const state = await open(next, form.elements[1].value);
+  box = await db(box, await seal(state.lib, state.keys));
+  lib = state.lib;
+  keys = state.keys;
+  modal.close();
+  home();
+  notify("Restored on this device");
+}
+const actions = {
+  close: () => modal.close(),
+  capture: compose,
+  voice: record,
+  restore,
+  settings: () =>
+    dialog(
+      "Local library",
+      `<p>${lib.events.length} captures · ${(box.cipher.length / 1048576).toFixed(2)} MiB encrypted. Export regularly. Browser data can be evicted.</p>${btn("export", "Export encrypted backup")}${lib.events.length ? "" : btn("restore", "Restore encrypted backup")}${btn("lock", "Lock library")}`,
+    ),
+  export: () => {
+    const a = document.createElement("a");
+    a.href = url(
+      new Blob([JSON.stringify(box)], { type: "application/octet-stream" }),
+    );
+    a.download = "Recall-" + today() + ".recall";
+    a.click();
+  },
+  lock: () => {
+    modal.close();
+    query = device = "";
+    date = today();
+    groups = [];
+    gate();
+  },
+  today: () => {
+    date = today();
+    query = device = "";
+    home();
+  },
+  search: () => $("input[type=search]").focus(),
+  prev: () => shift(-1),
+  next: () => shift(1),
+  Glance: () => {
+    mode = "Glance";
+    feed();
+  },
+  Timeline: () => {
+    mode = "Timeline";
+    feed();
+  },
+};
+function shift(step) {
+  const d = new Date(date + "T12:00");
+  d.setDate(d.getDate() + step);
+  if (day(d) <= today()) {
+    date = day(d);
+    feed();
+  }
+}
+document.onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b || busy) return;
+  const { action, memory, index, jump } = b.dataset;
+  if (memory !== undefined) {
+    const first = groups[memory][index || 0];
+    const list = lib.events.filter((e) => group(e) === group(first));
+    detail(list, list.indexOf(first));
+  } else if (jump !== undefined) $("#jump" + jump).focus();
+  else if (Object.hasOwn(actions, action)) run(actions[action]);
+};
+document.onsubmit = (e) => {
+  e.preventDefault();
+  const form = e.target;
+  run(() => ({ unlock, save, import: recover })[form.id](form));
+};
+modal.oncancel = (e) => {
+  if (busy) e.preventDefault();
+};
+modal.onclose = () => {
+  stop();
+  recording = voice = pasted = attempt = null;
+  modal.replaceChildren();
+};
+try {
+  db = await store();
+  box = await db();
+  gate();
+} catch {
+  root.textContent = "Local storage unavailable. Check site permissions.";
+}
+navigator.serviceWorker
+  ?.register("./sw.js")
+  .catch(() => notify("Offline reopening unavailable."));
