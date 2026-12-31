@@ -5,7 +5,7 @@ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'recall-glance-'));
 const server=http.createServer((req,res)=>{
   const prototype=req.url.startsWith('/prototype/');
   const name=prototype?req.url.slice('/prototype/'.length):req.url.slice(1);
-  const file=name||'index.html';const dir=prototype?path.join(__dirname,'../../prototype/dist'):path.join(__dirname,'..');
+  const file=name||'index.html';const dir=prototype?path.join(__dirname,'../../prototype/dist'):path.join(__dirname,'..','dist');
   if(!/^[a-zA-Z0-9._/-]+$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   const type={html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',png:'image/png',mp3:'audio/mpeg'}[file.split('.').at(-1)];
   const source=path.join(dir,file);if(!type||!fs.existsSync(source))return res.writeHead(404).end();res.setHeader('Content-Type',type);res.end(fs.readFileSync(source));
@@ -27,6 +27,15 @@ async function test(){
  const shots=process.env.SHOTS;const baseline=!!process.env.GLANCE_BASELINE;const snap=async(name)=>{if(shots)await page.screenshot({path:path.join(shots,name+'.png')});};
  if(baseline&&shots){await page.goto(base+'prototype/');await page.locator('.memory-glance-card').first().waitFor();await snap('prototype-1200');await page.setViewportSize({width:320,height:800});await page.locator('#picker select').selectOption('Android');await snap('prototype-320');}
  await page.setViewportSize({width:1200,height:800});await page.clock.setFixedTime(new Date(root.day+'T12:00:00Z'));await page.goto(base);
+ if(process.env.GATE_ONLY){
+  await page.evaluate(()=>{const derive=crypto.subtle.deriveKey.bind(crypto.subtle);crypto.subtle.deriveKey=async(...args)=>{window.gateBusy=true;await new Promise(r=>window.finishGate=r);return derive(...args)};const put=IDBObjectStore.prototype.put;window.gateWrites=0;IDBObjectStore.prototype.put=function(...args){window.gateWrites++;return put.apply(this,args)}});
+  for(const input of await page.locator('[type=password]').all())await input.fill(password);
+  await click('Create library');await page.waitForFunction(()=>window.gateBusy);
+  const restore=page.getByRole('button',{name:'Restore encrypted backup',exact:true});console.log('Restore during create disabled:',await restore.isDisabled());assert(await restore.isDisabled());
+  await restore.evaluate(button=>button.click());assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.evaluate(()=>window.gateWrites),0);
+  await page.evaluate(()=>window.finishGate());await page.getByText('0 memories · 0 captures',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.gateWrites),1);assert.equal(await page.locator('dialog[open]').count(),0);assert.deepEqual(errors,[]);console.log('PASS blocked Restore during active PBKDF create; no competing modal/write, one empty library committed');return;
+ }
+
  if(process.env.EMPTY_STATE_ONLY){
   for(const input of await page.locator('[type=password]').all())await input.fill(password);await click('Create library');await click('Search');await page.getByText('No captures in this library yet.',{exact:true}).waitFor();await click('Today');await click('Settings');
  }
@@ -52,9 +61,9 @@ async function test(){
  }
  await page.setViewportSize({width:320,height:800});
  await page.locator('#device').selectOption(secondDevice);await page.getByText('1 memory · 2 captures',{exact:true}).waitFor();assert.equal(await page.locator('.card .previews img').count(),1);await page.waitForFunction(()=>document.querySelector('.card .previews img')?.naturalWidth===48);assert.equal(await page.locator('.card .voice-preview').count(),1);assert(!((await page.locator('.card').innerText()).includes(lib.device.slice(0,6))));
- await page.locator('.card').press('Enter');await page.getByText('Photo · 1 of 2',{exact:true}).waitFor();await click('Next');await page.getByText('Voice · 2 of 2',{exact:true}).waitFor();assert.equal(await page.locator('audio').count(),1);await page.keyboard.press('Escape');assert(await page.locator('.card').evaluate(e=>document.activeElement===e));
+ await page.locator('.card').press('Enter');await page.getByText('Photo · 1 of 2',{exact:true}).waitFor();let original=page.waitForEvent('download');await page.getByText('Download original',{exact:true}).click();assert.deepEqual(fs.readFileSync(await (await original).path()),png);await click('Next');await page.getByText('Voice · 2 of 2',{exact:true}).waitFor();assert.equal(await page.locator('audio').count(),1);original=page.waitForEvent('download');await page.getByText('Download original',{exact:true}).click();assert.deepEqual(fs.readFileSync(await (await original).path()),wav);await page.keyboard.press('Escape');assert(await page.locator('.card').evaluate(e=>document.activeElement===e));
  await page.locator('#device').selectOption('');await click('Capture');await page.locator('textarea').fill('Local browser note');await page.getByRole('button',{name:'Save',exact:true}).press('Enter');await page.getByText('2 memories · 6 captures',{exact:true}).waitFor();const local=page.locator('.card').filter({hasText:'Local browser note'});assert.match(await local.innerText(),/This browser/);assert.equal(await local.locator('.previews').count(),0);assert.deepEqual(errors,[]);
- await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));await page.reload();await context.setOffline(true);await page.reload();await page.locator('[type=password]').fill(password);await click('Unlock');await page.getByText('2 memories · 6 captures',{exact:true}).waitFor();assert.match(await page.locator('.card').filter({hasText:'Local browser note'}).innerText(),/This browser/);assert(await page.evaluate(async()=> (await caches.keys()).some(k=>k.startsWith('recall-shell-')&&k.endsWith('07'))));
- console.log('PASS WEB-01 Today/Search navigation, Glance/Timeline, device context, direct capture choices, focused detail/keyboard, grouped settings light/dark at 320/375/414/1200, shell07 offline reload');
+ await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));await page.reload();await context.setOffline(true);await page.reload();await page.locator('[type=password]').fill(password);await click('Unlock');await page.getByText('2 memories · 6 captures',{exact:true}).waitFor();assert.match(await page.locator('.card').filter({hasText:'Local browser note'}).innerText(),/This browser/);assert(await page.evaluate(async()=> (await caches.keys()).some(k=>k.startsWith('recall-shell-')&&k.includes('-08-'))));
+ console.log('PASS WEB-01 Today/Search navigation, Glance/Timeline, device context, direct capture choices, focused detail/keyboard, grouped settings light/dark at 320/375/414/1200, hashed shell08 offline reload');
 }
 test().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await context?.close();server.close();fs.rmSync(temp,{recursive:true,force:true});});

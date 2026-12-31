@@ -9,8 +9,8 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'recall-midnight-'));
 const server = http.createServer((req, res) => {
   const file = req.url === '/' ? 'index.html' : req.url.slice(1);
   const type = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript'}[file.split('.').at(-1)];
-  const source = path.join(__dirname,'..',file);
-  if (!type || !/^[a-z.]+$/.test(file) || !fs.existsSync(source)) return res.writeHead(404).end();
+  const source = path.join(__dirname,'..','dist',file);
+  if (!type || !/^(?:[a-z.]+|assets\/[A-Za-z0-9._-]+)$/.test(file) || !fs.existsSync(source)) return res.writeHead(404).end();
   res.setHeader('Content-Type',type); res.end(fs.readFileSync(source));
 });
 let context, page, base;

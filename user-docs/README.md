@@ -4,7 +4,15 @@
 
 ## Try the browser library with sample data
 
-From this branch’s root run `python3 -m http.server 4174 --bind 127.0.0.1 --directory app`. Open http://127.0.0.1:4174/ in current Chrome. Always use this exact address and the same browser profile. Use a dedicated test profile. Only run trusted code on this origin.
+From this WEB-02 review branch, use Node 22.12 or newer (Node 24 verified). In the repository root:
+
+```sh
+npm --prefix app ci --ignore-scripts --no-audit --no-fund
+npm --prefix app run build
+npm --prefix app run preview
+```
+
+Open http://127.0.0.1:4174/ in current Chrome. This runs the real optimized production build locally, not the frozen design prototype. Always use the same exact address and browser profile for the same library. Use a dedicated test profile for sample data. Only run trusted code on this origin. A prior compatible WEB-01 profile can upgrade on the same origin without a second library; keep verified encrypted backups. If port 4174 is already occupied, preserve that existing origin rather than replacing it; choose a different port for a separate trial.
 
 1. Create a library with a unique passphrase of at least 12 characters. Losing it makes the data and backup unreadable.
 2. Choose Capture. Type or paste, choose files or stop a voice recording. Save as a new memory or select a memory from today. Wait for the saved receipt before closing. On a conflicting tab, preserve your input separately and reload to check what was saved.
