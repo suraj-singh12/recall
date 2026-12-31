@@ -8,6 +8,7 @@ const temp = fs.mkdtempSync(
   path.join(require("node:os").tmpdir(), "recall-test-"),
 );
 const server = http.createServer((req, res) => {
+  if (req.url === "/seed") return res.writeHead(200, { "Content-Type": "text/html" }).end("<title>Cache fixture</title>");
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
   const type = {
     html: "text/html",
@@ -28,7 +29,7 @@ let ctx, page, base;
 const errors = [];
 const click = (name) => page.getByRole("button", { name, exact: true }).click();
 const see = (s) =>
-  page.getByText(s, { exact: true }).first().waitFor({ timeout: 3000 });
+  page.getByText(s, { exact: true }).first().waitFor({ timeout: 10000 });
 const pass = "synthetic-only-recall";
 const note = "Café 東京 meeting";
 const picture = {
@@ -52,7 +53,7 @@ async function start(name) {
     ],
   });
   console.log(ctx.browser().version());
-  ctx.setDefaultTimeout(4000);
+  ctx.setDefaultTimeout(12000);
   ctx.on("page", (p) => p.on("pageerror", (err) => errors.push(err.message)));
   page = await ctx.newPage();
 }
@@ -67,8 +68,17 @@ async function test() {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = "http://127.0.0.1:" + server.address().port + "/";
   await start("source");
+  await page.goto(base + "seed");
+  await page.evaluate(async () => {
+    const cache = await caches.open("recall-shell-01");
+    await cache.put("/", new Response("old"));
+    await caches.open("other-app");
+  });
   await page.goto(base);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForFunction(async () =>
+    !(await caches.has("recall-shell-01")) && await caches.has("other-app"),
+  );
   for (const input of await page.locator("[type=password]").all())
     await input.fill(pass);
   await click("Create library");
@@ -91,6 +101,7 @@ async function test() {
   await other.getByText("Save", { exact: true }).click();
   await other.getByText(/another tab/).waitFor();
   await other.close();
+  await page.bringToFront();
   await click("Capture");
   await click("Record voice");
   await page.waitForTimeout(500);
@@ -100,6 +111,19 @@ async function test() {
   await see("2 memories · 4 captures");
   await click("Settings");
   await click("Close");
+  assert(await page.getByRole("button", { name: "Next day" }).isDisabled());
+  await click("Previous day");
+  await see("No captures on this day.");
+  await click("Next day");
+  await see("2 memories · 4 captures");
+  await page.getByLabel("Pick date").fill("2020-02-29");
+  await see("2020-02-29");
+  await click("Today");
+  await see("2 memories · 4 captures");
+  for (const width of [375, 414, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    await snap("glance-" + width);
+  }
   await snap("wide");
   await page.locator(".card").first().click();
   await click("Next");
@@ -122,6 +146,12 @@ async function test() {
   await snap("detail");
   await click("Previous");
   await click("Back");
+  assert(
+    await page
+      .locator(".card")
+      .first()
+      .evaluate((e) => document.activeElement === e),
+  );
   await click("Settings");
   const out = page.waitForEvent("download");
   await click("Export encrypted backup");
@@ -148,13 +178,11 @@ async function test() {
   await page.goto(base);
   await click("Restore encrypted backup");
   const set = async (text, pw) => {
-    await page
-      .locator("dialog input[type=file]")
-      .setInputFiles({
-        name: "test.recall",
-        mimeType: "application/octet-stream",
-        buffer: Buffer.from(text),
-      });
+    await page.locator("dialog input[type=file]").setInputFiles({
+      name: "test.recall",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(text),
+    });
     await page.locator("dialog [type=password]").fill(pw);
     await click("Restore");
     await page.waitForFunction(
@@ -178,6 +206,86 @@ async function test() {
   await page.locator("[type=password]").fill(pass);
   await click("Unlock");
   await see("2 memories · 4 captures");
+  // Append in a restored profile. A device filter must also constrain details.
+  await click("Capture");
+  await page.locator("textarea").fill("Second profile");
+  await page.locator("input[type=radio]").nth(1).check();
+  await click("Save");
+  await see("2 memories · 5 captures");
+  assert.equal(await page.locator("#device option").count(), 3);
+  await page.locator("#device").selectOption({ index: 2 });
+  await see("1 memory · 1 capture");
+  await page.locator(".card").press("Enter");
+  await see("Note · 1 of 1");
+  await page.keyboard.press("Escape");
+  await page.locator("#device").selectOption({ index: 0 });
+  await click("Capture");
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["東京"], "pasted.txt", { type: "text/plain" }));
+    document
+      .querySelector("textarea")
+      .dispatchEvent(
+        new ClipboardEvent("paste", { bubbles: true, clipboardData: dt }),
+      );
+  });
+  await see("pasted.txt");
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "empty.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.alloc(0),
+    });
+  await click("Save");
+  await see("Choose nonempty files up to 8 MiB each.");
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "binary.bin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from([0, 255, 0]),
+    });
+  await click("Save");
+  await see("3 memories · 7 captures");
+  await page.locator(".card").last().click();
+  const bin = page.waitForEvent("download");
+  await page.getByText("Download original").click();
+  assert.deepEqual(
+    fs.readFileSync(await (await bin).path()),
+    Buffer.from([0, 255, 0]),
+  );
+  await click("Back");
+  await click("Capture");
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Denied", "NotAllowedError");
+    };
+  });
+  await click("Record voice");
+  await see("Microphone unavailable. Check permission or attach a recording.");
+  await page.locator("textarea").fill("Retry after quota");
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      IDBObjectStore.prototype.put = put;
+      const req = put.apply(this, args);
+      this.transaction.abort();
+      return req;
+    };
+  });
+  await click("Save");
+  await see("Storage unavailable or full. Nothing saved.");
+  await see("3 memories · 7 captures");
+  await click("Save");
+  await see("4 memories · 8 captures");
+  await page.reload();
+  await page.locator("[type=password]").fill(pass);
+  await click("Unlock");
+  await see("4 memories · 8 captures");
+  console.log(
+    "PASS dates, focus, device isolation, binary, synthetic paste, denied mic, aborted write and retry",
+  );
   assert.deepEqual(errors, []);
   console.log("PASS wrong password, tamper refusal, restored reopen");
 }

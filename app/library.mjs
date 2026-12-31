@@ -97,9 +97,12 @@ async function validate(lib) {
     check(
       ["Photo", "Voice", "File", "Note", "Link"].includes(e.kind) &&
         /^\d{4}-\d\d-\d\d$/.test(e.day) &&
+        /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(e.time) &&
         Number.isFinite(Date.parse(e.at)),
     );
-    check((await digest(decode(e.data))) === e.hash && append(copy, e));
+    const bytes = decode(e.data);
+    check(bytes.length > 0 && bytes.length <= 8 * 1024 * 1024);
+    check((await digest(bytes)) === e.hash && append(copy, e));
   }
 }
 export async function derive(password, salt = encode(random(16))) {
@@ -172,10 +175,11 @@ export async function store() {
       const vault = tx.objectStore("vault");
       const req = vault.get(1);
       tx.oncomplete = () => resolve(next ?? req.result);
+      let stale = false;
       tx.onabort = () =>
         reject(
           Error(
-            tx.error
+            !stale
               ? "Storage unavailable or full. Nothing saved."
               : "Library changed in another tab. Reload before saving.",
           ),
@@ -186,10 +190,15 @@ export async function store() {
           req.result?.iv !== expected?.iv ||
           req.result?.salt !== expected?.salt
         ) {
+          stale = true;
           tx.abort();
           return;
         }
-        vault.put(next, 1);
+        try {
+          vault.put(next, 1);
+        } catch {
+          tx.abort();
+        }
       };
     });
   };

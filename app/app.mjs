@@ -123,6 +123,16 @@ function preview(e) {
 }
 let groups = [];
 function feed() {
+  const active = document.activeElement;
+  const restoreFocus =
+    active?.closest("#feed") &&
+    (active.id === "device"
+      ? "#device"
+      : active.type === "date"
+        ? "input[type=date]"
+        : active.dataset.action
+          ? '[data-action="' + active.dataset.action + '"]'
+          : null);
   clearUrls();
   const searching = query.trim() !== "";
   const events = lib.events
@@ -158,6 +168,23 @@ function feed() {
          })
          .join("")
  }</div>`;
+  for (const action of ["Glance", "Timeline"]) {
+    $(`[data-action="${action}"]`).setAttribute(
+      "aria-pressed",
+      String(action === mode),
+    );
+  }
+  if (!searching) {
+    $('[data-action="next"]').disabled = date >= today();
+    $('[data-action="prev"]').disabled = date <= "0001-01-01";
+    $("input[type=date]").min = "0001-01-01";
+  }
+  if (restoreFocus) {
+    const control = $(restoreFocus);
+    (control?.disabled ? $("input[type=date]") : control)?.focus({
+      preventScroll: true,
+    });
+  }
   $("#device").onchange = (e) => {
     device = e.target.value;
     feed();
@@ -167,15 +194,16 @@ function feed() {
       if (e.target.value && e.target.validity.valid) {
         date = e.target.value;
         feed();
-      }
+      } else e.target.value = date;
     };
 }
 function dialog(title, html) {
   modal.innerHTML = `<div class="row"><h2 id="dialogTitle">${title}</h2>${btn("close", '<span class="sr">Close</span>', "close")}</div>${html}<p id="feedback" role="alert"></p>`;
   $("#notice").textContent = "";
-  modal.showModal();
+  if (!modal.open) modal.showModal();
 }
 function detail(list, i) {
+  const moving = modal.open;
   const e = list[i],
     link = e.kind === "Link" && /^https?:\/\//i.test(content(e));
   const uri = url(
@@ -193,6 +221,11 @@ function detail(list, i) {
  <a download="${esc(e.name)}" href="${uri}">Download original</a></article></div>
  <div class="row">${btn("close", "Back")}${i ? btn("item" + (i - 1), "Previous") : ""}${i + 1 < list.length ? btn("item" + (i + 1), "Next") : ""}</div>`,
   );
+  if (moving) {
+    const heading = modal.querySelector("article small");
+    heading.tabIndex = -1;
+    heading.focus();
+  }
   modal
     .querySelectorAll("[data-action^=item]")
     .forEach(
@@ -233,7 +266,14 @@ async function record() {
     stop();
     return;
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    throw Error(
+      "Microphone unavailable. Check permission or attach a recording.",
+    );
+  }
   if (!button.isConnected || !modal.open) {
     stream.getTracks().forEach((t) => t.stop());
     return;
@@ -250,6 +290,7 @@ async function record() {
     recorder.start();
     button.textContent = "Stop recording";
   } catch (err) {
+    recording = null;
     stream.getTracks().forEach((t) => t.stop());
     throw err;
   }
@@ -334,6 +375,9 @@ async function recover(form) {
     throw Error("Invalid backup. Nothing changed.");
   }
   const state = await open(next, form.elements[1].value);
+  // Keep the original provenance of every restored capture. New saves
+  // belong to this browser profile, even when appended to an old memory.
+  state.lib.device = lib?.device ?? crypto.randomUUID();
   box = await db(box, await seal(state.lib, state.keys));
   lib = state.lib;
   keys = state.keys;
@@ -370,6 +414,7 @@ const actions = {
     date = today();
     query = device = "";
     home();
+    $('[data-action="today"]').focus();
   },
   search: () => $("input[type=search]").focus(),
   prev: () => shift(-1),
@@ -397,7 +442,9 @@ document.onclick = (e) => {
   const { action, memory, index, jump } = b.dataset;
   if (memory !== undefined) {
     const first = groups[memory][index || 0];
-    const list = lib.events.filter((e) => group(e) === group(first));
+    const list = lib.events.filter(
+      (e) => (!device || e.device === device) && group(e) === group(first),
+    );
     detail(list, list.indexOf(first));
   } else if (jump !== undefined) $("#jump" + jump).focus();
   else if (Object.hasOwn(actions, action)) run(actions[action]);
@@ -413,7 +460,7 @@ modal.oncancel = (e) => {
 modal.onclose = () => {
   stop();
   recording = voice = pasted = attempt = null;
-  modal.replaceChildren();
+  if (!modal.open) modal.replaceChildren();
 };
 try {
   db = await store();

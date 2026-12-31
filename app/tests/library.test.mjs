@@ -58,3 +58,17 @@ test("refuse oversized writes", async () => {
     /limit/,
   );
 });
+test("invalid display times and empty originals are refused during recovery", async () => {
+  const l = empty(),
+    keys = await derive("synthetic");
+  const item = await make(l);
+  append(l, item);
+  for (const time of ["24:00", "10:99", "<img>"]) {
+    item.time = time;
+    await assert.rejects(open(await seal(l, keys), "synthetic"));
+  }
+  item.time = "00:00";
+  item.data = "";
+  item.hash = await (await import("../library.mjs")).digest(new Uint8Array());
+  await assert.rejects(open(await seal(l, keys), "synthetic"));
+});
