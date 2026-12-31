@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 is under review in [browser draft #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac draft #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. Edge still requires a supported host. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. Edge still requires a supported host. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
-| [Native Mac trial](RCL1_MAC.md) | Under review | AppKit interactions with injected paths, 1,004-record limit test and isolated recovery passed. Physical assistive technology remains open. |
+| [Native Mac trial](RCL1_MAC.md) | Integrated trial | AppKit interactions with injected paths, 1,004-record limit test and isolated recovery passed. Physical assistive technology remains open. |
 | Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
 | Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
@@ -28,7 +28,7 @@
 
 ## Next bounded action
 
-Review the two RCL1 increments together before integration. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
+Verify Edge on an available supported host and follow the remaining Mac accessibility and file chooser checks. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
 
 ## Decisions and boundaries
 
@@ -59,3 +59,7 @@ Review the two RCL1 increments together before integration. Preserve native Wind
 2026-12-30 · RCL0 review consolidated. [Windows correction 2, Mac and Android evidence, cost and deferred checks](RCL0_REVIEW.md). No release.
 
 2026-12-30 · Owner accepted RCL0. [PR #3](https://github.com/suraj-singh12/recall/pull/3) landed at [d04aa0f](https://github.com/suraj-singh12/recall/commit/d04aa0fae03dabde9c3d1d8a94927eb10cf7472f) on dev with the exact reviewed tree. #2, #4 and #5 included. The prototype gate passed again. No main promotion or release.
+
+## RCL1 integration · 31 December 2026
+
+[Browser merge](https://github.com/suraj-singh12/recall/commit/5526691c1014e6428d5a93924cefeb9388f1d886) followed by [Mac merge](https://github.com/suraj-singh12/recall/commit/6b9d8100300fe3f786b6e07c5d721ea8f2f93e8d). The resulting tree `1ac632887e4417966e0b00a1b86acbfd094d605b` exactly matched the tested combined tree. Local checks passed with four Node tests, Chrome 159 offline restart and recovery, Swift restart and exchange, synthetic AppKit actions with injected file paths, capacity refusal and all prototype checks. Reproduce with the [browser](RCL1.md) and [Mac](RCL1_MAC.md) commands, passing the integrated app/library.mjs to mac/test.sh. No deployment, main promotion or release.
