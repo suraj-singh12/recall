@@ -7,7 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 const old = process.env.BASELINE_APP;
 const targetVersion = process.env.TARGET_SHELL_VERSION || '04';
-assert(['04','05'].includes(targetVersion));
+assert(['04','05','06'].includes(targetVersion));
 assert(old, 'Set BASELINE_APP to app/ at b36c741');
 const corrected = path.join(__dirname, '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'recall-upgrade-'));

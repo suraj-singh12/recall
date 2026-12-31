@@ -30,4 +30,14 @@ The baseline screenshots compared the original combined UI with v6.3 at 320/1200
 | Local keyboard capture and compact text-only card | PASS, saved via Enter; card identified as This browser, no empty preview block |
 | Shell06 offline reload after capture | PASS, same profile unlock, 2 memories/6 captures and local label retained |
 
-Reviewed actual screenshots: calmer card hierarchy, visible media, short device footer and no overflow. This is targeted Glance comparison, not full design parity or physical assistive technology sign-off. Prior direct shell03→05 upgrade and combined behavior checks remain in the integration receipt; new shell06 offline reopening passed, direct historical upgrade to 06 is not separately exercised. No full-suite repeat, no paid service, deployment, CI dispatch, product release or M1 acceptance. Prototype remains immutable; HQ must review this separate visual commit on the combined candidate.
+Reviewed actual screenshots: calmer card hierarchy, visible media, short device footer and no overflow. This is targeted Glance comparison, not full design parity or physical assistive technology sign-off. Prior direct shell03→05 upgrade and combined behavior checks remain in the integration receipt; new shell06 offline reopening and subsequent direct historical upgrade both passed. No full-suite repeat, no paid service, deployment, CI dispatch, product release or M1 acceptance. Prototype remains immutable; HQ must review this separate visual commit on the combined candidate.
+
+### Final shell 03 → 06 follow-up
+
+31 December 2026, final reviewed product source `b407b3f4a845d1dfa8a1f766ab3c78b605683885`. The existing upgrade harness now also accepts `TARGET_SHELL_VERSION=06`. One targeted actual Linux Chromium 151.0.7922.34 run, Node 24.24.0, baseline dev `b36c741` app/ and final candidate app/ on the same loopback origin, synthetic disposable profile:
+
+```sh
+BASELINE_APP=/path/to/b36c741/app TARGET_SHELL_VERSION=06 CHROME=/path/to/chrome-headless-shell node --js-base-64 app/tests/browser-upgrade.cjs
+```
+
+PASS: shell06 waited for final old controlled client to close, normal activation retired shell03, corrected search order/date labels, complete encrypted export remained byte-identical; decrypted account/device/event identities and binary original matched. Server stopped, same profile reopened and unlocked offline, corrected search and byte-exact export retained. No forced activation, product files modified, redundant full-suite run or physical acceptance claim. This test/evidence follow-up closes the directly observed normal browser cache upgrade gate for the final reviewed product tree; other shutdown races and physical gates remain distinct.
