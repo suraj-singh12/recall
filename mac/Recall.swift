@@ -63,9 +63,9 @@ import UniformTypeIdentifiers
     var events: [Event] { vault?.library.events ?? [] }
     var visible: [Event] {
         let day = localStamp(date)
-        return events.filter {
+        return orderedCaptures(events.filter {
             (device.isEmpty || device == $0.device) && (query.isEmpty ? $0.day == day : $0.matches(query))
-        }.sorted { $0.at < $1.at }
+        }, searching: !query.isEmpty)
     }
     func perform(_ action: () throws -> Void) {
         message = ""
@@ -242,7 +242,7 @@ struct Feed: View {
                                 .background(.background, in: RoundedRectangle(cornerRadius: 12))
                                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
                         }.buttonStyle(.plain).id(event.id)
-                            .accessibilityLabel(event.time + " " + String(event.label.prefix(80)))
+                            .accessibilityLabel((model.query.isEmpty ? "" : event.day + " ") + event.time + " " + String(event.label.prefix(80)))
                             .accessibilityHint("Open memory")
                     }
                 }.padding(2)
@@ -257,6 +257,7 @@ struct Capture: View {
     @ViewValue private var text = ""
     @ViewValue private var file: URL? = nil
     @ViewValue private var target = ""
+    @ViewValue private var targetConfirmed = true
     @ViewValue private var errorText = ""
     @FocusState private var editing: Bool
     @ViewValue private var pending: [Event] = []
@@ -272,8 +273,8 @@ struct Capture: View {
                 if file != nil {
                     Button("Remove attachment") { file = nil }
                 }
-                let today = localStamp(Date())
-                let roots = model.events.filter { $0.target == nil && $0.day == today }
+                let captureDay = pending.first?.day ?? localStamp(Date())
+                let roots = model.events.filter { $0.target == nil && $0.day == captureDay }
                 Text("Save to").font(.headline)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 4) {
@@ -295,18 +296,26 @@ struct Capture: View {
         }.padding(24).frame(width: 480)
     }
     private func destination(_ id: String, _ name: String) -> some View {
-        Button { target = id } label: {
-            Label(name, systemImage: target == id ? "checkmark.circle.fill" : "circle")
+        Button { target = id; targetConfirmed = true; errorText = "" } label: {
+            Label(name, systemImage: targetConfirmed && target == id ? "checkmark.circle.fill" : "circle")
                 .lineLimit(1).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                 .contentShape(Rectangle())
         }.buttonStyle(.plain)
-            .accessibilityAddTraits(target == id ? .isSelected : [])
+            .accessibilityAddTraits(targetConfirmed && target == id ? .isSelected : [])
     }
     private func save() {
         guard let vault = model.vault else { return }
         do {
             if pending.isEmpty {
                 let lib = vault.library, now = Date()
+                guard targetConfirmed && lib.canCapture(to: target, day: localStamp(now)) else {
+                    errorText = targetConfirmed
+                        ? "That memory is from a previous day. Choose a destination to save your draft."
+                        : "Choose a destination to save your draft."
+                    target = ""
+                    targetConfirmed = false
+                    return
+                }
                 var dest: String? = target.isEmpty ? nil : target
                 var batch = [Event]()
                 if !text.isEmpty {

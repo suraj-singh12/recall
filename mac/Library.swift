@@ -56,10 +56,37 @@ struct Event: Codable, Identifiable, Equatable {
     }
 }
 
+// Parse exchange timestamps once per capture. Search orders actual hits newest
+// first (ID tie-break); Today keeps chronological order and insertion order on ties.
+func orderedCaptures(_ events: [Event], searching: Bool) -> [Event] {
+    let fractional = ISO8601DateFormatter()
+    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let plain = ISO8601DateFormatter()
+    plain.formatOptions = [.withInternetDateTime]
+    let dated = events.enumerated().map { index, event in
+        (index: index, event: event, instant: fractional.date(from: event.at) ?? plain.date(from: event.at))
+    }
+    return dated.sorted { lhs, rhs in
+        if let a = lhs.instant, let b = rhs.instant, a != b { return searching ? a > b : a < b }
+        // Retain malformed historical timestamps, but never rank them as recent.
+        if (lhs.instant == nil) != (rhs.instant == nil) { return lhs.instant != nil }
+        if searching && lhs.event.id != rhs.event.id { return lhs.event.id < rhs.event.id }
+        return lhs.index < rhs.index
+    }.map { $0.event }
+}
+
 struct Library: Codable, Equatable {
     var account = uuid()
     var device = uuid()
     var events: [Event] = []
+
+    func captureRoots(day: String) -> [Event] {
+        events.filter { $0.target == nil && $0.day == day }
+    }
+
+    func canCapture(to target: String, day: String) -> Bool {
+        target.isEmpty || captureRoots(day: day).contains { $0.id == target }
+    }
 
     func capture(_ bytes: Data, name: String, mime: String, kind: String,
                  target: String? = nil, now: Date = Date()) -> Event {
