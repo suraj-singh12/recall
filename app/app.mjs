@@ -189,6 +189,13 @@ function feed() {
   groups = Array.from(Map.groupBy(events, group).values());
   const visibleDeviceCount = new Set(events.map((e) => e.device)).size;
   const devices = [...new Set(lib.events.map((e) => e.device))];
+  const emptyMessage = !searching
+    ? "No captures on this day."
+    : !lib.events.length
+      ? "No captures in this library yet."
+      : device
+        ? "No matches on this device. Try all devices or a different keyword."
+        : "No matches. Try a different keyword or date.";
   $("#feed").innerHTML =
     `<div class="row feed-heading"><div class="feed-title"><small>${searching ? "Your local library" : displayDate()}</small><h1>${searching ? "Search" : date === today() ? "Today" : date}</h1>
  <span role="status">${groups.length} ${groups.length === 1 ? "memory" : "memories"} · ${events.length} ${events.length === 1 ? "capture" : "captures"}</span>${events.length ? `<span class="device-count"> · ${visibleDeviceCount} ${visibleDeviceCount === 1 ? "device" : "devices"}</span>` : ""}</div>
@@ -196,7 +203,7 @@ function feed() {
  ${groups.length ? `<section class="summary" aria-label="Time rail">${groups.map((g, i) => `<button data-jump="${i}"><time>${groupTime(g, searching)}</time>${esc(formats(g))}</button>`).join("")}</section>` : ""}
  <div class="row feed-controls"><select aria-label="Device" id="device"><option value="">All devices</option>${devices.map((d) => `<option value="${esc(d)}" ${device === d ? "selected" : ""}>${esc(deviceLabel(d))}</option>`).join("")}</select>
  <div class="controls view-controls" role="group" aria-label="View">${["Glance", "Timeline"].map((k) => btn(k, k, k === "Glance" ? "grid" : "list", mode === k ? "selected" : "")).join("")}</div></div>
- ${events.length ? "" : `<p class="empty">${searching ? query.trim() ? "No matches. Try a different keyword or date." : "No captures in this library yet." : "No captures on this day."}</p>`}
+ ${events.length ? "" : `<p class="empty">${emptyMessage}</p>`}
  <div class="cards ${mode}">${
    mode === "Glance"
      ? groups

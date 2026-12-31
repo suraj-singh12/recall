@@ -45,3 +45,13 @@ python3 -m http.server 4174 --bind 127.0.0.1 --directory app
 ```
 
 Open `http://127.0.0.1:4174/` in a dedicated Chrome/Brave test profile; use synthetic data. If that port is in use, choose an unused local port and keep the same origin/profile afterward. `prototype/dist` is only the frozen concept, not this working app. Existing browser libraries must not be cleared or repurposed. Keep passphrase and encrypted backups separate. HQ should review this dependent increment against #15 then decide dev integration, never integrate these same source changes twice. No release approval inferred.
+
+### Focused review follow-up · empty search copy
+
+Initial reviewed candidate `6ff7dbf36043ef2f35e805a505f9507f1f7ac17a`. A blank all-date Search with an unmatched stale device ID is not reachable through the current normal UI: its filter options come exclusively from existing events and M2/deletion are absent. Actual reachable condition reproduced: an existing keyword result is hidden by selecting a different historical device; the original message said only “No matches. Try a different keyword or date.”. The revised copy explicitly explains the device scope and offers All devices or a different keyword. A genuinely empty library keeps its own honest copy. No stale-ID simulation, storage change or navigation change.
+
+```sh
+EMPTY_STATE_ONLY=1 CHROME=/path/to/chrome-headless-shell node --js-base-64 app/tests/browser-glance.cjs
+```
+
+Actual Chromium 151 on the same synthetic disposable workflow: baseline targeted assertion FAIL; corrected PASS, including genuine empty library, restore, keyword match, selected other-device no-match and All devices restoring the result. Updated the inherited midnight test's matching copy assertion only; no midnight/full UI suite rerun. Retain shell07 because this is the same unpublished WEB-01 candidate; prior normal 03→07 upgrade evidence still applies to its unchanged cache implementation (no separate upgrade rerun for this copy-only revision). Populated screenshots unaffected. No product storage/engine or prototype changes.
