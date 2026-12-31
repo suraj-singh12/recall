@@ -65,3 +65,7 @@ Use an encrypted, size-limited snapshot for this bounded browser trial. Keep pas
 ### D32 · Restore provenance and failed saves
 
 Keep existing capture origins when restoring into a fresh profile. Assign subsequent captures to that profile and apply device filters inside memory details. Distinguish stale writes from storage failure so a user can retry a failed save without first discarding input.
+
+### D33 · Windows local trial, 31 December 2026
+
+For this [bounded trial](RCL1_WINDOWS.md), keep one Windows resident with optional native views and one CNG-encrypted v1 file. Keep quick capture independent of WebView2. Preserve the failed WebView measurement. Device-filtered results must withhold parent titles recorded by other devices. This does not settle production storage, migration, auto-lock or installer decisions.

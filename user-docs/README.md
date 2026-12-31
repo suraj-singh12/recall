@@ -2,6 +2,8 @@
 
 [RCL1-01 · Local browser trial](../docs/RCL1.md) and [RCL1-02 · Mac trial](MAC_TRIAL.md) are integrated on `dev`. Full milestone acceptance remains open.
 
+[Windows local library trial](WINDOWS_TRIAL.md) · Separate draft for synthetic use only. No installer required.
+
 ## Try the browser library with sample data
 
 From this branch’s root run `python3 -m http.server 4174 --bind 127.0.0.1 --directory app`. Open http://127.0.0.1:4174/ in current Chrome. Always use this exact address and the same browser profile. Use a dedicated test profile. Only run trusted code on this origin.
