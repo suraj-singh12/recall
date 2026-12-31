@@ -2,7 +2,7 @@
 
 [RCL1-01 · Local browser trial](RCL1.md) is ready for review. Native integration and full milestone acceptance remain open.
 
-**RCL0 · Feasibility accepted on dev.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1-01 is under review. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 · Feasibility accepted on dev.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1-01 is under review. Mac appearance and offline shell upgrade checks passed at b1d0c52. Linux review is pinned separately to 6013692. Edge still needs a supported test host. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
