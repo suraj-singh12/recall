@@ -1,8 +1,6 @@
 # Recall — live project tracker
 
-[RCL1-01 · Local browser trial](RCL1.md) is ready for review. Native integration and full milestone acceptance remain open.
-
-**RCL0 · Feasibility accepted on dev.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. RCL1-01 is under review. Mac appearance and offline shell upgrade checks passed at b1d0c52. Linux review is pinned separately to 6013692. Edge still needs a supported test host. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 is under review in [browser draft #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac draft #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. Edge still requires a supported host. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -29,7 +27,7 @@
 
 ## Next bounded action
 
-Use the [accepted findings](RCL0_REVIEW.md) during RCL1. Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. The four drafts are integrated. Do not replay them. RCL1-01 is active in draft #7. Chrome and Brave passed the expanded synthetic checks. Independent browser review remains open. Main promotion requires owner approval.
+Review the two RCL1 increments together before integration. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
 
 ## Decisions and boundaries
 
