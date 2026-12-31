@@ -1,0 +1,348 @@
+// Run with an existing Playwright installation and an explicit Chrome executable.
+const { chromium } = require("playwright");
+const fs = require("node:fs"),
+  path = require("node:path"),
+  http = require("node:http"),
+  assert = require("node:assert/strict");
+const temp = fs.mkdtempSync(
+  path.join(require("node:os").tmpdir(), "recall-test-"),
+);
+const server = http.createServer((req, res) => {
+  if (req.url === "/seed")
+    return res
+      .writeHead(200, { "Content-Type": "text/html" })
+      .end("<title>Cache fixture</title>");
+  const file = req.url === "/" ? "index.html" : req.url.slice(1);
+  const type = {
+    html: "text/html",
+    css: "text/css",
+    js: "text/javascript",
+    mjs: "text/javascript",
+  }[file.split(".").at(-1)];
+  if (
+    !/^[a-z.]+$/.test(file) ||
+    !type ||
+    !fs.existsSync(path.join(__dirname, "..", file))
+  )
+    return res.writeHead(404).end();
+  res.setHeader("Content-Type", type);
+  res.end(fs.readFileSync(path.join(__dirname, "..", file)));
+});
+let ctx, page, base;
+const errors = [];
+const click = (name) => page.getByRole("button", { name, exact: true }).click();
+const see = (s) =>
+  page.getByText(s, { exact: true }).first().waitFor({ timeout: 10000 });
+const pass = "synthetic-only-recall";
+const note = "Café 東京 meeting";
+const picture = {
+  name: "sun.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+    "base64",
+  ),
+};
+async function start(name) {
+  ctx = await chromium.launchPersistentContext(path.join(temp, name), {
+    executablePath: process.env.CHROME,
+    headless: true,
+    acceptDownloads: true,
+    viewport: { width: 1200, height: 800 },
+    deviceScaleFactor: 0.65,
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+    ],
+  });
+  console.log(ctx.browser().version());
+  ctx.setDefaultTimeout(12000);
+  ctx.on("page", (p) => p.on("pageerror", (err) => errors.push(err.message)));
+  page = await ctx.newPage();
+}
+async function snap(name) {
+  assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: path.join(process.env.SHOTS, name + ".png"),
+    });
+}
+async function test() {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  base = "http://127.0.0.1:" + server.address().port + "/";
+  await start("source");
+  await page.goto(base + "seed");
+  await page.evaluate(async () => {
+    const cache = await caches.open("recall-shell-01");
+    await cache.put("/", new Response("old"));
+    await caches.open("other-app");
+  });
+  await page.goto(base);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForFunction(
+    async () =>
+      !(await caches.has("recall-shell-01")) && (await caches.has("other-app")),
+  );
+  for (const input of await page.locator("[type=password]").all())
+    await input.fill(pass);
+  await click("Create library");
+  await click("Capture");
+  await page.locator("textarea").fill(note);
+  await page.locator("[type=file]").setInputFiles(picture);
+  await click("Save");
+  await see("Saved on this device");
+  const other = await ctx.newPage();
+  await other.goto(base);
+  await other.locator("[type=password]").fill(pass);
+  await other.getByText("Unlock", { exact: true }).click();
+  await other.getByText("Capture", { exact: true }).click();
+  await other.locator("textarea").fill("stale");
+  await click("Capture");
+  await page.locator("textarea").fill("https://example.org/");
+  await page.locator("input[type=radio]").last().check();
+  await click("Save");
+  await see("1 memory · 3 captures");
+  await other.getByText("Save", { exact: true }).click();
+  await other.getByText(/another tab/).waitFor();
+  await other.close();
+  await page.bringToFront();
+  await click("Capture");
+  await click("Record voice");
+  await page.waitForTimeout(500);
+  await click("Stop recording");
+  await see("Record again");
+  await click("Save");
+  await see("2 memories · 4 captures");
+  const theme = (value) =>
+    page.waitForFunction(
+      (v) => document.documentElement.dataset.theme === v,
+      value,
+    );
+  await page.emulateMedia({ colorScheme: "dark" });
+  await theme("dark");
+  await click("Settings");
+  const selected = async (name) =>
+    assert.equal(
+      await page
+        .getByRole("button", { name, exact: true })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+  await selected("System");
+  await click("Light");
+  await theme("light");
+  await selected("Light");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "Dark", exact: true }).press("Enter");
+  await theme("dark");
+  await selected("Dark");
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert(
+    await page
+      .locator("dialog")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await snap("appearance-320");
+  await click("Close");
+  await snap("dark-320");
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await snap("dark-1200");
+  await click("Settings");
+  await click("System");
+  await theme("light");
+  await click("Close");
+  assert(await page.getByRole("button", { name: "Next day" }).isDisabled());
+  await click("Previous day");
+  await see("No captures on this day.");
+  await click("Next day");
+  await see("2 memories · 4 captures");
+  await page.getByLabel("Pick date").fill("2020-02-29");
+  await see("2020-02-29");
+  await click("Today");
+  await see("2 memories · 4 captures");
+  for (const width of [375, 414, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    await snap("glance-" + width);
+  }
+  await snap("wide");
+  await page.locator(".card").first().click();
+  await click("Next");
+  const download = page.waitForEvent("download");
+  await page.getByText("Download original").click();
+  assert.deepEqual(
+    fs.readFileSync(await (await download).path()),
+    picture.buffer,
+  );
+  await click("Back");
+  await click("Timeline");
+  await page.getByLabel("Find anything").fill("東京");
+  await see("1 memory · 1 capture");
+  await click("Clear");
+  await click("Glance");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await snap("narrow");
+  await page.locator(".card").first().click();
+  await click("Next");
+  await snap("detail");
+  await click("Previous");
+  await click("Back");
+  assert(
+    await page
+      .locator(".card")
+      .first()
+      .evaluate((e) => document.activeElement === e),
+  );
+  await click("Settings");
+  await click("Dark");
+  const out = page.waitForEvent("download");
+  await click("Export encrypted backup");
+  const data = fs.readFileSync(await (await out).path(), "utf8");
+  assert(!data.includes("東京") && !data.includes("sun.png"));
+  await click("Lock library");
+  await see("Unlock your library");
+  await ctx.close();
+  await new Promise((r) => server.close(r));
+  await start("source");
+  await ctx.setOffline(true);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(base);
+  await theme("dark");
+  console.log("PASS system changes, keyboard choice, dark offline restart");
+  await page.locator("[type=password]").fill(pass);
+  await click("Unlock");
+  await see("2 memories · 4 captures");
+  console.log(
+    "PASS capture, append, original bytes, tab conflict, synthetic mic, search, layouts, offline restart",
+  );
+  await ctx.close();
+  await new Promise((r) =>
+    server.listen(Number(new URL(base).port), "127.0.0.1", r),
+  );
+  await start("restore");
+  await page.goto(base);
+  await click("Restore encrypted backup");
+  const set = async (text, pw) => {
+    await page.locator("dialog input[type=file]").setInputFiles({
+      name: "test.recall",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(text),
+    });
+    await page.locator("dialog [type=password]").fill(pw);
+    await click("Restore");
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#feedback")?.textContent ||
+        !document.querySelector("dialog[open]"),
+    );
+  };
+  await set(data, "wrong");
+  await see("Wrong passphrase or damaged backup. Nothing changed.");
+  await page.evaluate(
+    () => (document.querySelector("#feedback").textContent = ""),
+  );
+  const box = JSON.parse(data);
+  box.cipher = (box.cipher.startsWith("A") ? "B" : "A") + box.cipher.slice(1);
+  await set(JSON.stringify(box), pass);
+  await see("Wrong passphrase or damaged backup. Nothing changed.");
+  await set(data, pass);
+  await see("2 memories · 4 captures");
+  await page.reload();
+  await page.locator("[type=password]").fill(pass);
+  await click("Unlock");
+  await see("2 memories · 4 captures");
+  // Append in a restored profile. A device filter must also constrain details.
+  await click("Capture");
+  await page.locator("textarea").fill("Second profile");
+  await page.locator("input[type=radio]").nth(1).check();
+  await click("Save");
+  await see("2 memories · 5 captures");
+  assert.equal(await page.locator("#device option").count(), 3);
+  await page.locator("#device").selectOption({ index: 2 });
+  await see("1 memory · 1 capture");
+  await page.locator(".card").press("Enter");
+  await see("Note · 1 of 1");
+  await page.keyboard.press("Escape");
+  await page.locator("#device").selectOption({ index: 0 });
+  await click("Capture");
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["東京"], "pasted.txt", { type: "text/plain" }));
+    document
+      .querySelector("textarea")
+      .dispatchEvent(
+        new ClipboardEvent("paste", { bubbles: true, clipboardData: dt }),
+      );
+  });
+  await see("pasted.txt");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "empty.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.alloc(0),
+  });
+  await click("Save");
+  await see("Choose nonempty files up to 8 MiB each.");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "binary.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([0, 255, 0]),
+  });
+  await click("Save");
+  await see("3 memories · 7 captures");
+  await page.locator(".card").last().click();
+  const bin = page.waitForEvent("download");
+  await page.getByText("Download original").click();
+  assert.deepEqual(
+    fs.readFileSync(await (await bin).path()),
+    Buffer.from([0, 255, 0]),
+  );
+  await click("Back");
+  await click("Capture");
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Denied", "NotAllowedError");
+    };
+  });
+  await click("Record voice");
+  await see("Microphone unavailable. Check permission or attach a recording.");
+  await page.locator("textarea").fill("Retry after quota");
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      IDBObjectStore.prototype.put = put;
+      const req = put.apply(this, args);
+      this.transaction.abort();
+      return req;
+    };
+  });
+  await click("Save");
+  await see("Storage unavailable or full. Nothing saved.");
+  await see("3 memories · 7 captures");
+  await click("Save");
+  await see("4 memories · 8 captures");
+  await page.reload();
+  await page.locator("[type=password]").fill(pass);
+  await click("Unlock");
+  await see("4 memories · 8 captures");
+  console.log(
+    "PASS dates, focus, device isolation, binary, synthetic paste, denied mic, aborted write and retry",
+  );
+  assert.deepEqual(errors, []);
+  console.log("PASS wrong password, tamper refusal, restored reopen");
+}
+test()
+  .catch(async (err) => {
+    console.error(
+      err,
+      errors,
+      await page
+        ?.locator("body")
+        .innerText()
+        .catch(() => ""),
+    );
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await ctx?.close();
+    server.close();
+    fs.rmSync(temp, { recursive: true, force: true });
+  });

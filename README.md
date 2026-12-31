@@ -1,5 +1,7 @@
 # Recall
 
+[RCL1-01 · Local browser trial](docs/RCL1.md) is ready for review. Native integration and full milestone acceptance remain open. [Try it locally](user-docs/README.md).
+
 **Capture in seconds. Remember across devices. Find anything again.**
 
 Recall is a planned local-first personal memory system for notes, images, links, documents and voice. Save something intentionally, then revisit it by day, device, topic or search. The application should do the organizing, not the person.

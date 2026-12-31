@@ -152,3 +152,9 @@ Suggested production repository shape (not implemented): `apps/desktop`, `apps/a
 
 
 See [M0 qualification](M0_VALIDATION.md), [decision register](DECISIONS.md) and [requirements matrix](REQUIREMENTS.md) for the live engineering gates. Follow [SOP](SOP.md) to maintain this record after changes.
+
+## RCL1-01 · Browser trial
+
+[Implementation](../app/library.mjs) uses a random library and device ID, immutable events, local capture day and time, UTC instant, input source and original SHA-256. An append points at the root capture for that day. One strict IndexedDB transaction checks the previous salt and IV before replacing a snapshot. Same-ID retries must match the original event. A failed tab must reload and reconcile. Retries in memory do not survive closing an unsaved form.
+
+PBKDF2-SHA256 with 600,000 iterations and a random 16-byte salt derives a nonextractable AES-256-GCM key. Each write uses a new 12-byte IV and authenticated format label. Encrypted exports use the same passphrase. Restore checks authentication, shape, hashes and references before committing to an empty profile. Restores preserve the source library identity. Size and timing are observable. Full rewrites, browser eviction, local origin trust, unlocked memory and lack of password recovery constrain this trial. Shell cache holds only static UI. Bump its version when changing shell files. No production security sign-off.

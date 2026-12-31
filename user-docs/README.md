@@ -1,5 +1,22 @@
 # Recall · owner and user guide
 
+[RCL1-01 · Local browser trial](../docs/RCL1.md) is ready for review. Native integration and full milestone acceptance remain open.
+
+## Try the browser library with sample data
+
+From this branch’s root run `python3 -m http.server 4174 --bind 127.0.0.1 --directory app`. Open http://127.0.0.1:4174/ in current Chrome. Always use this exact address and the same browser profile. Use a dedicated test profile. Only run trusted code on this origin.
+
+1. Create a library with a unique passphrase of at least 12 characters. Losing it makes the data and backup unreadable.
+2. Choose Capture. Type or paste, choose files or stop a voice recording. Save as a new memory or select a memory from today. Wait for the saved receipt before closing. On a conflicting tab, preserve your input separately and reload to check what was saved.
+3. Use Today, the date picker, Glance and Timeline. Search across dates by word, file name or YYYY-MM-DD. Open a memory to review and download originals.
+4. Under Settings, export an encrypted backup regularly and lock the library when finished. In a fresh browser profile open the same address, choose Restore encrypted backup and provide the file and original passphrase. Check counts and originals before relying on the backup.
+
+In Settings, choose Light, Dark or System under Appearance. System follows this device. The choice stays in this browser profile, outside the encrypted backup. If the browser blocks preferences, the choice lasts for this session.
+
+Restoring keeps the original device labels. New saves use a new device label, even when appended to an older memory. Choose all devices to see the full memory. If recording is unavailable, attach an audio file. If storage fails, keep the window open, free space outside Recall and retry. Never clear site data to make space.
+
+The trial allows 8 MiB per capture and 32 MiB total serialized data including encoded files. Browser limits can be smaller. Clearing site data or eviction can remove the library. Keep backups outside the browser. No sync or automatic upload.
+
 [Accepted RCL0 findings on dev](../docs/RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.
 
 Recall is designed to make saving and finding memories effortless across devices. The current repository contains the v6.3 interactive concept, not released software. Use sample data only.
