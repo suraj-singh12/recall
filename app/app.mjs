@@ -53,6 +53,7 @@ let db,
   keys,
   date = today(),
   query = "",
+  section = "today",
   mode = "Glance",
   device = "",
   busy = false,
@@ -95,7 +96,7 @@ function gate() {
  <form id="unlock"><label>Passphrase<input type="password" required ${box ? "" : 'minlength="12" placeholder="At least 12 characters"'} autocomplete="off"></label>
  ${box ? "" : '<label>Confirm passphrase<input type="password" required autocomplete="off"></label>'}
  <button class="primary">${box ? "Unlock" : "Create library"}</button></form>
- ${box ? "" : btn("restore", "Restore encrypted backup")}</section>`;
+ ${box ? "" : btn("restore", "Restore encrypted backup", "file", "secondary")}</section>`;
   $("#unlock input").focus();
 }
 async function unlock(form) {
@@ -113,11 +114,12 @@ async function unlock(form) {
   home();
 }
 function home() {
-  root.innerHTML = `<aside><strong class="brand">${brand}</strong>${btn("today", "Today", "today")}${btn("search", "Search", "search")}<div class="spacer"></div>${btn("settings", "Settings", "settings")}<small>Local library</small></aside>
- <section class="workspace"><header><label class="search">${ic("search")}<input type="search" aria-label="Find anything" placeholder="Find anything…" value="${esc(query)}"></label>${btn("capture", "Capture", "plus", "primary")}</header>
+  root.innerHTML = `<aside aria-label="Recall navigation"><strong class="brand">${brand}</strong>${btn("today", "Today", "today")}${btn("search", "Search", "search")}<div class="spacer"></div>${btn("settings", "Settings", "settings")}<small>Local library</small></aside>
+ <section class="workspace"><header><label class="search">${ic("search")}<input type="search" aria-label="Find anything" placeholder="Find anything…" value="${esc(query)}"></label>${btn("capture", '<span class="capture-label">Capture</span>', "plus", "primary capture-button")}</header>
  <div id="feed"></div></section>`;
   $("input[type=search]").oninput = (e) => {
     query = e.target.value;
+    section = "search";
     feed();
   };
   feed();
@@ -125,11 +127,11 @@ function home() {
 const deviceLabel = (id) =>
   (id === lib.device ? "This browser" : "Device") + " · " + id.slice(0, 6);
 const displayDate = () =>
-  new Date(date + "T12:00").toLocaleDateString("en", {
+  new Date(date + "T12:00").toLocaleDateString("en-GB", {
     weekday: "long",
     month: "long",
     day: "numeric",
-    year: "numeric",
+    ...(date.slice(0, 4) !== today().slice(0, 4) ? { year: "numeric" } : {}),
   });
 function formats(items) {
   return [...new Set(items.map((e) => e.kind))]
@@ -170,7 +172,12 @@ function feed() {
           ? '[data-action="' + active.dataset.action + '"]'
           : null);
   clearUrls();
-  const searching = query.trim() !== "";
+  const searching = section === "search" || query.trim() !== "";
+  for (const name of ["today", "search"]) {
+    const nav = $(`aside [data-action="${name}"]`);
+    if ((name === "search") === searching) nav.setAttribute("aria-current", "page");
+    else nav.removeAttribute("aria-current");
+  }
   const events = orderEvents(
     lib.events.filter(
       (e) =>
@@ -180,15 +187,23 @@ function feed() {
     searching,
   );
   groups = Array.from(Map.groupBy(events, group).values());
+  const visibleDeviceCount = new Set(events.map((e) => e.device)).size;
   const devices = [...new Set(lib.events.map((e) => e.device))];
+  const emptyMessage = !searching
+    ? "No captures on this day."
+    : !lib.events.length
+      ? "No captures in this library yet."
+      : device
+        ? "No matches on this device. Try all devices or a different keyword."
+        : "No matches. Try a different keyword or date.";
   $("#feed").innerHTML =
-    `<div class="row"><div><small>${searching ? "All dates" : displayDate()}</small><h1>${searching ? "Search" : date === today() ? "Today" : date}</h1>
- <span role="status">${groups.length} ${groups.length === 1 ? "memory" : "memories"} · ${events.length} ${events.length === 1 ? "capture" : "captures"}</span></div>
- ${searching ? btn("today", "Clear") : `<div class="controls">${btn("prev", '<span class="sr">Previous day</span>', "left")}<input aria-label="Pick date" type="date" value="${date}" max="${today()}">${btn("next", '<span class="sr">Next day</span>', "right")}</div>`}</div>
+    `<div class="row feed-heading"><div class="feed-title"><small>${searching ? "Your local library" : displayDate()}</small><h1>${searching ? "Search" : date === today() ? "Today" : date}</h1>
+ <span role="status">${groups.length} ${groups.length === 1 ? "memory" : "memories"} · ${events.length} ${events.length === 1 ? "capture" : "captures"}</span>${events.length ? `<span class="device-count"> · ${visibleDeviceCount} ${visibleDeviceCount === 1 ? "device" : "devices"}</span>` : ""}</div>
+ ${searching ? btn("today", "Clear", "", "secondary") : `<div class="controls date-controls">${btn("prev", '<span class="sr">Previous day</span>', "left")}<input aria-label="Pick date" type="date" value="${date}" max="${today()}">${btn("next", '<span class="sr">Next day</span>', "right")}</div>`}</div>
  ${groups.length ? `<section class="summary" aria-label="Time rail">${groups.map((g, i) => `<button data-jump="${i}"><time>${groupTime(g, searching)}</time>${esc(formats(g))}</button>`).join("")}</section>` : ""}
- <div class="row"><select aria-label="Device" id="device"><option value="">All devices</option>${devices.map((d) => `<option value="${esc(d)}" ${device === d ? "selected" : ""}>${esc(deviceLabel(d))}</option>`).join("")}</select>
- <div class="controls">${["Glance", "Timeline"].map((k) => btn(k, k, "", mode === k ? "selected" : "")).join("")}</div></div>
- ${events.length ? "" : `<p class="empty">${searching ? "No matches. Try a different keyword or date." : "No captures on this day."}</p>`}
+ <div class="row feed-controls"><select aria-label="Device" id="device"><option value="">All devices</option>${devices.map((d) => `<option value="${esc(d)}" ${device === d ? "selected" : ""}>${esc(deviceLabel(d))}</option>`).join("")}</select>
+ <div class="controls view-controls" role="group" aria-label="View">${["Glance", "Timeline"].map((k) => btn(k, k, k === "Glance" ? "grid" : "list", mode === k ? "selected" : "")).join("")}</div></div>
+ ${events.length ? "" : `<p class="empty">${emptyMessage}</p>`}
  <div class="cards ${mode}">${
    mode === "Glance"
      ? groups
@@ -200,7 +215,7 @@ function feed() {
      : events
          .map((e) => {
            const i = groups.findIndex((g) => g.includes(e));
-           return `<button class="entry" ${groups[i][0] === e ? 'id="jump' + i + '"' : ""} data-memory="${i}" data-index="${groups[i].indexOf(e)}"><time>${captureTime(e, searching)}</time>${preview(e)}<span>${esc(content(e).slice(0, 100))}</span></button>`;
+           return `<button class="entry" ${groups[i][0] === e ? 'id="jump' + i + '"' : ""} data-memory="${i}" data-index="${groups[i].indexOf(e)}"><time>${captureTime(e, searching)}</time><div class="entry-preview">${preview(e)}</div><div class="entry-copy"><span>${esc(content(e).slice(0, 100))}</span><small>${esc(e.kind + " · " + deviceLabel(e.device))}</small></div>${ic("chev")}</button>`;
          })
          .join("")
  }</div>`;
@@ -234,7 +249,7 @@ function feed() {
     };
 }
 function dialog(title, html) {
-  modal.innerHTML = `<div class="row"><h2 id="dialogTitle">${title}</h2>${btn("close", '<span class="sr">Close</span>', "close")}</div>${html}<p id="feedback" role="alert"></p>`;
+  modal.innerHTML = `<div class="row dialog-heading"><h2 id="dialogTitle">${title}</h2>${btn("close", '<span class="sr">Close</span>', "close", "icon-button")}</div>${html}<p id="feedback" role="alert"></p>`;
   $("#notice").textContent = "";
   if (!modal.open) modal.showModal();
 }
@@ -249,13 +264,13 @@ function detail(list, i) {
   );
   dialog(
     "Memory",
-    `<div class="detail"><div class="items">${list.map((item, n) => btn("item" + n, esc(content(item).slice(0, 64)), "", i === n ? "selected" : "")).join("")}</div>
- <article><small>${e.kind} · ${i + 1} of ${list.length}</small>
+    `<div class="detail"><div class="items" aria-label="Captures in this memory">${list.map((item, n) => btn("item" + n, esc(content(item).slice(0, 64)), "", i === n ? "selected" : "")).join("")}</div>
+ <article><small class="detail-kind">${e.kind} · ${i + 1} of ${list.length}</small>
  <p>${esc(content(e))}</p>${e.kind === "Photo" ? preview(e) : e.kind === "Voice" ? `<audio controls src="${uri}"></audio>` : link ? `<a target="_blank" rel="noreferrer" href="${esc(content(e))}">Open link</a>` : ""}
- <p>${esc(e.day + " · " + e.time + " · " + e.source + " · " + deviceLabel(e.device))}</p>
+ <p class="detail-meta">${esc(e.day + " · " + e.time + " · " + e.source + " · " + deviceLabel(e.device))}</p>
  <details><summary>Original details</summary>${esc(e.at + " · " + e.mime + " · " + decode(e.data).length + " bytes · SHA-256 " + e.hash)}</details>
- <a download="${esc(e.name)}" href="${uri}">Download original</a></article></div>
- <div class="row">${btn("close", "Back")}${i ? btn("item" + (i - 1), "Previous") : ""}${i + 1 < list.length ? btn("item" + (i + 1), "Next") : ""}</div>`,
+ <a class="secondary original-download" download="${esc(e.name)}" href="${uri}">${ic("file")} Download original</a></article></div>
+ <div class="row dialog-footer">${btn("close", "Back", "left", "secondary")}${i ? btn("item" + (i - 1), "Previous", "", "secondary") : ""}${i + 1 < list.length ? btn("item" + (i + 1), "Next", "right", "secondary") : ""}</div>`,
   );
   if (moving) {
     const heading = modal.querySelector("article small");
@@ -282,8 +297,8 @@ function compose() {
   dialog(
     "Capture",
     `<form id="save"><textarea aria-label="Thought or link" placeholder="Write a thought or paste a link…" autofocus></textarea>
- <label>Add files or photos<input type="file" multiple></label><div id="paste"></div>
- ${btn("voice", "Record voice", "voice")}
+ <label class="attachment-field">Add files or photos<input type="file" multiple></label><div id="paste" role="status"></div>
+ ${btn("voice", "Record voice", "voice", "secondary voice-control")}
  <fieldset>${destinations(today())}</fieldset>
  <button class="primary">Save</button></form>`,
   );
@@ -417,6 +432,7 @@ async function save(form) {
   lib = next;
   date = attempt[0].day;
   device = query = "";
+  section = "today";
   modal.close();
   home();
   notify("Saved on this device");
@@ -424,7 +440,7 @@ async function save(form) {
 function restore() {
   dialog(
     "Restore encrypted backup",
-    '<form id="import"><label>Backup<input type="file" required></label><label>Backup passphrase<input type="password" autocomplete="off" required></label><button class="primary">Restore</button></form>',
+    '<p>Choose an encrypted backup and enter its original passphrase. Existing memories are never replaced.</p><form id="import"><label>Backup<input type="file" required></label><label>Backup passphrase<input type="password" autocomplete="off" required></label><button class="primary">Restore</button></form>',
   );
 }
 async function recover(form) {
@@ -455,11 +471,11 @@ const actions = {
   restore,
   settings: () => {
     dialog(
-      "Local library",
-      `<div class="appearance"><strong id="appearance">Appearance</strong>
+      "Settings",
+      `<section class="settings-section appearance"><h3 id="appearance">Appearance</h3>
       <div role="group" aria-labelledby="appearance" class="controls">
       ${modes.map((mode) => `<button type="button" data-theme-choice="${mode}">${mode}</button>`).join("")}
-      </div></div><p>${lib.events.length} captures · ${(box.cipher.length / 1048576).toFixed(2)} MiB encrypted. Export regularly. Browser data can be evicted.</p>${btn("export", "Export encrypted backup")}${lib.events.length ? "" : btn("restore", "Restore encrypted backup")}${btn("lock", "Lock library")}`,
+      </div></section><section class="settings-section"><h3>Data &amp; privacy</h3><p>${lib.events.length} ${lib.events.length === 1 ? "capture" : "captures"} in this browser. Export regularly; clearing browser data can erase your library.</p><div class="settings-actions">${btn("export", "Export encrypted backup", "file", "secondary")}${lib.events.length ? "" : btn("restore", "Restore encrypted backup", "file", "secondary")}${btn("lock", "Lock library", "lock", "secondary")}</div></section>`,
     );
     applyAppearance();
     for (const button of modal.querySelectorAll("[data-theme-choice]"))
@@ -484,6 +500,7 @@ const actions = {
   lock: () => {
     modal.close();
     query = device = "";
+    section = "today";
     date = today();
     groups = [];
     gate();
@@ -491,10 +508,15 @@ const actions = {
   today: () => {
     date = today();
     query = device = "";
+    section = "today";
     home();
     $('[data-action="today"]').focus();
   },
-  search: () => $("input[type=search]").focus(),
+  search: () => {
+    section = "search";
+    feed();
+    $("input[type=search]").focus();
+  },
   prev: () => shift(-1),
   next: () => shift(1),
   Glance: () => {

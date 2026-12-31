@@ -86,7 +86,7 @@ async function test() {
   await page.getByLabel('Find anything').fill('prepared batch');await page.locator('#device').selectOption(refused.device);
   await see('1 memory · 1 capture');await page.locator('.card').click();
   await page.getByText(new RegExp('Browser input · Device · '+refused.device.slice(0,6))).waitFor();
-  await page.keyboard.press('Escape');await page.locator('#device').selectOption(imported.device);await see('No matches. Try a different keyword or date.');
+  await page.keyboard.press('Escape');await page.locator('#device').selectOption(imported.device);await see('No matches on this device. Try all devices or a different keyword.');
   await page.getByLabel('Find anything').fill('local browser capture');await see('1 memory · 1 capture');await page.locator('.card').click();
   await page.getByText(new RegExp('Browser input · This browser · '+imported.device.slice(0,6))).waitFor();assert.deepEqual(errors,[]);
   console.log('PASS imported-device label neutral and local device explicit; source provenance, filter, search and detail retained');
