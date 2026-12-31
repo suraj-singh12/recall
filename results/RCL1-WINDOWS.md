@@ -27,3 +27,61 @@ Focused correction 1 at 702d4b889998206a806c3eb226f0b8cd6e4df66e prevents cross-
 Executable 702d4b889998206a806c3eb226f0b8cd6e4df66e. Reopened previous two encrypted events. Seven samples per state at 13:53:03–13:53:47 UTC, after compiler counts reached zero, complete process tree (no children). Visible, closed and reopened medians in bytes were 78098432, 81960960, 88752128. All under 200000000. Closed CPU delta zero, some managed memory retained. A third intentional save via F9 with Today destroyed survived forced termination. Integrated JS independently verified both distinct roots and the original append. Snapshot limit check repeated successfully. Compared running Today and Capture with offline v6.3 desktop and narrow reference, plus real Edge, keyboard and accessibility names.
 
 Shell drag attempts returned Copy at source without a confirmed attachment in Recall. Cancelled without an extra record. File dialog opened but automation could not reliably focus filename. Test-only follow-up a3846902c851ec6a835d6f026d1fea31425750f3 against identical app bytes passed managed drop preview, one commit, reopen and exact exported bytes with injected synthetic path. Native tray menu command passed separately from actual notification-area clicks, which are unavailable through the observed UI surface. No physical picker or tray acceptance. Preparing docs, private pickup, draft and final readback. ₹0.
+
+## Sequence 7 · 2026-12-31 14:02:08Z UTC
+
+### RCL1-03 · Windows local trial
+
+31 December 2026, 13:26:31 UTC claim through 14:01:27 UTC cleanup, final readback immediately afterwards. One Windows Codex A worker on physical Windows 11 x64 build 26300, ordinary user, synthetic data only. One draft, no other workers or installer interaction. ₹0 additional spend. No CI campaign, package installation, registration, signing, system changes, deployment, merge or release.
+
+- [Draft #10](https://github.com/suraj-singh12/recall/pull/10) verified open into dev b36c741c09404b08b4e991b33878f87e5b1c20b1. Branch feature/rcl1-03-windows at [725aa7a5fd45a6d0571f10d277ddfd2112701e31](https://github.com/suraj-singh12/recall/commit/725aa7a5fd45a6d0571f10d277ddfd2112701e31).
+- Tested app 702d4b889998206a806c3eb226f0b8cd6e4df66e. Additional managed drop coverage and CSV flag cleanup a3846902c851ec6a835d6f026d1fea31425750f3. Final commit documentation only. No changes outside windows/, docs/ and user-docs/ on the feature branch. Only this file on the result branch.
+- **Private pickup** relative to the local Recall workspace, `Recall-Windows-Local-702d4b8/Recall.exe`, 38,912 bytes. SHA-256 `c965fdb5be5d8113fc9d76f9f5d267c39f6f78013a9b0deb0109b63b9dbe617a`. Copied and rehashed. Unsigned portable trial, no public binary. [Owner instructions](https://github.com/suraj-singh12/recall/blob/725aa7a5fd45a6d0571f10d277ddfd2112701e31/user-docs/WINDOWS_TRIAL.md). Use a new disposable folder. Do not use personal data.
+- **PASS integrity** Before and after, original tree 8dc2f39b79e1b3735102a3a670bb8fc95a9f7386 at 24ba2e394a9c51df227c13cb529b7d73848c25a9 and clean candidate prototype, all 14 SHA256SUMS. Final comparison also matched all 17 raw blobs. RCL0 and its attended kit untouched.
+
+### Verification matrix
+
+| Gate | Result | Evidence or limitation |
+|---|---|---|
+| Integrated library | PASS with flag | Four tests on installed Node 24.17.0. Without --js-base-64 the Node runtime lacked typed array conversion methods. |
+| Edge | PASS | Actual msedge.exe 159.0.4402.78 with existing Playwright 1.62.1. First run under load missed transient confirmation. Unmodified rerun passed offline full restart, restore, wrong password, damage refusal, media and binary fidelity, keyboard and date/device filtering, write abort and retry, cache retirement, theme persistence and responsive layouts. Headless synthetic profiles. No inference from WebView2. |
+| Windows storage | PASS | Native CNG, one v1 encrypted snapshot, atomic comparison and replacement, stale/conflicting target/account/day refusal, denied writer and retry, same ID replay after process kill, deliberate separate repeats, fresh restore with new device and correct source provenance. Wrong password and altered ciphertext refused. |
+| Capacity | PASS bounded | 8 MiB per item. Two large originals committed and a third refused at 32 MiB serialized cap, prior snapshot unchanged. First small save 44 ms in corrected build under load and 31 ms in test-only follow-up. Single observations. Physical disk exhaustion NOT TESTED. |
+| Exchange | PASS | Integrated JS opened native backup, authenticated two events and bytes, appended and re-encrypted. Windows reopened all three. Exported 256-byte original SHA-256 40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880. |
+| Actual shortcut and window lifetime | PASS | Today destroyed, global F9 chord invoked from an external synthetic test surface. Ctrl+Enter new multilingual note, visible append, F10 reopen, lock and password gate. Corrected executable reopened both, cancelled once then saved a deliberate repeat from the closed workspace. After forced stop JS verified three authenticated records, two distinct roots and one pinned append. Actual narrow launch confirmed counts. |
+| Notification area | BLOCKED physical selection | The interactive observer exposed no taskbar, overflow or notification area. Synthetic activation of the app's menu command reached one view, saved one authenticated item and respected lock. Prior RCL0 attended result applies only to its own kit. |
+| Attachments | PASS managed path, BLOCKED shell delivery | Injected synthetic file path through the managed drop handler in compiled Recall.exe. Preview, commit, reopen and exact export passed. Two interactive drag attempts reported Copy at the external source but no verified target preview. The visible chooser opened, filename focus was unreliable, cancelled. Unchanged three-row library verified. No physical file-picker or OLE pass. |
+| Design and accessibility | PASS scoped, parity open | Compared local frozen v6.3 at 1200 and 320 with running Today, capture and Edge views. Native day, search, grouped destinations, timestamp, source, keyboard focus, save and cancellation. Native 320 logical px and process-local 1.5× form checks. Inspected accessible names and focus. Contrast ratios 14.18 ink/paper, 5.93 muted/paper, 6.50 white/green. No full Glance, media cards, native themes, touch, screen reader or whole-product parity. |
+
+### Whole-process measurements
+
+Seven readings per state, one interval per state, approximately 1.15 seconds apart. No compiler processes detected during samples. Measured the root plus every descendant recursively. No children observed. No trimming. Small two-event library, desktop workspace destroyed. The resident retains managed memory after closing. CPU includes transient UI and accessibility activity.
+
+| Quick state | Median working set B | Median private B | CPU seconds / elapsed seconds |
+|---|---:|---:|---:|
+| Visible | 78098432 | 53121024 | 1.0625 / 6.85 |
+| Closed | 81960960 | 57180160 | 0 / 6.92 |
+| Reopened | 88752128 | 64020480 | 0.109375 / 6.88 |
+
+**PASS** each median under 200,000,000 bytes. No sustained idle, large-library or full-workspace qualification. Earlier RCL0 WebView 358.41 MiB failure stands.
+
+### Reproduction and rollback
+
+Follow [exact setup and stages](https://github.com/suraj-singh12/recall/blob/725aa7a5fd45a6d0571f10d277ddfd2112701e31/docs/RCL1_WINDOWS.md) with a fresh lab, installed Framework64 compiler, PowerShell 7, CHROME pointing to Edge and NODE_PATH to existing Playwright. Build with one low-priority compiler at a time. Run the three measurement commands in distinct states.
+
+```powershell
+node --js-base-64 --test app/tests/library.test.mjs
+node app/tests/browser.cjs
+& ./windows/build.ps1 -Output "$lab/bin" -Tests
+& "$lab/bin/TrialTests.exe" "$lab/synthetic"
+node --js-base-64 windows/exchange.mjs "$lab/synthetic"
+& "$lab/bin/TrialTests.exe" exchange "$lab/synthetic"
+& "$lab/bin/TrialTests.exe" capacity "$lab/synthetic"
+& ./windows/measure.ps1 $p.Id $exe visible
+& ./windows/measure.ps1 $p.Id $exe closed
+& ./windows/measure.ps1 $p.Id $exe reopened
+```
+
+Synchronous snapshots, memory-resident plaintext while unlocked, cooperative locking, session-only retry intent, no password recovery, no production security or power-loss guarantee. Quit before moving a trial and retain encrypted backups. Leave the draft unmerged for rollback. Test processes ended and disposable builds, profiles, synthetic libraries, screenshots and helpers removed. Retained the private pickup, local measurements and sanitized handoff. No installer changes.
+
+**HOLD** for physical notification-area selection, real picker and shell attachment delivery, and remaining visual and assistive-technology review. Independent draft review may proceed. No full milestone acceptance.
