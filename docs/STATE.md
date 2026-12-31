@@ -8,6 +8,7 @@
 |---|---|---|
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
+| [Native Mac trial](RCL1_MAC.md) | Under review | AppKit interactions with injected paths, 1,004-record limit test and isolated recovery passed. Physical assistive technology remains open. |
 | Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
 | Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |

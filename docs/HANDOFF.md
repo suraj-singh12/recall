@@ -52,3 +52,7 @@ An agent should be able to recover why a feature exists, how it behaves, what pa
 For an owner-selected cloud assignment, follow the [bounded exchange and recovery procedure](CLOUD.md). Read both task branches before resuming. No active assignment is implied by this document.
 
 [Standing gates](SOP.md#6-pr-acceptance-gates) apply equally to A/B/C. Verify the full frozen prototype at every review. D24–D29 supersede conflicting proposals.
+
+## Native Mac review
+
+Resume [RCL1-02](RCL1_MAC.md) from its acceptance table and [sample workflow](../user-docs/MAC_TRIAL.md). Reconcile the separate browser draft #7 before integration. Keep native data in one library.
