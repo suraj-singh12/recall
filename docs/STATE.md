@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-**RCL0 · Feasibility accepted on dev.** [Decision and evidence matrix](RCL0_REVIEW.md) reconciles the four drafts. No released app. [RCL1-02 Mac trial](RCL1_MAC.md) is under review alongside browser draft #7. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 is under review in [browser draft #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac draft #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. Edge still requires a supported host. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -8,6 +8,7 @@
 |---|---|---|
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
+| [Native Mac trial](RCL1_MAC.md) | Under review | AppKit interactions with injected paths, 1,004-record limit test and isolated recovery passed. Physical assistive technology remains open. |
 | Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
 | Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
@@ -27,7 +28,7 @@
 
 ## Next bounded action
 
-Use the [accepted findings](RCL0_REVIEW.md) when preparing RCL1. Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. The four drafts are integrated. Do not replay them. Main promotion requires owner approval.
+Review the two RCL1 increments together before integration. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
 
 ## Decisions and boundaries
 

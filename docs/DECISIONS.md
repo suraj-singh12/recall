@@ -1,5 +1,9 @@
 # Decision register
 
+### D33 · Native Mac bounded library
+
+[Mac trial](RCL1_MAC.md) uses one passphrase-encrypted snapshot and interoperable original events for this increment. File exchange is explicit and isolated. Revisit native indexing and migration before increasing capacity. D31 and D32 belong to browser draft #7.
+
 ### RCL0 scope update to D06 and D14
 
 Owner removed Firefox from the browser and extension targets. Chrome, Brave and Edge remain. Safari remains deferred. Preserve historical observations without treating them as qualification requirements. Android physical M0-D is deferred until an approved phone is available. Continue independent feasible checks. No hardware pass or milestone promotion follows from deferral.
@@ -53,7 +57,3 @@ Append or amend a dated decision only after its status changes. Give reason, own
 ### D30 · Windows quick capture, 30 December 2026
 
 Owner approved a windowless resident with an on-demand native capture view as the preferred Windows direction. Retain one writer and the v6.3 interaction model. Windows Share Target registration is deferred to implementation planning. Preserve the feature and verify genuine chooser delivery before advertising it. [Evidence](RCL0_REVIEW.md).
-
-### D33 · Native Mac bounded library
-
-[Mac trial](RCL1_MAC.md) uses one passphrase-encrypted snapshot and interoperable original events for this increment. File exchange is explicit and isolated. Revisit native indexing and migration before increasing capacity. D31 and D32 belong to browser draft #7.
