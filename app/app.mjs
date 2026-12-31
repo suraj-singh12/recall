@@ -13,6 +13,7 @@ import {
   seal,
   store,
 } from "./library.mjs";
+import { orderEvents, captureTime, groupTime } from "./order.mjs";
 const $ = (s) => document.querySelector(s);
 const root = $("#root"),
   modal = $("#modal");
@@ -157,21 +158,21 @@ function feed() {
           : null);
   clearUrls();
   const searching = query.trim() !== "";
-  const events = lib.events
-    .filter(
+  const events = orderEvents(
+    lib.events.filter(
       (e) =>
         (!device || e.device === device) &&
         (searching ? matches(e, query) : e.day === date),
-    )
-    .sort((a, b) => a.at.localeCompare(b.at));
+    ),
+    searching,
+  );
   groups = Array.from(Map.groupBy(events, group).values());
-  if (searching) groups.reverse();
   const devices = [...new Set(lib.events.map((e) => e.device))];
   $("#feed").innerHTML =
     `<div class="row"><div><small>${searching ? "All dates" : displayDate()}</small><h1>${searching ? "Search" : date === today() ? "Today" : date}</h1>
  <span role="status">${groups.length} ${groups.length === 1 ? "memory" : "memories"} · ${events.length} ${events.length === 1 ? "capture" : "captures"}</span></div>
  ${searching ? btn("today", "Clear") : `<div class="controls">${btn("prev", '<span class="sr">Previous day</span>', "left")}<input aria-label="Pick date" type="date" value="${date}" max="${today()}">${btn("next", '<span class="sr">Next day</span>', "right")}</div>`}</div>
- ${groups.length ? `<section class="summary" aria-label="Time rail">${groups.map((g, i) => `<button data-jump="${i}"><time>${searching ? g[0].day + " " : ""}${g[0].time}${g.length > 1 ? " – " + g.at(-1).time : ""}</time>${esc(formats(g))}</button>`).join("")}</section>` : ""}
+ ${groups.length ? `<section class="summary" aria-label="Time rail">${groups.map((g, i) => `<button data-jump="${i}"><time>${groupTime(g, searching)}</time>${esc(formats(g))}</button>`).join("")}</section>` : ""}
  <div class="row"><select aria-label="Device" id="device"><option value="">All devices</option>${devices.map((d) => `<option value="${esc(d)}" ${device === d ? "selected" : ""}>Browser · ${esc(d.slice(0, 6))}</option>`).join("")}</select>
  <div class="controls">${["Glance", "Timeline"].map((k) => btn(k, k, "", mode === k ? "selected" : "")).join("")}</div></div>
  ${events.length ? "" : `<p class="empty">${searching ? "No matches. Try a different keyword or date." : "No captures on this day."}</p>`}
@@ -180,13 +181,13 @@ function feed() {
      ? groups
          .map(
            (g, i) =>
-             `<button class="card" id="jump${i}" data-memory="${i}"><small>${esc(formats(g))}</small><strong>${esc(content(g[0]).slice(0, 120))}</strong><div class="previews">${g.slice(0, 4).map(preview).join("")}</div><span>${g[0].time} · ${g.length} ${g.length === 1 ? "capture" : "captures"}</span></button>`,
+             `<button class="card" id="jump${i}" data-memory="${i}"><small>${esc(formats(g))}</small><strong>${esc(content(g[0]).slice(0, 120))}</strong><div class="previews">${g.slice(0, 4).map(preview).join("")}</div><span>${captureTime(g[0], searching)} · ${g.length} ${g.length === 1 ? "capture" : "captures"}</span></button>`,
          )
          .join("")
      : events
          .map((e) => {
            const i = groups.findIndex((g) => g.includes(e));
-           return `<button class="entry" ${groups[i][0] === e ? 'id="jump' + i + '"' : ""} data-memory="${i}" data-index="${groups[i].indexOf(e)}"><time>${e.time}</time>${preview(e)}<span>${esc(content(e).slice(0, 100))}</span></button>`;
+           return `<button class="entry" ${groups[i][0] === e ? 'id="jump' + i + '"' : ""} data-memory="${i}" data-index="${groups[i].indexOf(e)}"><time>${captureTime(e, searching)}</time>${preview(e)}<span>${esc(content(e).slice(0, 100))}</span></button>`;
          })
          .join("")
  }</div>`;
