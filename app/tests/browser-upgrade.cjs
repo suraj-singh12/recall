@@ -6,15 +6,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const old = process.env.BASELINE_APP;
-const targetVersion = process.env.TARGET_SHELL_VERSION || '04';
-assert(['04','05','06','07'].includes(targetVersion));
+const targetVersion = process.env.TARGET_SHELL_VERSION || '08';
+const baselineVersion = process.env.BASELINE_SHELL_VERSION || '07';
+assert(['08'].includes(targetVersion));assert(['03','04','05','06','07'].includes(baselineVersion));
 assert(old, 'Set BASELINE_APP to app/ at b36c741');
-const corrected = path.join(__dirname, '..');
+const corrected = path.join(__dirname, '..', 'dist');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'recall-upgrade-'));
 let served = old;
 const server = http.createServer((req, res) => {
   const file = req.url === '/' ? 'index.html' : req.url.slice(1);
-  if (!/^[a-z.]+$/.test(file)) return res.writeHead(404).end();
+  if (!/^(?:[a-z.]+|assets\/[A-Za-z0-9._-]+)$/.test(file)) return res.writeHead(404).end();
   const type = { html:'text/html', css:'text/css', js:'text/javascript', mjs:'text/javascript' }[file.split('.').at(-1)];
   const source = path.join(served, file);
   if (!type || !fs.existsSync(source)) return res.writeHead(404).end();
@@ -68,7 +69,7 @@ async function test() {
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
   await page.reload();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  await page.waitForFunction(async name=>await caches.has(name),prefix+'03');
+  await page.waitForFunction(async name=>await caches.has(name),prefix+baselineVersion);
   await click('Restore encrypted backup');
   await page.locator('dialog input[type=file]').setInputFiles({name:'fixture.recall',mimeType:'application/octet-stream',buffer:Buffer.from(JSON.stringify(fixture))});
   await page.getByLabel('Backup passphrase').fill(password);
@@ -80,14 +81,14 @@ async function test() {
   assert.deepEqual(saved.events,lib.events);
   await page.getByLabel('Find anything').fill('upgrade');
   await click('Timeline');
-  assert.deepEqual(await page.locator('.entry time').allTextContents(),['10:00','10:00']);
+  assert.deepEqual(await page.locator('.entry time').allTextContents(),baselineVersion==='03'?['10:00','10:00']:['2020-02-29 10:00','2020-02-28 10:00']);
   served = corrected;
   await page.evaluate(async()=>{const registration=await navigator.serviceWorker.ready; await registration.update();});
   await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
-  assert.equal(await page.evaluate(async name=>await caches.has(name),prefix+'03'),true);
-  assert.equal(await page.evaluate(async name=>await caches.has(name),prefix+targetVersion),true);
+  assert.equal(await page.evaluate(async name=>await caches.has(name),prefix+baselineVersion),true);
+  assert.equal(await page.evaluate(async name=>(await caches.keys()).some(key=>key.startsWith(name+'-')),prefix+targetVersion),true);
   // The old client remains intact until it closes; no forced activation.
-  assert.deepEqual(await page.locator('.entry time').allTextContents(),['10:00','10:00']);
+  assert.deepEqual(await page.locator('.entry time').allTextContents(),baselineVersion==='03'?['10:00','10:00']:['2020-02-29 10:00','2020-02-28 10:00']);
   // Keep the browser running long enough for normal activation after the final
   // controlled client closes. A process shutdown immediately after close can
   // suspend activation; opening a new controlled tab too soon can delay it again.
@@ -112,7 +113,7 @@ async function test() {
   page = keeper;
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(base);
-  await page.waitForFunction(async names=>!(await caches.has(names.old)) && (await caches.has(names.next)),{old:prefix+'03',next:prefix+targetVersion});
+  await page.waitForFunction(async names=>!(await caches.has(names.old)) && (await caches.keys()).some(key=>key.startsWith(names.next+'-')),{old:prefix+baselineVersion,next:prefix+targetVersion});
   await page.reload();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await unlock();
@@ -136,7 +137,7 @@ async function test() {
   assert.deepEqual(await page.locator('.entry time').allTextContents(),['2020-02-29 10:00','2020-02-28 10:00']);
   assert.deepEqual(await exportBox(),before);
   assert.deepEqual(errors,[]);
-  console.log(`PASS shell 03 -> ${targetVersion} waited for old client close, retired 03, preserved complete encrypted backup and identities/bytes, changed search order/labels, reopened offline`);
+  console.log(`PASS shell ${baselineVersion} -> ${targetVersion} waited for old client close, retired old shell, preserved complete encrypted backup and identities/bytes, changed search order/labels, reopened offline`);
 }
 test().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   await context?.close(); server.close(); fs.rmSync(temp,{recursive:true,force:true});

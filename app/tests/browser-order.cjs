@@ -8,9 +8,9 @@ const os = require('node:os');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'recall-order-'));
 const server = http.createServer((req, res) => {
   const file = req.url === '/' ? 'index.html' : req.url.slice(1);
-  if (!/^[a-z.]+$/.test(file)) return res.writeHead(404).end();
+  if (!/^(?:[a-z.]+|assets\/[A-Za-z0-9._-]+)$/.test(file)) return res.writeHead(404).end();
   const type = { html:'text/html', css:'text/css', js:'text/javascript', mjs:'text/javascript' }[file.split('.').at(-1)];
-  const source = path.join(__dirname, '..', file);
+  const source = path.join(__dirname, '..', 'dist', file);
   if (!type || !fs.existsSync(source)) return res.writeHead(404).end();
   res.setHeader('Content-Type', type);
   res.end(fs.readFileSync(source));

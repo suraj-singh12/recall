@@ -1,3 +1,5 @@
+> **WEB-02 dependent branch:** build the React/TypeScript/Vite app before running the browser tests below. See [WEB-02 receipt and commands](RCL1_WEB02.md). Historical RCL1-01 evidence below remains unchanged.
+
 # RCL1-01 · Reliable local memory
 
 Baseline dev 2ac55ae. Owner selected A. Start with the local browser library and responsive capture and review. Native adapters must use the same event contract and must never mirror a native library into browser storage. No server account, background collection, cloud AI or deployment.

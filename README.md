@@ -4,6 +4,8 @@
 
 **Capture in seconds. Remember across devices. Find anything again.**
 
+**WEB-02 candidate:** the working browser application uses React + TypeScript + Vite. See [local launch and evidence](docs/RCL1_WEB02.md). This dependent review branch is not a release; the unchanged concept still runs separately below.
+
 Recall is a planned local-first personal memory system for notes, images, links, documents and voice. Save something intentionally, then revisit it by day, device, topic or search. The application should do the organizing, not the person.
 
 ## Design prototype
