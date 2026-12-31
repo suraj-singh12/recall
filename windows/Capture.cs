@@ -142,14 +142,15 @@ internal sealed class Quick : Surface {
     readonly TextBox note;
     readonly ListBox choices;
     readonly Button save,attach;
-    readonly Label status,origin;
+    readonly Label status,origin,dayLabel;
     readonly Action changed;
+    readonly Func<DateTimeOffset> clock;
     Item pending;
     string file;
-    internal Quick(Vault v,Action saved,float zoom,int width=448):base("Capture",width,512,zoom){
-        vault=v;changed=saved;
+    internal Quick(Vault v,Action saved,float zoom,int width=448,Func<DateTimeOffset> now=null):base("Capture",width,512,zoom){
+        vault=v;changed=saved;clock=now??(()=>DateTimeOffset.Now);
         int w=width-40;
-        Caption(DateTime.Now.ToString("dddd d MMMM",CultureInfo.InvariantCulture).ToUpperInvariant(),20,12,w,24,12,true);
+        dayLabel=Caption("",20,12,w,24,12,true);
         Caption("Today",20,36,w,44,28,true);
         origin=Caption("Note  ·  Windows",20,86,w,26,14,true);
         note=Put(new TextBox{Multiline=true,MaxLength=200000,ScrollBars=ScrollBars.Vertical,AcceptsReturn=true},
@@ -157,9 +158,7 @@ internal sealed class Quick : Surface {
         attach=Act("Attach file",17,220,136,SelectFile);
         Caption("Save to",20,272,w,24,14,true);
         choices=Put(new ListBox{IntegralHeight=false,BorderStyle=BorderStyle.FixedSingle},"Destination",20,302,w,94);
-        choices.Items.Add("New memory");
-        foreach(var r in v.Data.events.Where(a=>a.target==null && a.day==Today).Reverse())choices.Items.Add(r);
-        choices.SelectedIndex=0;
+        RefreshDestinations(clock(),true);
         save=Act("Save memory",17,410,158,Commit,true);
         choices.SelectedIndexChanged+=(s,e)=>save.Text=save.AccessibleName=choices.SelectedIndex>0?"Add to memory":"Save memory";
         CancelButton=Act("Cancel",180,410,100,Close);
@@ -176,6 +175,14 @@ internal sealed class Quick : Surface {
             if(files!=null && files.Length==1 && pending==null && note.TextLength==0)UseFile(files[0]);
             else Say(status,"Choose one file or one note at a time.",true);
         };
+    }
+    void RefreshDestinations(DateTimeOffset now,bool selectNew){
+        string day=now.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture);
+        dayLabel.Text=dayLabel.AccessibleName=now.ToString("dddd d MMMM",CultureInfo.InvariantCulture).ToUpperInvariant();
+        choices.Items.Clear();
+        choices.Items.Add("New memory");
+        foreach(var r in vault.Data.events.Where(a=>a.target==null && a.day==day).Reverse())choices.Items.Add(r);
+        choices.SelectedIndex=selectNew?0:-1;
     }
     void SelectFile(){
         if(file!=null){UseFile(null);return;}
@@ -198,18 +205,29 @@ internal sealed class Quick : Surface {
                 if(file==null && String.IsNullOrWhiteSpace(note.Text)){
                     Say(status,"Write a note or choose one file.",true);return;
                 }
+                var now=clock();
+                var day=now.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture);
+                if(choices.SelectedIndex<0){
+                    Say(status,"Choose a destination to save your draft.",true);return;
+                }
                 var root=choices.SelectedItem as Item;
+                if(root!=null && !vault.Data.events.Any(e=>e.id==root.id && e.target==null && e.day==day)){
+                    RefreshDestinations(now,false);
+                    choices.Focus();
+                    Say(status,"That memory is from a previous day. Choose a destination to save your draft.",true);return;
+                }
                 var bytes=file==null?new UTF8Encoding(false,true).GetBytes(note.Text):Vault.Read(file,Vault.MaxItem);
-                pending=Item.Make(vault.Data,root==null?null:root.id,bytes,file==null?"Note":Path.GetFileName(file),
-                    file==null?"text/plain":"application/octet-stream",file==null?"Note":"File","Windows");
-            }
-            vault.Save(pending);
-        } catch(Exception){
+                var candidate=Item.Make(vault.Data,root==null?null:root.id,bytes,file==null?"Note":Path.GetFileName(file),
+                    file==null?"text/plain":"application/octet-stream",file==null?"Note":"File","Windows",now);
+                vault.Save(candidate,()=>pending=candidate);
+            }else vault.Save(pending);
+        } catch(Exception error){
             if(pending!=null){
                 note.ReadOnly=true;choices.Enabled=attach.Enabled=AllowDrop=false;
                 save.Text=save.AccessibleName="Retry";
                 Say(status,"Save unconfirmed. Retry this capture or cancel and reopen the library.",true);
-            }else Say(status,"Could not read the original. Choose 1 byte to 8 MiB.",true);
+            }else if(error is LibraryCapacityException) Say(status,error.Message,true);
+            else Say(status,"Could not prepare the capture. Check the original and destination.",true);
             return;
         } finally {save.Enabled=true;}
         Close();changed();
