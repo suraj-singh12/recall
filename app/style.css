@@ -7,6 +7,43 @@
   --line: #dce3de;
   --green: #176a55;
   --light: #e4f0e8;
+  color-scheme: light;
+  --action: var(--green);
+  --hover: #104f40;
+  --surface: white;
+  --sidebar: #f4f7f3;
+  --field: #fafbf9;
+  --preview: #eff4ef;
+  --muted: #54665f;
+  --error: #992926;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e9ebed;
+  background: #191d20;
+  --line: #41484c;
+  --green: #8ec9a5;
+  --light: #364b40;
+  --action: #387c58;
+  --hover: #306d4d;
+  --surface: #2b3033;
+  --sidebar: #222729;
+  --field: #222729;
+  --preview: #303638;
+  --muted: #a6aeb2;
+  --error: #ffaaa7;
+}
+.appearance {
+  margin: 16px 0;
+}
+.appearance .controls {
+  width: fit-content;
+  flex-wrap: wrap;
+}
+.appearance button[aria-pressed="true"] {
+  background: var(--light);
+  color: var(--green);
+  font-weight: 600;
 }
 * {
   box-sizing: border-box;
@@ -25,7 +62,7 @@ textarea {
   font: inherit;
   color: inherit;
   padding: 9px 12px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 9px;
 }
@@ -74,7 +111,7 @@ time,
 span,
 legend {
   font-size: 12px;
-  color: #54665f;
+  color: var(--muted);
 }
 time {
   font-variant-numeric: tabular-nums;
@@ -94,7 +131,7 @@ time {
   display: grid;
   place-items: center;
   color: white;
-  background: var(--green);
+  background: var(--action);
   width: 30px;
   height: 30px;
   border-radius: 9px;
@@ -105,12 +142,12 @@ time {
   margin: 0 10px 28px;
 }
 .primary {
-  background: var(--green);
+  background: var(--action);
   color: white;
   justify-content: center;
 }
 .primary:hover {
-  background: #104f40;
+  background: var(--hover);
   color: white;
 }
 aside {
@@ -122,7 +159,7 @@ aside {
   flex-direction: column;
   gap: 6px;
   border-right: 1px solid var(--line);
-  background: #f4f7f3;
+  background: var(--sidebar);
 }
 aside small {
   padding: 12px;
@@ -136,7 +173,7 @@ aside small {
 header {
   border-bottom: 1px solid var(--line);
   padding: 16px 4%;
-  background: white;
+  background: var(--surface);
   gap: 16px;
 }
 .search {
@@ -144,7 +181,7 @@ header {
   padding-left: 14px;
   border-radius: 10px;
   flex: 1;
-  background: #fafbf9;
+  background: var(--field);
 }
 .search input {
   border: none;
@@ -174,7 +211,7 @@ h1 {
 }
 .controls {
   border: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
   border-radius: 10px;
   padding: 3px;
   gap: 0;
@@ -189,7 +226,7 @@ h1 {
 .entry,
 dialog,
 .gate {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 18px;
@@ -234,7 +271,7 @@ dialog,
 }
 .previews svg {
   padding: 18px 4px;
-  background: #eff4ef;
+  background: var(--preview);
   color: var(--green);
 }
 .Timeline {
@@ -256,7 +293,7 @@ dialog,
 .gate p,
 dialog p {
   margin: 12px 0;
-  color: #53655d;
+  color: var(--muted);
 }
 form,
 label,
@@ -324,7 +361,7 @@ audio {
   width: 100%;
 }
 #feedback {
-  color: #992926;
+  color: var(--error);
 }
 #notice:not(:empty) {
   position: fixed;
@@ -389,4 +426,9 @@ audio {
 .controls button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }

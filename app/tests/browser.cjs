@@ -8,7 +8,10 @@ const temp = fs.mkdtempSync(
   path.join(require("node:os").tmpdir(), "recall-test-"),
 );
 const server = http.createServer((req, res) => {
-  if (req.url === "/seed") return res.writeHead(200, { "Content-Type": "text/html" }).end("<title>Cache fixture</title>");
+  if (req.url === "/seed")
+    return res
+      .writeHead(200, { "Content-Type": "text/html" })
+      .end("<title>Cache fixture</title>");
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
   const type = {
     html: "text/html",
@@ -76,8 +79,9 @@ async function test() {
   });
   await page.goto(base);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.waitForFunction(async () =>
-    !(await caches.has("recall-shell-01")) && await caches.has("other-app"),
+  await page.waitForFunction(
+    async () =>
+      !(await caches.has("recall-shell-01")) && (await caches.has("other-app")),
   );
   for (const input of await page.locator("[type=password]").all())
     await input.fill(pass);
@@ -109,7 +113,43 @@ async function test() {
   await see("Record again");
   await click("Save");
   await see("2 memories · 4 captures");
+  const theme = (value) =>
+    page.waitForFunction(
+      (v) => document.documentElement.dataset.theme === v,
+      value,
+    );
+  await page.emulateMedia({ colorScheme: "dark" });
+  await theme("dark");
   await click("Settings");
+  const selected = async (name) =>
+    assert.equal(
+      await page
+        .getByRole("button", { name, exact: true })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+  await selected("System");
+  await click("Light");
+  await theme("light");
+  await selected("Light");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "Dark", exact: true }).press("Enter");
+  await theme("dark");
+  await selected("Dark");
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert(
+    await page
+      .locator("dialog")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await snap("appearance-320");
+  await click("Close");
+  await snap("dark-320");
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await snap("dark-1200");
+  await click("Settings");
+  await click("System");
+  await theme("light");
   await click("Close");
   assert(await page.getByRole("button", { name: "Next day" }).isDisabled());
   await click("Previous day");
@@ -153,6 +193,7 @@ async function test() {
       .evaluate((e) => document.activeElement === e),
   );
   await click("Settings");
+  await click("Dark");
   const out = page.waitForEvent("download");
   await click("Export encrypted backup");
   const data = fs.readFileSync(await (await out).path(), "utf8");
@@ -163,7 +204,10 @@ async function test() {
   await new Promise((r) => server.close(r));
   await start("source");
   await ctx.setOffline(true);
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto(base);
+  await theme("dark");
+  console.log("PASS system changes, keyboard choice, dark offline restart");
   await page.locator("[type=password]").fill(pass);
   await click("Unlock");
   await see("2 memories · 4 captures");
@@ -230,22 +274,18 @@ async function test() {
       );
   });
   await see("pasted.txt");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "empty.bin",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.alloc(0),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "empty.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.alloc(0),
+  });
   await click("Save");
   await see("Choose nonempty files up to 8 MiB each.");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "binary.bin",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from([0, 255, 0]),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "binary.bin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from([0, 255, 0]),
+  });
   await click("Save");
   await see("3 memories · 7 captures");
   await page.locator(".card").last().click();

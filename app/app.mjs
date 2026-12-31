@@ -23,6 +23,28 @@ const esc = (s) =>
     .replaceAll('"', "&quot;");
 const btn = (action, label, icon = "", cls = "") =>
   `<button type="button" data-action="${action}" class="${cls}">${icon ? ic(icon) : ""}${label}</button>`;
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const modes = ["Light", "Dark", "System"];
+const preference = "recall.appearance";
+let appearance = "System";
+try {
+  const saved = localStorage.getItem(preference);
+  if (modes.includes(saved)) appearance = saved;
+} catch {
+  // Browser storage restrictions must not prevent startup.
+}
+function applyAppearance() {
+  const dark =
+    appearance === "Dark" || (appearance === "System" && systemDark.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  for (const button of modal.querySelectorAll("[data-theme-choice]"))
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.themeChoice === appearance),
+    );
+}
+systemDark.addEventListener("change", applyAppearance);
+applyAppearance();
 const today = () => day(new Date());
 let db,
   box,
@@ -390,11 +412,26 @@ const actions = {
   capture: compose,
   voice: record,
   restore,
-  settings: () =>
+  settings: () => {
     dialog(
       "Local library",
-      `<p>${lib.events.length} captures · ${(box.cipher.length / 1048576).toFixed(2)} MiB encrypted. Export regularly. Browser data can be evicted.</p>${btn("export", "Export encrypted backup")}${lib.events.length ? "" : btn("restore", "Restore encrypted backup")}${btn("lock", "Lock library")}`,
-    ),
+      `<div class="appearance"><strong id="appearance">Appearance</strong>
+      <div role="group" aria-labelledby="appearance" class="controls">
+      ${modes.map((mode) => `<button type="button" data-theme-choice="${mode}">${mode}</button>`).join("")}
+      </div></div><p>${lib.events.length} captures · ${(box.cipher.length / 1048576).toFixed(2)} MiB encrypted. Export regularly. Browser data can be evicted.</p>${btn("export", "Export encrypted backup")}${lib.events.length ? "" : btn("restore", "Restore encrypted backup")}${btn("lock", "Lock library")}`,
+    );
+    applyAppearance();
+    for (const button of modal.querySelectorAll("[data-theme-choice]"))
+      button.onclick = () => {
+        appearance = button.dataset.themeChoice;
+        applyAppearance();
+        try {
+          localStorage.setItem(preference, appearance);
+        } catch {
+          notify("Appearance changed for this session only.");
+        }
+      };
+  },
   export: () => {
     const a = document.createElement("a");
     a.href = url(
