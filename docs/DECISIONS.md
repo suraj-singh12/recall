@@ -57,3 +57,7 @@ Owner approved a windowless resident with an on-demand native capture view as th
 ### D31 · RCL1-01 browser trial, 31 December 2026
 
 Use an encrypted, size-limited snapshot for this bounded browser trial. Keep passphrase keys in memory and use the transaction completion event for receipts. The browser-only profile is independent of native installations. No silent fallback or parallel native database. Review capacity and migration before adopting this format beyond the trial.
+
+### D32 · Restore provenance and failed saves
+
+Keep existing capture origins when restoring into a fresh profile. Assign subsequent captures to that profile and apply device filters inside memory details. Distinguish stale writes from storage failure so a user can retry a failed save without first discarding input.

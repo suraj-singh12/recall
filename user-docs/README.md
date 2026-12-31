@@ -11,6 +11,8 @@ From this branch’s root run `python3 -m http.server 4174 --bind 127.0.0.1 --di
 3. Use Today, the date picker, Glance and Timeline. Search across dates by word, file name or YYYY-MM-DD. Open a memory to review and download originals.
 4. Under Settings, export an encrypted backup regularly and lock the library when finished. In a fresh browser profile open the same address, choose Restore encrypted backup and provide the file and original passphrase. Check counts and originals before relying on the backup.
 
+Restoring keeps the original device labels. New saves use a new device label, even when appended to an older memory. Choose all devices to see the full memory. If recording is unavailable, attach an audio file. If storage fails, keep the window open, free space outside Recall and retry. Never clear site data to make space.
+
 The trial allows 8 MiB per capture and 32 MiB total serialized data including encoded files. Browser limits can be smaller. Clearing site data or eviction can remove the library. Keep backups outside the browser. No sync or automatic upload.
 
 [Accepted RCL0 findings on dev](../docs/RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.

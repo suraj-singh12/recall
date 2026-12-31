@@ -29,7 +29,7 @@
 
 ## Next bounded action
 
-Use the [accepted findings](RCL0_REVIEW.md) during RCL1. Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. The four drafts are integrated. Do not replay them. Owner approval is required before main promotion or starting RCL1.
+Use the [accepted findings](RCL0_REVIEW.md) during RCL1. Preserve the native Windows decision, deferred phone and Share gates, and failed WebView measurement. The four drafts are integrated. Do not replay them. RCL1-01 is active in draft #7. Chrome and Brave passed the expanded synthetic checks. Independent browser review remains open. Main promotion requires owner approval.
 
 ## Decisions and boundaries
 
