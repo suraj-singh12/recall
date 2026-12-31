@@ -27,6 +27,15 @@ async function test(){
  const shots=process.env.SHOTS;const baseline=!!process.env.GLANCE_BASELINE;const snap=async(name)=>{if(shots)await page.screenshot({path:path.join(shots,name+'.png')});};
  if(baseline&&shots){await page.goto(base+'prototype/');await page.locator('.memory-glance-card').first().waitFor();await snap('prototype-1200');await page.setViewportSize({width:320,height:800});await page.locator('#picker select').selectOption('Android');await snap('prototype-320');}
  await page.setViewportSize({width:1200,height:800});await page.clock.setFixedTime(new Date(root.day+'T12:00:00Z'));await page.goto(base);
+ if(process.env.GATE_ONLY){
+  await page.evaluate(()=>{const derive=crypto.subtle.deriveKey.bind(crypto.subtle);crypto.subtle.deriveKey=async(...args)=>{window.gateBusy=true;await new Promise(r=>window.finishGate=r);return derive(...args)};const put=IDBObjectStore.prototype.put;window.gateWrites=0;IDBObjectStore.prototype.put=function(...args){window.gateWrites++;return put.apply(this,args)}});
+  for(const input of await page.locator('[type=password]').all())await input.fill(password);
+  await click('Create library');await page.waitForFunction(()=>window.gateBusy);
+  const restore=page.getByRole('button',{name:'Restore encrypted backup',exact:true});console.log('Restore during create disabled:',await restore.isDisabled());assert(await restore.isDisabled());
+  await restore.evaluate(button=>button.click());assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.evaluate(()=>window.gateWrites),0);
+  await page.evaluate(()=>window.finishGate());await page.getByText('0 memories · 0 captures',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.gateWrites),1);assert.equal(await page.locator('dialog[open]').count(),0);assert.deepEqual(errors,[]);console.log('PASS blocked Restore during active PBKDF create; no competing modal/write, one empty library committed');return;
+ }
+
  if(process.env.EMPTY_STATE_ONLY){
   for(const input of await page.locator('[type=password]').all())await input.fill(password);await click('Create library');await click('Search');await page.getByText('No captures in this library yet.',{exact:true}).waitFor();await click('Today');await click('Settings');
  }

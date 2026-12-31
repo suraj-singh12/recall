@@ -10,7 +10,7 @@ Vite production build is content-hashed, minified, no source maps emitted, stati
 
 ## Reproducible toolchain
 
-Official registry metadata queried 31 December 2026 via `npm view <package> dist-tags.latest --registry=https://registry.npmjs.org`. Exact pinned stable React/ReactDOM 19.3.1, TypeScript 7.1.2, Vite 8.4.6 (official metadata Node `^20.19.0 || >=22.12.0`), React type declarations 19.3.4/19.3.0. Node 24.24.0, npm 11.21.3 tested on Linux. Runtime dependencies only React/ReactDOM, no router/state library/extra UI toolkit; native JSX compilation by Vite. Strict `tsc --noEmit`, no unchecked index access. Temporary Prettier 3.10.3 was used to format source and is not a project dependency. Official registry lockfile, all resolved URLs under registry.npmjs.org, 23 packages installed; no lifecycle scripts, no global install, no paid service. Clean `npm ci --offline --ignore-scripts` reproduced the same four build artifact SHA-256 values byte-for-byte.
+Official registry metadata queried 31 December 2026 via `npm view <package> dist-tags.latest --registry=https://registry.npmjs.org`. Exact pinned stable React/ReactDOM 19.3.1, TypeScript 7.1.2, Vite 8.4.6 (official metadata Node `^20.19.0 || >=22.12.0`), React type declarations 19.3.4/19.3.0. Node 24.24.0, npm 11.21.3 tested on Linux. Runtime dependencies only React/ReactDOM, no router/state library/extra UI toolkit; native JSX compilation by Vite. Strict `tsc --noEmit`, no unchecked index access. Temporary Prettier 3.10.3 was used to format source and is not a project dependency. Official registry lockfile, all resolved URLs under registry.npmjs.org, 23 packages installed; no install lifecycle scripts executed (`--ignore-scripts`; an optional package declares an install script), no global install, no paid service. Clean `npm ci --offline --ignore-scripts` reproduced the same four build artifact SHA-256 values byte-for-byte.
 
 ### Owner local launch
 
@@ -66,7 +66,7 @@ Private synthetic screenshots of final real UI at 320/375/414/1200 and settings/
 
 Warm samples (ms): old 142,114.1,247.4,105.3,216.7; new 72,77.2,99.3,82.5,167.7. Vite build after clean cache install: 473 ms reported bundling (not typecheck/install time); JS 242.90 kB minified / 76.86 kB gzip; CSS 10.30 kB / 3.13 kB; bundle larger than dependency-free WEB-01 as expected. No guarantee of universal speedup, physical timing or tiny initial download. Optimize future features based on actual profiling, no speculative splitting of this small app.
 
-Final build hashes:
+Initial reviewed build hashes (`30a0bacb`):
 
 - `index.html`: `87306a038245f75d71d26dc5b4aff4c2a15e896e43866b97afa60c1d3788363d`
 - `sw.js`: `495dc62e0379922fe541f1e40caf4f2349a64593fda61df6809e7ca8498f44f2`
@@ -74,3 +74,16 @@ Final build hashes:
 - `assets/index-BfXbunj_.js`: `f5c68022d2ac06c5521654c389e64b01e02585e7d7b84e7a631fb6812cca4b73`
 
 No actual microphone permission/hardware, physical screen-reader/touch, all update/shutdown races, other browser/OS qualification, production key management, accounts/sync or M1 acceptance claim. Draft only; HQ review and separate integration required; do not merge the same parent fixes twice. No release, CI dispatch, deployment, paid service or cloud AI.
+
+## Independent review follow-up · gate action concurrency
+
+Reviewed source `30a0bacbd65280328e335aa10bbcdfeda9de473b`. Actual production browser reproduced Restore still enabled while PBKDF create was deliberately paused. Corrected secondary Gate Restore disabled while busy and `show` refuses concurrent dialog opening through the existing running guard; no engine, wire format or other navigation change. Actual focused gate test (`GATE_ONLY=1 CHROME=/path/to/chrome-headless-shell node --js-base-64 app/tests/browser-glance.cjs`) failed at baseline, then PASS: Restore disabled, attempted click opens no modal, zero competing writes, derivation resumed and one empty library committed. Existing `browser-order.cjs` production test also PASS on final revision: cross-day latest append/Glance, Timeline date/order, Today chronological order, all four widths, keyboard detail, encrypted restore and offline reopen.
+
+Final strict TypeScript and Vite build PASS, direct normal WEB-01 shell07→08-d8b9c12bfc73 real-browser upgrade rerun PASS: old controlled client closed/old cache retired, unchanged encrypted backup and original event identities/bytes, corrected search and offline reopen/export. No repeat of unchanged full browser suite, capacity or timing comparison. Original receipt measurements/lockfile reproducibility refer to reviewed initial candidate; final change is only gate button/guard, tests and documentation. Final static build measured JS 242.92 kB (76.86 kB gzip), CSS unchanged. Final tested artifact hashes:
+
+- `index.html`: `3eee8bdb04c728a9ddc0fdd2b4806fcabcd8942311dae37d7c38afd216699917`
+- `sw.js`: `d90e9b107619a8c190c5f04fc0c3d57b4c40b3d7d1778898fe481526979aad45`
+- `assets/index-B4T3dOgt.css`: `19d025b92339769388324ea586434122f897290fe0bd57a4053c79e5a1013c87`
+- `assets/index-CsZdFDF3.js`: `f7124b6f71cb3eb56e58b4c0c7548317dc92adac091a506ecf6d362bd6f0c751`
+
+No physical acceptance claim, deployment, CI dispatch or merge.

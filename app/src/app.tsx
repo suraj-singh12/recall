@@ -89,7 +89,7 @@ function Gate({
         </button>
       </form>
       {!box && (
-        <Button className="secondary" icon="file" onClick={restore}>
+        <Button className="secondary" icon="file" onClick={restore} disabled={busy}>
           Restore encrypted backup
         </Button>
       )}
@@ -213,6 +213,7 @@ export function App() {
       });
   }
   function show(next: Dialog) {
+    if (running.current) return;
     setFeedback("");
     setNotice("");
     setDialog(next);
