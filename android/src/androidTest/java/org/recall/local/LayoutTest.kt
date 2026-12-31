@@ -54,6 +54,7 @@ class LayoutTest {
                 for (button in views().filterIsInstance<Button>()) {
                     assertTrue(button.text.isNotBlank() || !button.contentDescription.isNullOrBlank())
                     assertTrue(button.isFocusable)
+                    assertTrue(button.text.toString(), button.left >= 0 && button.right <= (button.parent as View).width)
                     assertTrue(button.text.toString(), button.height >= 48 * app.resources.displayMetrics.density)
                     assertTrue(button.text.toString(), button.width >= 48 * app.resources.displayMetrics.density)
                 }
@@ -62,6 +63,13 @@ class LayoutTest {
         try {
             awaitText("Today")
             draw("today")
+            runner.runOnMainSync {
+                val today = views().filterIsInstance<TextView>().first { it.text == "Today" }
+                assertTrue(today.isAccessibilityHeading)
+                assertTrue(activity.onKeyShortcut(android.view.KeyEvent.KEYCODE_F,
+                    android.view.KeyEvent(0, 0, 0, android.view.KeyEvent.KEYCODE_F, 0, android.view.KeyEvent.META_CTRL_ON)))
+                assertTrue(activity.currentFocus is EditText)
+            }
             runner.runOnMainSync {
                 val controls = views()
                 assertEquals("Find anything…", controls.filterIsInstance<EditText>().single().hint.toString())

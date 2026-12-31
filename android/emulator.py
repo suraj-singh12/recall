@@ -66,9 +66,12 @@ def instrument(mode):
 def saved():
     tap('Save memory')
     for _ in range(60):
-        if APP + '/.MainActivity' not in shell('dumpsys activity activities | grep topResumedActivity'):
+        resumed = shell('dumpsys activity activities | grep topResumedActivity || true')
+        if resumed and APP + '/.MainActivity' not in resumed:
             break
         time.sleep(0.2)
+    else:
+        raise AssertionError('Save did not close the share')
     time.sleep(1)
 
 

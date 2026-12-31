@@ -46,7 +46,13 @@ class RecoveryTest {
             assertEquals(committed, local.commit(attempt))
             assertThrows(IllegalArgumentException::class.java) { local.restore(encrypted, key) }
             assertEquals(committed, local.read())
-            val db = scope.getDatabasePath("library.db").readBytes()
+            val file = scope.getDatabasePath("library.db")
+            val db = file.readBytes()
+            val isolated = File(dir, "isolated")
+            assertTrue(file.renameTo(isolated))
+            assertThrows(IllegalStateException::class.java) { local.read() }
+            assertFalse(file.exists())
+            assertTrue(isolated.renameTo(file))
             for (marker in listOf(saved.account, restored.device, attempt.first().id, original.source, "résumé")) {
                 assertFalse(String(db).contains(marker))
             }
@@ -88,6 +94,10 @@ class RecoveryTest {
                 assertEquals(4, current.events.size)
                 val image = current.events.single { it.kind == "Photo" }
                 assertTrue(image.source.contains("square.png"))
+                val png = java.io.ByteArrayOutputStream()
+                android.graphics.Bitmap.createBitmap(2, 2, android.graphics.Bitmap.Config.ARGB_8888)
+                    .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png)
+                assertArrayEquals(png.toByteArray(), decode(image.data))
                 assertEquals("rcl0 synthetic file", String(decode(current.events.single { it.kind == "File" }.data)))
                 assertEquals(image.id, current.events.single { it.kind == "File" }.target)
                 assertTrue(current.events.any { it.matches("CAFÉ 東京") })

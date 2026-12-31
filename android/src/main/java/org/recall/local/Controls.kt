@@ -34,7 +34,7 @@ open class Controls : Activity() {
     }
 
     protected fun states(fill: Int = surface, edge: Int = line) = StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_pressed), box(tint, green))
+        addState(intArrayOf(android.R.attr.state_pressed), box(if (fill == action) action else tint, green))
         addState(intArrayOf(android.R.attr.state_focused), box(fill, green).apply { setStroke(dp(3), green) })
         addState(intArrayOf(), box(fill, edge))
     }
@@ -92,6 +92,7 @@ open class Controls : Activity() {
         minWidth = dp(48)
         minimumWidth = dp(48)
         minHeight = dp(48)
+        minimumHeight = dp(48)
         background = if (primary) states(action, action) else states()
         setPadding(dp(10), dp(6), dp(10), dp(6))
         setOnClickListener { click() }
@@ -105,6 +106,7 @@ open class Controls : Activity() {
         setPadding(dp(12), dp(10), dp(12), dp(10))
         textSize = 16f
         minHeight = dp(48)
+        minimumHeight = dp(48)
         background = states(field)
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         inputType = InputType.TYPE_CLASS_TEXT or if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD

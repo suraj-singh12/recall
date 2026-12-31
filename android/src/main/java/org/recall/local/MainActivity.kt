@@ -3,7 +3,7 @@ package org.recall.local
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.Intent
-import android.graphics.Typeface
+import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -173,7 +173,19 @@ class MainActivity : Controls() {
     }
 
     private fun render() {
-        val frame = column(if (wide) 24 else 12)
+        val margin = if (wide) 24 else 12
+        val maxWidth = if (session.page == Page.CAPTURE || session.page == Page.BACKUP) 540 else 1080
+        val side = maxOf(dp(margin), (resources.displayMetrics.widthPixels - dp(maxWidth)) / 2)
+        val frame = column().apply { setPadding(side, dp(margin), side, dp(margin)) }
+        if (Build.VERSION.SDK_INT >= 35) {
+            frame.setOnApplyWindowInsetsListener { view, insets ->
+                val safe = insets.getInsets(WindowInsets.Type.systemBars() or
+                    WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+                view.setPadding(side + safe.left, dp(margin) + safe.top,
+                    side + safe.right, dp(margin) + safe.bottom)
+                insets
+            }
+        }
         frame.setBackgroundColor(paper)
         frame.isFocusableInTouchMode = true
         if (session.message.isNotEmpty()) frame.put(label(session.message, 14, green, true).apply {
@@ -214,8 +226,13 @@ class MainActivity : Controls() {
         }
         searchField = search
         frame.put(row().apply {
-            if (wide) put(heading("Recall").apply { setPadding(0, 0, dp(24), 0) })
-            put(search, grow = true)
+            put(ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.recall)
+                adjustViewBounds = true
+                contentDescription = if (wide) null else "Recall"
+            }, size = 32)
+            if (wide) put(heading("Recall"), 8)
+            put(search, if (wide) 24 else 12, grow = true)
             put(button(if (wide) "+  Capture" else "+", true, "Capture a memory") { show(Page.CAPTURE) }, 8)
         })
         val scroller = scroll(body)
@@ -261,7 +278,7 @@ class MainActivity : Controls() {
         val visible = library.events.filter { session.device == null || it.device == session.device }
         val events = visible.filter {
             if (searching) it.matches(session.query) else it.day == current.toString()
-        }.sortedBy { it.at }
+        }.sortedBy { java.time.Instant.parse(it.at) }
         val groups = events.groupBy { it.group }
         if (!searching) put(label(current.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy")).uppercase(), 12, muted, true))
         val title = if (searching) "Search" else if (current == LocalDate.now()) "Today" else "Memories"
@@ -357,7 +374,11 @@ class MainActivity : Controls() {
                 }, 10, true)
             }, 8)
             val prefix = if (session.query.isBlank()) "" else event.day + " · "
-            put(label(prefix + events.map { deviceName(it.device) }.distinct().joinToString(" · ") + "   ›", 12, muted, lines = 2), 10)
+            put(row().apply {
+                put(label(prefix + events.map { deviceName(it.device) }.distinct().joinToString(" · "),
+                    12, muted, lines = 2), grow = true)
+                put(label("›", 18, muted).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
+            }, 6)
             setOnClickListener {
                 session.selected = event.id
                 show(Page.DETAIL)
@@ -376,7 +397,7 @@ class MainActivity : Controls() {
             render()
         }
         val focus = column(12).apply {
-            background = box(surface)
+            background = box(surface, radius = 12)
             put(label(event.kind, 13, green, true))
             put(label(event.content, 19, ink, true).apply { setTextIsSelectable(true) }, 8)
             preview(event, 320)?.let { put(it, 12) }
@@ -525,9 +546,8 @@ class MainActivity : Controls() {
                     return@button
                 }
                 val key = password.text.toString().toCharArray()
-                val current = library
                 work("Cannot encrypt backup", {
-                    try { Exchange.seal(current, key) } finally { key.fill(' ') }
+                    try { Exchange.seal(store.read(), key) } finally { key.fill(' ') }
                 }) {
                     session.output = it
                     render()

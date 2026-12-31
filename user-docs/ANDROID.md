@@ -1,0 +1,26 @@
+# Recall on Android · local trial
+
+Use a disposable emulator with synthetic material. The debug trial keeps a single encrypted library on this installation. Clearing storage, losing the device key or uninstalling can make that library unrecoverable.
+
+## Capture
+
+From another app, choose **Share → Recall**. Review the text, link or file list and the destination on this device. Or open **+** in Recall, enter a thought or link and optionally choose **Attach files**. Leave **New memory** selected or tap it to choose a memory from today. Tap **Save memory** once. A batch belongs to one memory. Close with **×** or Back to discard the draft.
+
+Wait for **Saved locally**. If **Retry save** appears, it reuses the prepared events. For a revoked file grant, cancel and share again from the source. After a forced shutdown, check Today before starting another share. Drafts are temporary and a new share is a separate capture.
+
+## Find and review
+
+**Today** shows local capture times and counts. Use the arrows or **Date** to revisit another day. **Glance** groups a memory, **Timeline** lists individual captures. Use **All devices** to filter historical devices from an imported library. **Search** spans dates and finds notes, URLs, dates, times, filenames, types, device IDs and source information offline. Open a card and use **Previous** and **Next** within its memory.
+
+**Save original** writes a readable copy outside the encrypted library to the location you choose. For a protected copy of the library use **Backup** instead.
+
+With a keyboard use Ctrl+N to capture, Ctrl+F to focus search, Tab to move, Enter to activate a focused button and Escape to go back.
+
+## Backup and recovery
+
+1. Choose **Backup**, enter and confirm a unique passphrase of at least 12 characters and tap **Export encrypted backup**. Choose a local file. Wait for **File saved**. Discard any incomplete output.
+2. Keep the passphrase separately. Retain the original installation and verify the file on a second empty trial installation before relying on it.
+3. On the empty installation select **Backup → Restore encrypted backup**, choose the file, enter the exact passphrase and tap **Restore**. Check dates, counts and original files. The new installation retains its own device ID.
+4. If restore fails, check the passphrase, file integrity and size. Restore only accepts a complete supported v1 library. A populated library blocks restore.
+
+The trial accepts up to eight attachments per save, 2 MiB per original, 4 MiB combined attachments, 32 KiB typed or shared text, 500 captures and 6 MiB of serialized library including encoding overhead. Large or incompatible integrated-app backups may exceed these limits. Keep the source copy.

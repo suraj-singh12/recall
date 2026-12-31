@@ -3,6 +3,7 @@ package org.recall.local
 import android.content.Context
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 // A bounded snapshot, chunked below CursorWindow size. All writers use one transaction.
 class Store(private val app: Context) {
@@ -20,12 +21,16 @@ class Store(private val app: Context) {
 
     private fun transact(afterWrite: () -> Unit = {}, change: (Library) -> Library): Library =
         synchronized(writer) {
+            // A previously initialized library must never silently reopen as empty.
+            val initialized = File(app.noBackupFilesDir, "library.initialized")
+            if (initialized.exists()) check(app.getDatabasePath("library.db").length() > 0)
             Vault.open(app).use { handle ->
                 val db = handle.db
                 db.beginTransaction()
                 try {
                     val fresh = db.version == 0
                     val current = if (fresh) {
+                        check(!initialized.exists())
                         db.execSQL("CREATE TABLE snapshot(part INTEGER PRIMARY KEY, bytes BLOB NOT NULL)")
                         db.version = 1
                         Library()
@@ -48,6 +53,8 @@ class Store(private val app: Context) {
                 } finally {
                     db.endTransaction()
                 }
+            }.also {
+                if (!initialized.exists()) check(initialized.createNewFile())
             }
         }
 
