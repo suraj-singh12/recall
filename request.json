@@ -1,0 +1,12 @@
+{
+  "task": "RCL1-DEVIN",
+  "attempt": 1,
+  "sequence": 1,
+  "revision": "6013692f03e3abf65f96224f5246714686a5d1e2",
+  "scope": "Independent Linux browser qualification of RCL1-01 draft #7 only. No implementation changes. Use a disposable profile, local loopback, synthetic data and existing included capacity only. No paid work, CI, releases, merges, accounts, product data, Firefox, Safari, native OS work or Windows. Read AGENTS.md and docs/RCL1.md. Verify prototype tree 8dc2f39b79e1b3735102a3a670bb8fc95a9f7386 and 14 checksums. Exercise the full app/tests/browser.cjs suite on Linux Microsoft Edge if available. Otherwise record Edge blocked and use Chromium for the distinct tests. Exercise an actual upgrade from b404ffd0ea4aa81126eb462ce69a086b45571fcc at the same origin and profile, old tab open then all clients closed, verifying new shell, encrypted originals, unrelated caches and offline restart. Exercise quota denial using browser test quotas, retry once after relief and verify exact count after restart. Never fill real storage. Check OS clipboard and keyboard navigation, focus, accessible control names and narrow layouts with available tools. Record precise evidence, blockers, versions and reproducible steps. No simulated pass for real device checks. Do not repeat passed Mac checks except for Edge. No product PR. Return sanitized evidence only.",
+  "scope_sha256": "b9de7abddf3faf1473360b081073438b5a134f386eb0f79ca70f4c1f06f36ef7",
+  "result_branch": "recall/RCL1-DEVIN/result",
+  "limit_minutes": 90,
+  "budget_inr": 0,
+  "deadline": "90 minutes from first ACK, including review. No restart on resume."
+}
