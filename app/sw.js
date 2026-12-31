@@ -8,7 +8,7 @@ const shell = [
   "./icons.js",
 ].map((path) => new URL(path, self.registration.scope).href);
 const prefix = "recall-shell-" + self.registration.scope + "-";
-const version = prefix + "06";
+const version = prefix + "07";
 self.oninstall = (event) =>
   event.waitUntil(
     caches

@@ -11,5 +11,5 @@ export const captureTime = (event, searching) =>
 export function groupTime(events, searching) {
   const first = searching ? events.at(-1) : events[0];
   const last = searching ? events[0] : events.at(-1);
-  return captureTime(first, searching) + (events.length > 1 ? ' – ' + last.time : '');
+  return captureTime(first, searching) + (first.time !== last.time ? ' – ' + last.time : '');
 }
