@@ -3,6 +3,7 @@ package org.recall.qualification.compose
 // SOURCE-ONLY qualification candidate. Not in app sources or enabled by Gradle.
 // MainActivity's retained Session and existing save transaction remain authoritative.
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,9 +47,10 @@ fun CaptureDestinations(
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Text("Save to", color = colors.ink, modifier = Modifier.semantics { heading() })
-    LazyColumn(
-        modifier = modifier.fillMaxWidth().heightIn(max = 160.dp).selectableGroup(),
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Save to", color = colors.ink, modifier = Modifier.semantics { heading() })
+        LazyColumn(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp).selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         item(key = "new") {
@@ -58,6 +60,7 @@ fun CaptureDestinations(
         items(state.roots, key = { "root:" + it.id }) { root ->
             DestinationRow(root.label, state.confirmed && state.selectedTarget == root.id,
                 state.editable, colors) { onSelect(root.id) }
+        }
         }
     }
 }
