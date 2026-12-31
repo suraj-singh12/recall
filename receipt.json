@@ -1,0 +1,90 @@
+{
+  "task": "RCL1-DEVIN",
+  "attempt": 1,
+  "revision": "6013692f03e3abf65f96224f5246714686a5d1e2",
+  "scope_sha256": "b9de7abddf3faf1473360b081073438b5a134f386eb0f79ca70f4c1f06f36ef7",
+  "sequence": 4,
+  "github_login": "devin-ai-integration[bot]",
+  "first_ack_utc": "2026-12-31T12:50:27Z",
+  "utc": "2026-12-31T12:53:12Z",
+  "state": "AWAITING_REVIEW",
+  "detail": "10 PASS, 0 FAIL, 1 BLOCKED (Edge unavailable). Ready for owner review of this commit.",
+  "request_commit": "a81cb5a4f588621a74531ae0a64173fdf5e207ed",
+  "gates": [
+    {
+      "gate": "Prototype",
+      "verdict": "PASS",
+      "evidence": "Git tree 8dc2f39b79e1b3735102a3a670bb8fc95a9f7386, 14/14 SHA-256 matches"
+    },
+    {
+      "gate": "Linux Microsoft Edge full suite",
+      "verdict": "BLOCKED",
+      "evidence": "No executable on PATH or in installed browser directories. Zero Edge runs."
+    },
+    {
+      "gate": "Live service worker upgrade",
+      "verdict": "PASS",
+      "evidence": "Old client controlled, replacement waiting, new shell after closing all app clients"
+    },
+    {
+      "gate": "Encrypted original and cache retention",
+      "verdict": "PASS",
+      "evidence": "One Unicode original, identical encrypted vault and unrelated sentinel through upgrade and restart"
+    },
+    {
+      "gate": "Offline process restart",
+      "verdict": "PASS",
+      "evidence": "Server stopped, same profile unlocked with 1 memory and 1 capture on shell 02"
+    },
+    {
+      "gate": "Quota denial",
+      "verdict": "PASS",
+      "evidence": "Active 1,024-byte origin quota, unchanged vault and zero captures after denial"
+    },
+    {
+      "gate": "Relief and retry",
+      "verdict": "PASS",
+      "evidence": "One retry, 1 memory and 1 capture both immediately and after browser relaunch"
+    },
+    {
+      "gate": "Linux clipboard",
+      "verdict": "PASS",
+      "evidence": "GTK X11 text pasted by Ctrl+V, saved once with matching UTF-8 digest"
+    },
+    {
+      "gate": "Keyboard and focus",
+      "verdict": "PASS",
+      "evidence": "Tab, Enter, Escape, modal autofocus, visible focus selectors and return to card"
+    },
+    {
+      "gate": "Accessible names",
+      "verdict": "PASS",
+      "evidence": "28/28 sampled Chrome accessibility tree nodes named across four states"
+    },
+    {
+      "gate": "Narrow layout",
+      "verdict": "PASS",
+      "evidence": "12/12 state-width pairs without document or dialog horizontal overflow or controls crossing viewport edges"
+    }
+  ],
+  "counts": {
+    "PASS": 10,
+    "FAIL": 0,
+    "BLOCKED": 1
+  },
+  "versions": "Ubuntu 22.04 x86_64, Chrome for Testing 156.0.8078.47 (Chromium), Node v24.22.3, GTK 3.24.33, Xvfb 21.1.4.",
+  "commands": [
+    "git rev-parse HEAD:prototype",
+    "sha256sum -c prototype/SHA256SUMS",
+    "xvfb-run -a node run.mjs upgrade quota ui",
+    "xvfb-run -a node run.mjs quota ui"
+  ],
+  "stdout_sha256": [
+    "570e6f63d53561acd7c58686e35cba70b2756f854ce2246a181b29fedfd643f0",
+    "8b38ec1831644b555cca541d79d63278a7ce10b3204c171ec19d79df0f3f579b"
+  ],
+  "limitations": "to synthetic browser evidence, virtual X11 clipboard text, sampled accessible names and geometry. Physical devices, assistive technology, real disk pressure and full milestone acceptance remain unverified.",
+  "incremental_external_spend_inr": 0,
+  "capacity": "Owner confirmed included capacity. Billing balance unavailable.",
+  "report_sha256": "58c2e0cb75f7a895fb8e6b63a66554c1969e57ae2a7f7767d709fc1ef36116f4"
+}
