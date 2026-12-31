@@ -39,3 +39,7 @@ Separate Chrome upgrade check on loopback with a disposable profile. Serve app/ 
 ## Open gates
 
 Review this browser increment only. No full M1 acceptance. Verify real microphone permissions, OS clipboard and file variants, accessibility with assistive technology, real storage pressure and performance on ordinary hardware. Verify Edge separately. Native Windows, Mac, Android and extension entry points remain open. Android hardware and Windows Share registration retain their previous deferrals. Search covers literal substrings and available metadata. Extraction, fuzzy search and voice or image queries belong to M3. No account service, synchronization, hosting or release.
+
+## Independent Linux evidence
+
+[Report](https://github.com/suraj-singh12/recall/blob/5ba0af5ddf6a2723a944e879d3a0b2fc3390fabc/results/RCL1-DEVIN.md) on 6013692. Verified result writer, allowed files, pin, sequence, scope and report digest. Ten reported passes include an offline upgrade, quota rejection with a single retry after relief, X11 clipboard, keyboard, sampled accessibility names and narrow layouts. The first live quota override did not take effect. The qualifying run applied it before navigation. Edge was unavailable. No Linux claim for later theme changes or physical devices.
