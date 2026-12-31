@@ -114,7 +114,7 @@ internal static class TrialTests {
                 quick.Show();Application.DoEvents();
                 var note=Find<TextBox>(quick,"Note");
                 Assert(note.Focused,"note initial focus");
-                note.Text=Note;
+                note.Text=Note+" · here";
                 var choices=Find<ListBox>(quick,"Destination");
                 Assert(choices.Items.Count==2,"visible destination");
                 choices.SelectedIndex=1;
@@ -137,14 +137,48 @@ internal static class TrialTests {
                 var search=Find<TextBox>(home,"Search");
                 var list=Find<ListBox>(home,"Timeline");
                 search.Text="café";
-                Assert(list.Items.Count==2 && Find<TextBox>(home,"Capture detail").Text==Note,"search detail");
+                Assert(list.Items.Count==2 && Find<TextBox>(home,"Capture detail").Text==Note+" · here","search detail");
                 Find<ComboBox>(home,"Device").SelectedItem=v.Data.device;
                 Assert(list.Items.Count==1,"device restriction");
+                Assert(home.Controls.OfType<Label>().Any(l=>l.Text.Contains("Memory from another device"))
+                    && !home.Controls.OfType<Label>().Any(l=>l.Text.Contains(Note)),"filtered root title withheld");
                 var date=Find<DateTimePicker>(home,"Filter by day");
                 date.Checked=true;date.Value=DateTime.Today.AddDays(-1);
                 Assert(list.Items.Count==0,"day restriction");
                 home.Close();
             }
+        }
+    }
+    static void Menu(){
+        string root=PathOf("menu");
+        using(var shell=new Resident(root,1,448)){
+            try{
+                shell.Open(false);
+                Application.DoEvents();
+                foreach(TextBox box in shell.Gate.Controls.OfType<TextBox>())box.Text=Pass;
+                Find<Button>(shell.Gate,"Create library").PerformClick();
+                Application.DoEvents();
+                shell.Home.Close();
+                Application.DoEvents();
+                Assert(shell.Home.IsDisposed && Application.OpenForms.Count==0,"Today destroyed");
+                shell.CaptureCommand.PerformClick();
+                Application.DoEvents();
+                var editor=shell.Editor;
+                shell.CaptureCommand.PerformClick();
+                Assert(editor.Visible && editor==shell.Editor,"single menu-command view");
+                Find<TextBox>(editor,"Note").Text=Note;
+                Find<Button>(editor,"Save memory").PerformClick();
+                Application.DoEvents();
+                Assert(editor.IsDisposed,"saved and destroyed quick view");
+                shell.Lock();
+                shell.CaptureCommand.PerformClick();
+                Assert(shell.Editor==null && shell.Gate.Visible,"locked menu gates capture");
+                using(var reopened=new Vault(root)){
+                    reopened.Open(Pass);
+                    Assert(reopened.Data.events.Count==1 && reopened.Data.events[0].Content==Note,
+                        "one durable menu-command note");
+                }
+            }finally{shell.ExitThread();}
         }
     }
     static void Exchange(){
@@ -179,6 +213,7 @@ internal static class TrialTests {
             Application.EnableVisualStyles();
             ExerciseForms(1,320);
             ExerciseForms(1.5f,448);
+            Menu();
             return 0;
         }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
     }

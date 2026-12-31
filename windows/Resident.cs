@@ -33,7 +33,7 @@ internal sealed class Resident : ApplicationContext {
     readonly NotifyIcon tray;
     readonly float zoom;
     readonly int width;
-    readonly ToolStripMenuItem capture;
+    internal readonly ToolStripMenuItem CaptureCommand;
     internal Timeline Home;
     internal Quick Editor;
     internal Unlock Gate;
@@ -42,8 +42,8 @@ internal sealed class Resident : ApplicationContext {
         vault=new Vault(root);
         zoom=scale;width=quickWidth;
         var menu=new ContextMenuStrip();
-        capture=new ToolStripMenuItem("Capture",null,(s,e)=>Open(true));
-        menu.Items.Add(capture);
+        CaptureCommand=new ToolStripMenuItem("Capture",null,(s,e)=>Open(true));
+        menu.Items.Add(CaptureCommand);
         menu.Items.Add("Today",null,(s,e)=>Open(false));
         menu.Items.Add("Lock",null,(s,e)=>Lock());
         menu.Items.Add("Quit",null,(s,e)=>ExitThread());
@@ -51,7 +51,7 @@ internal sealed class Resident : ApplicationContext {
         tray.DoubleClick+=(s,e)=>Open(false);
         keys=new Shortcuts(Open);
         if(!keys.Capture||!keys.Today)menu.Items.Insert(0,new ToolStripMenuItem("Shortcut unavailable · use menu"){Enabled=false});
-        capture.ShortcutKeyDisplayString=keys.Capture?"Ctrl+Alt+Shift+F9":"";
+        CaptureCommand.ShortcutKeyDisplayString=keys.Capture?"Ctrl+Alt+Shift+F9":"";
     }
     internal void Open(bool quick){
         if(vault.Data==null){

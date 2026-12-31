@@ -9,7 +9,7 @@ namespace Recall {
 internal sealed class Timeline : Surface {
     readonly Vault vault;
     readonly TextBox query,body;
-    readonly Label heading,glance,status,metadata;
+    readonly Label heading,glance,status,metadata,dayLabel;
     readonly ListBox list;
     readonly ComboBox devices;
     readonly DateTimePicker date;
@@ -22,11 +22,17 @@ internal sealed class Timeline : Surface {
         Act("Capture",588,16,120,capture,true);
         Act("Lock",718,16,78,closeVault);
         Act("Backup",798,16,84,()=>Export(true));
-        heading=Caption("Today",24,80,400,42,28,true);
+        dayLabel=Caption("",24,70,500,20,12,true);
+        heading=Caption("Today",24,90,400,38,26,true);
         glance=Caption("",24,126,852,28);
         date=Put(new DateTimePicker{Format=DateTimePickerFormat.Short,ShowCheckBox=true,
             MaxDate=DateTime.Today,Value=DateTime.Today,Checked=true},"Filter by day",24,168,166,32);
         devices=Put(new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},"Device",202,168,196,32);
+        devices.FormattingEnabled=true;
+        devices.Format+=(sender,e)=>{
+            string id=e.ListItem as string;
+            if(id!=null && id!="All devices")e.Value=DeviceLabel(id);
+        };
         devices.Items.Add("All devices");
         foreach(string id in v.Data.events.Select(e=>e.device).Concat(new[]{v.Data.device}).Distinct())devices.Items.Add(id);
         devices.SelectedIndex=0;
@@ -55,6 +61,15 @@ internal sealed class Timeline : Surface {
         Shown+=(s,e)=>query.Focus();
         RefreshList();
     }
+    string DeviceLabel(string id){
+        return id==vault.Data.device?"This PC":"Device · "+id.Substring(0,Math.Min(8,id.Length));
+    }
+    string MemoryName(Item entry){
+        var root=vault.Data.events.First(i=>i.id==entry.Group);
+        if(devices.SelectedIndex>0 && root.device!=(string)devices.SelectedItem)
+            return "Memory from another device";
+        return root.Title;
+    }
     void Draw(object sender,DrawItemEventArgs e){
         if(e.Index<0)return;
         var entry=(Item)list.Items[e.Index];
@@ -65,9 +80,8 @@ internal sealed class Timeline : Surface {
         var line=new Rectangle(box.X+Px(10),box.Y+Px(8),box.Width-Px(20),Px(24));
         using(var font=Type(14,true))TextRenderer.DrawText(e.Graphics,entry.Title,font,line,Ink,flags);
         line.Y+=Px(24);
-        var root=vault.Data.events.First(i=>i.id==entry.Group);
         var subtitle=(date.Checked?"":entry.day+"  ")+entry.time+"  ·  "+entry.kind+
-            (entry.target==null?"  ·  New memory":"  ·  "+root.Title);
+            (entry.target==null?"  ·  New memory":"  ·  "+MemoryName(entry));
         TextRenderer.DrawText(e.Graphics,subtitle,Font,line,Muted,flags);
         using(var pen=new Pen(Line))e.Graphics.DrawLine(pen,0,box.Bottom-1,box.Right,box.Bottom-1);
         e.DrawFocusRectangle();
@@ -78,21 +92,21 @@ internal sealed class Timeline : Surface {
         body.Text=item==null?"":item.Content;
         string info="Select a capture";
         if(item!=null){
-            var root=vault.Data.events.First(i=>i.id==item.Group);
             info=item.day+"   "+item.time+"  ·  "+item.kind+"  ·  "+item.source+
-                "\r\nDevice  "+item.device+"\r\nMemory  "+root.Title;
+                "\r\n"+DeviceLabel(item.device)+"\r\nMemory  "+MemoryName(item);
         }
         metadata.Text=metadata.AccessibleName=info;
     }
     internal void RefreshList(bool saved=false){
         string day=date.Value.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture);
+        dayLabel.Text=dayLabel.AccessibleName=date.Checked?date.Value.ToString("dddd d MMMM",CultureInfo.InvariantCulture).ToUpperInvariant():"SEARCH";
         heading.Text=heading.AccessibleName=!date.Checked?"All days":day==Today?"Today":day;
         var items=vault.Data.events.Where(e=>(!date.Checked||e.day==day)
             &&(devices.SelectedIndex==0||e.device==(string)devices.SelectedItem)&&e.Matches(query.Text))
             .Reverse().OrderByDescending(e=>e.at,StringComparer.Ordinal).ToArray();
         var groups=items.Select(e=>e.Group).Distinct().Count();
         glance.Text=glance.AccessibleName=groups+(groups==1?" memory":" memories")+"  ·  "+items.Length+
-            (items.Length==1?" capture":" captures")+"     "+String.Join("   ·   ",items.GroupBy(e=>e.kind).Select(g=>g.Count()+" "+g.Key));
+            (items.Length==1?" capture":" captures")+"     "+String.Join("   ·   ",items.GroupBy(e=>e.kind).Select(g=>g.Count()+" "+g.Key.ToLowerInvariant()+(g.Count()==1?"":"s")));
         list.BeginUpdate();
         list.Items.Clear();
         list.Items.AddRange(items);
