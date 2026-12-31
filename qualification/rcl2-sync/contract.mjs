@@ -15,14 +15,23 @@ async function fresh(file) {
   try { await stat(file); throw Error('Use a fresh fixture path'); }
   catch (error) { if(error.code!=='ENOENT')throw error; }
 }
-async function atomic(file,value) {
+async function syncParent(file,beforeSync) {
+  if(beforeSync)await beforeSync();
+  const dir=await fsOpen(dirname(file),'r');
+  try { await dir.sync(); } finally { await dir.close(); }
+}
+async function confirmVisible(file,beforeSync) {
+  const fd=await fsOpen(file,'r');
+  try { await fd.sync(); } finally { await fd.close(); }
+  await syncParent(file,beforeSync);
+}
+async function atomic(file,value,beforeParentSync) {
   const temp = file + '.' + randomUUID() + '.tmp';
   try {
     const fd = await fsOpen(temp,'wx',0o600);
     try { await fd.writeFile(JSON.stringify(value)); await fd.sync(); } finally { await fd.close(); }
     await rename(temp,file);
-    const dir = await fsOpen(dirname(file),'r');
-    try { await dir.sync(); } finally { await dir.close(); }
+    await syncParent(file,beforeParentSync);
   } finally { await unlink(temp).catch(e=>{if(e.code!=='ENOENT')throw e;}); }
 }
 function conform(e) {
@@ -50,8 +59,11 @@ async function unwrapEvent(e,key) {
 }
 // Principal is a synthetic already-authorized claim, not an authentication mechanism.
 export class OpaqueLog {
-  constructor(file,allowed) {this.file=file;this.allowed=allowed;this.tail=Promise.resolve();}
-  async init(){await fresh(this.file);await atomic(this.file,{entries:[]});}
+  // Optional fault seam belongs only to synthetic tests: after rename/file sync and
+  // before directory sync. On reconstruction, visible does not yet mean confirmed.
+  constructor(file,allowed,beforeParentSync) {this.file=file;this.allowed=allowed;this.tail=Promise.resolve();this.beforeParentSync=beforeParentSync;this.confirmed=false;}
+  async init(){await fresh(this.file);await atomic(this.file,{entries:[]});this.confirmed=true;}
+  async confirm(){if(!this.confirmed){await confirmVisible(this.file,this.beforeParentSync);this.confirmed=true;}}
   run(fn){const result=this.tail.then(fn);this.tail=result.catch(()=>{});return result;}
   auth(p){check(p && validID(p.account)&&validID(p.device)&&this.allowed.has(p.account+'/'+p.device),'Unauthorized fixture principal');}
   push(p,e){return this.run(async()=>{
@@ -60,17 +72,21 @@ export class OpaqueLog {
     const rows=state.entries.filter(r=>r.envelope.account===p.account);
     const prior=rows.find(r=>r.envelope.id===e.id);
     const digest=await token(e);
-    if(prior){check(await token(prior.envelope)===digest,'Conflicting replay');return {account:p.account,device:p.device,id:e.id,seq:prior.seq,digest};}
+    if(prior){check(await token(prior.envelope)===digest,'Conflicting replay');await this.confirm();
+      return {account:p.account,device:p.device,id:e.id,seq:prior.seq,digest};}
     const seq=rows.length+1;
     state.entries.push({seq,envelope:e});
     check(Buffer.byteLength(JSON.stringify(state))<=MAX_LOG,'Fixture log capacity');
-    await atomic(this.file,state);
+    this.confirmed=false;
+    await atomic(this.file,state,this.beforeParentSync);
+    this.confirmed=true;
     return {account:p.account,device:p.device,id:e.id,seq,digest};
   });}
   pull(p,after){return this.run(async()=>{
     this.auth(p);
     const rows=(await read(this.file)).entries.filter(r=>r.envelope.account===p.account);
     check(Number.isSafeInteger(after)&&after>=0&&after<=rows.length,'Invalid account cursor');
+    await this.confirm();
     return {account:p.account,after,rows:rows.filter(r=>r.seq>after),cursor:rows.length};
   });}
 }

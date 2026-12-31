@@ -102,3 +102,45 @@ test('fixture quota refusal keeps durable client queue and encrypted snapshot',a
     await assert.rejects(()=>new FixtureClient(clientFile,C,key,'synthetic quota only').state(),/Pinned/);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('ambiguous post-rename failure requires durability confirmation before replay ACK or pull',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'recall-rcl2-rename-'));
+  try {
+    const logFile=join(dir,'opaque.json'),clientFile=join(dir,'client.json');
+    const allow=new Set(['account-a/device-1']);
+    const key=await fixtureKey();
+    const log=new OpaqueLog(logFile,allow);
+    await log.init();
+    const client=new FixtureClient(clientFile,A,key,'synthetic rename only');
+    await client.init();
+    const event=await client.queue('synthetic interrupted publication');
+    const queued=(await client.state()).outbox[0];
+    const clientBefore=await readFile(clientFile);
+    let failed=0;
+    const fault=()=>{failed++;throw Error('Synthetic directory sync failure');};
+    const interrupted=new OpaqueLog(logFile,allow,fault);
+    await assert.rejects(()=>client.syncPush(interrupted),/Synthetic directory sync failure/);
+    assert.equal(failed,1);
+    // Rename happened; the entry is visible but no acknowledgement was delivered.
+    const visible=JSON.parse(await readFile(logFile,'utf8'));
+    assert.equal(visible.entries.length,1);assert.equal(visible.entries[0].envelope.id,event.id);
+    assert.deepEqual(await readFile(clientFile),clientBefore);
+    const recoveryBlocked=new OpaqueLog(logFile,allow,fault);
+    await assert.rejects(()=>recoveryBlocked.push(A,queued),/Synthetic directory sync failure/);
+    await assert.rejects(()=>recoveryBlocked.pull(A,0),/Synthetic directory sync failure/);
+    assert.equal(failed,3);
+    assert.deepEqual(await readFile(clientFile),clientBefore);
+    let confirmed=0;
+    const recovered=new OpaqueLog(logFile,allow,()=>{confirmed++;});
+    const ack=await client.syncPush(recovered);
+    assert.equal(ack.id,event.id);assert.equal(ack.seq,1);assert.equal(confirmed,1);
+    assert.equal((await client.state()).outbox.length,0);
+    assert.deepEqual(await recovered.push(A,queued),ack);
+    assert.equal((await recovered.pull(A,0)).rows.length,1);
+    assert.equal(confirmed,1,'Known confirmed state need not sync again for identical replay/pull');
+    const reopened=new OpaqueLog(logFile,allow,()=>{confirmed++;});
+    assert.equal((await reopened.pull(A,0)).rows.length,1);
+    assert.equal(confirmed,2,'Reconstructed visible state reconfirms before pull');
+    assert.equal(JSON.parse(await readFile(logFile,'utf8')).entries.length,1);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
