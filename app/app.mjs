@@ -122,6 +122,8 @@ function home() {
   };
   feed();
 }
+const deviceLabel = (id) =>
+  (id === lib.device ? "This browser" : "Device") + " · " + id.slice(0, 6);
 const displayDate = () =>
   new Date(date + "T12:00").toLocaleDateString("en", {
     weekday: "long",
@@ -173,7 +175,7 @@ function feed() {
  <span role="status">${groups.length} ${groups.length === 1 ? "memory" : "memories"} · ${events.length} ${events.length === 1 ? "capture" : "captures"}</span></div>
  ${searching ? btn("today", "Clear") : `<div class="controls">${btn("prev", '<span class="sr">Previous day</span>', "left")}<input aria-label="Pick date" type="date" value="${date}" max="${today()}">${btn("next", '<span class="sr">Next day</span>', "right")}</div>`}</div>
  ${groups.length ? `<section class="summary" aria-label="Time rail">${groups.map((g, i) => `<button data-jump="${i}"><time>${groupTime(g, searching)}</time>${esc(formats(g))}</button>`).join("")}</section>` : ""}
- <div class="row"><select aria-label="Device" id="device"><option value="">All devices</option>${devices.map((d) => `<option value="${esc(d)}" ${device === d ? "selected" : ""}>Browser · ${esc(d.slice(0, 6))}</option>`).join("")}</select>
+ <div class="row"><select aria-label="Device" id="device"><option value="">All devices</option>${devices.map((d) => `<option value="${esc(d)}" ${device === d ? "selected" : ""}>${esc(deviceLabel(d))}</option>`).join("")}</select>
  <div class="controls">${["Glance", "Timeline"].map((k) => btn(k, k, "", mode === k ? "selected" : "")).join("")}</div></div>
  ${events.length ? "" : `<p class="empty">${searching ? "No matches. Try a different keyword or date." : "No captures on this day."}</p>`}
  <div class="cards ${mode}">${
@@ -239,7 +241,7 @@ function detail(list, i) {
     `<div class="detail"><div class="items">${list.map((item, n) => btn("item" + n, esc(content(item).slice(0, 64)), "", i === n ? "selected" : "")).join("")}</div>
  <article><small>${e.kind} · ${i + 1} of ${list.length}</small>
  <p>${esc(content(e))}</p>${e.kind === "Photo" ? preview(e) : e.kind === "Voice" ? `<audio controls src="${uri}"></audio>` : link ? `<a target="_blank" rel="noreferrer" href="${esc(content(e))}">Open link</a>` : ""}
- <p>${esc(e.day + " · " + e.time + " · " + e.source + " · " + e.device.slice(0, 6))}</p>
+ <p>${esc(e.day + " · " + e.time + " · " + e.source + " · " + deviceLabel(e.device))}</p>
  <details><summary>Original details</summary>${esc(e.at + " · " + e.mime + " · " + decode(e.data).length + " bytes · SHA-256 " + e.hash)}</details>
  <a download="${esc(e.name)}" href="${uri}">Download original</a></article></div>
  <div class="row">${btn("close", "Back")}${i ? btn("item" + (i - 1), "Previous") : ""}${i + 1 < list.length ? btn("item" + (i + 1), "Next") : ""}</div>`,
@@ -257,18 +259,21 @@ function detail(list, i) {
     );
 }
 let recording, voice, pasted, attempt;
-function compose() {
+function destinations(date, selected = "") {
   const choices = lib.events.filter(
-    (e) => e.day === today() && e.target === null,
+    (e) => e.day === date && e.target === null,
   );
+  return `<legend>Save to</legend>
+ <label><input type="radio" name="target" value="" ${selected === "" ? "checked" : ""}> New memory</label>
+ ${choices.map((e) => `<label><input type="radio" name="target" value="${esc(e.id)}" ${selected === e.id ? "checked" : ""}> ${esc(e.time + " · " + content(e).slice(0, 50))}</label>`).join("")}`;
+}
+function compose() {
   dialog(
     "Capture",
     `<form id="save"><textarea aria-label="Thought or link" placeholder="Write a thought or paste a link…" autofocus></textarea>
  <label>Add files or photos<input type="file" multiple></label><div id="paste"></div>
  ${btn("voice", "Record voice", "voice")}
- <fieldset><legend>Save to</legend>
- <label><input type="radio" name="target" value="" checked> New memory</label>
- ${choices.map((e) => `<label><input type="radio" name="target" value="${esc(e.id)}"> ${esc(e.time + " · " + content(e).slice(0, 50))}</label>`).join("")}</fieldset>
+ <fieldset>${destinations(today())}</fieldset>
  <button class="primary">Save</button></form>`,
   );
   $("#save").onpaste = (e) => {
@@ -320,6 +325,8 @@ async function record() {
 }
 async function save(form) {
   if (recording) throw Error("Stop recording first.");
+  const next = { ...lib, events: [...lib.events] };
+  let sealed;
   if (!attempt) {
     const files = [
       ...form.querySelector("input[type=file]").files,
@@ -335,10 +342,27 @@ async function save(form) {
       voice?.size > 8388608
     )
       throw Error("Choose nonempty files up to 8 MiB each.");
+    const now = new Date(),
+      captureDay = day(now),
+      selected = form.querySelector('input[name="target"]:checked');
+    if (!selected) throw Error("Choose a destination to save your draft.");
+    let target = selected.value || null;
+    if (
+      target &&
+      !lib.events.some(
+        (e) => e.id === target && e.target === null && e.day === captureDay,
+      )
+    ) {
+      const fieldset = form.querySelector("fieldset");
+      fieldset.innerHTML = destinations(captureDay, null);
+      fieldset.querySelector("input").focus();
+      throw Error(
+        "That memory is from a previous day. Choose a destination to save your draft.",
+      );
+    }
     const batch = [];
-    let target = form.elements.namedItem("target").value || null;
     async function add(...args) {
-      const e = await capture(lib, target, ...args);
+      const e = await capture(lib, target, ...args, now);
       batch.push(e);
       target ??= e.id;
     }
@@ -366,14 +390,19 @@ async function save(form) {
         "Microphone",
         "Voice",
       );
+    // Validate and seal the complete batch before freezing it. Deterministic
+    // preparation errors, including the serialized cap, leave the editor usable.
+    for (const event of batch) append(next, event);
+    sealed = await seal(next, keys);
     attempt = batch;
     form
       .querySelectorAll("input,textarea,button[type=button]")
       .forEach((el) => (el.disabled = true));
+  } else {
+    for (const event of attempt) append(next, event);
+    sealed = await seal(next, keys);
   }
-  const next = { ...lib, events: [...lib.events] };
-  for (const event of attempt) append(next, event);
-  box = await db(box, await seal(next, keys));
+  box = await db(box, sealed);
   lib = next;
   date = attempt[0].day;
   device = query = "";

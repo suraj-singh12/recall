@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const old = process.env.BASELINE_APP;
+const targetVersion = process.env.TARGET_SHELL_VERSION || '04';
+assert(['04','05'].includes(targetVersion));
 assert(old, 'Set BASELINE_APP to app/ at b36c741');
 const corrected = path.join(__dirname, '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'recall-upgrade-'));
@@ -83,7 +85,7 @@ async function test() {
   await page.evaluate(async()=>{const registration=await navigator.serviceWorker.ready; await registration.update();});
   await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
   assert.equal(await page.evaluate(async name=>await caches.has(name),prefix+'03'),true);
-  assert.equal(await page.evaluate(async name=>await caches.has(name),prefix+'04'),true);
+  assert.equal(await page.evaluate(async name=>await caches.has(name),prefix+targetVersion),true);
   // The old client remains intact until it closes; no forced activation.
   assert.deepEqual(await page.locator('.entry time').allTextContents(),['10:00','10:00']);
   // Keep the browser running long enough for normal activation after the final
@@ -105,12 +107,12 @@ async function test() {
   await page.close();
   let deadline;
   try {
-    await Promise.race([activated,new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('Shell 04 did not activate after last old client closed')),15000);})]);
+    await Promise.race([activated,new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('New shell did not activate after last old client closed')),15000);})]);
   } finally { clearTimeout(deadline); }
   page = keeper;
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(base);
-  await page.waitForFunction(async names=>!(await caches.has(names.old)) && (await caches.has(names.next)),{old:prefix+'03',next:prefix+'04'});
+  await page.waitForFunction(async names=>!(await caches.has(names.old)) && (await caches.has(names.next)),{old:prefix+'03',next:prefix+targetVersion});
   await page.reload();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await unlock();
@@ -134,7 +136,7 @@ async function test() {
   assert.deepEqual(await page.locator('.entry time').allTextContents(),['2020-02-29 10:00','2020-02-28 10:00']);
   assert.deepEqual(await exportBox(),before);
   assert.deepEqual(errors,[]);
-  console.log('PASS shell 03 -> 04 waited for old client close, retired 03, preserved complete encrypted backup and identities/bytes, changed search order/labels, reopened offline');
+  console.log(`PASS shell 03 -> ${targetVersion} waited for old client close, retired 03, preserved complete encrypted backup and identities/bytes, changed search order/labels, reopened offline`);
 }
 test().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{
   await context?.close(); server.close(); fs.rmSync(temp,{recursive:true,force:true});
