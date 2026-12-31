@@ -27,5 +27,5 @@ $rows=foreach($i in 1..7){
     }
     if($i -lt 7){Start-Sleep -Milliseconds 1000}
 }
-$rows|ConvertTo-Csv -NoTypeInformation
+$rows|ConvertTo-Csv
 "Median WS $(($rows.WS|Sort-Object)[3]), private $(($rows.Private|Sort-Object)[3]), delta CPU $($rows[-1].CPU-$rows[0].CPU)"

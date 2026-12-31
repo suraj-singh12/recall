@@ -149,6 +149,30 @@ internal static class TrialTests {
             }
         }
     }
+    // Invoke only the app's managed drop handler with a generated path.
+    // This exercises post-delivery behavior independently of shell/OLE routing.
+    static void Attachment(){
+        string file=PathOf("sample.bin");
+        File.WriteAllBytes(file,Bytes);
+        using(var v=new Vault(PathOf("attachment"))){
+            v.Open(Pass);
+            int saves=0;
+            using(var q=new Quick(v,()=>saves++,1,320)){
+                q.Show();Application.DoEvents();
+                var ole=new DataObject(DataFormats.FileDrop,new[]{file});
+                var drop=new DragEventArgs(ole,0,0,0,DragDropEffects.Copy,DragDropEffects.Copy);
+                typeof(Control).GetMethod("OnDragDrop",System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).Invoke(q,new object[]{drop});
+                Assert(Find<TextBox>(q,"Note").Text=="sample.bin","synthetic drop preview");
+                Find<Button>(q,"Save memory").PerformClick();
+                Assert(saves==1 && v.Data.events.Single().Original.SequenceEqual(Bytes),"attachment UI commit");
+            }
+            v.Dispose();
+            v.Open(Pass);
+            v.Export(v.Data.events.Single(),PathOf("from-view.bin"));
+            Assert(File.ReadAllBytes(PathOf("from-view.bin")).SequenceEqual(Bytes),"attachment view reopen and export");
+        }
+    }
     static void Menu(){
         string root=PathOf("menu");
         using(var shell=new Resident(root,1,448)){
@@ -213,6 +237,7 @@ internal static class TrialTests {
             Application.EnableVisualStyles();
             ExerciseForms(1,320);
             ExerciseForms(1.5f,448);
+            Attachment();
             Menu();
             return 0;
         }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
