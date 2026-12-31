@@ -186,6 +186,7 @@ struct LibraryView: View {
 }
 
 struct Feed: View {
+    @Environment(\.colorScheme) private var scheme
     @ObservedObject var model: Workspace
     func summary(_ events: [Event]) -> String {
         let counts = Dictionary(grouping: events, by: \.kind)
@@ -210,10 +211,17 @@ struct Feed: View {
                 if model.query.isEmpty && roots.count > 1 {
                     ScrollView(.horizontal) {
                         HStack(spacing: 12) {
-                            ForEach(roots) { event in
-                                Button(event.time) { scroll.scrollTo(event.id, anchor: .top) }
-                                    .buttonStyle(.borderless)
-                                    .accessibilityLabel("Jump to " + event.time + " " + String(event.label.prefix(32)))
+                            let minutes = Dictionary(grouping: roots, by: \.time)
+                            ForEach(minutes.keys.sorted(), id: \.self) { time in
+                                if let group = minutes[time], let first = group.first {
+                                    Button(group.count == 1 ? time : "\(time) (\(group.count))") {
+                                        scroll.scrollTo(first.id, anchor: .top)
+                                    }.buttonStyle(.plain)
+                                        .foregroundStyle(scheme == .dark
+                                            ? Color(red: 0.56, green: 0.79, blue: 0.65)
+                                            : Color(red: 0.15, green: 0.41, blue: 0.33))
+                                        .accessibilityLabel("Jump to " + time + " " + String(first.label.prefix(32)))
+                                }
                             }
                         }.padding(3)
                     }.fixedSize(horizontal: false, vertical: true)
