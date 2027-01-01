@@ -5,6 +5,7 @@ import type { CaptureEvent, Library } from "../library.mjs";
 import { orderEvents, captureTime, groupTime } from "../order.mjs";
 import { Button, deviceLabel, Preview } from "./ui";
 import { Icon, Brand } from "./icons";
+export type MediaFilter = "Voice" | "Photo" | "";
 export type View = "today" | "search";
 export type Mode = "Glance" | "Timeline";
 function formats(items: CaptureEvent[]) {
@@ -35,11 +36,10 @@ function MemoryCard({
   );
   return (
     <button type="button" className="card" id={"jump" + index} onClick={open}>
-      <span className="card-time">
-        {captureTime(first, searching)} · {items.length}{" "}
-        {items.length === 1 ? "capture" : "captures"}
-      </span>
-      <strong>{content(first).slice(0, 120)}</strong>
+      <div className="card-heading">
+        <strong>{content(first).slice(0, 120)}</strong>
+        <time>{captureTime(first, searching)}</time>
+      </div>
       <div className="card-body">
         {(photos.length > 0 || voice) && (
           <div className="previews">
@@ -56,8 +56,9 @@ function MemoryCard({
         <small>{formats(items)}</small>
       </div>
       <span className="card-devices">
-        {labels.slice(0, 2).join(" · ")}
-        {labels.length > 2 ? ` +${labels.length - 2} devices` : ""}
+        <span>{labels.slice(0, 2).join(" · ")}
+        {labels.length > 2 ? ` +${labels.length - 2} devices` : ""}</span>
+        <Icon name="chev" />
       </span>
     </button>
   );
@@ -66,6 +67,7 @@ export function Feed({
   lib,
   searching,
   query,
+  media,
   date,
   device,
   mode,
@@ -78,6 +80,7 @@ export function Feed({
   lib: Library;
   searching: boolean;
   query: string;
+  media: MediaFilter;
   date: string;
   device: string;
   mode: Mode;
@@ -91,6 +94,7 @@ export function Feed({
     const events = orderEvents(
       lib.events.filter(
         (e) =>
+          (!media || e.kind === media) &&
           (!device || e.device === device) &&
           (searching ? matches(e, query) : e.day === date),
       ),
@@ -109,7 +113,7 @@ export function Feed({
       groups,
       indices: new Map(groups.map((g, i) => [group(g[0]!), i])),
     };
-  }, [lib, device, searching, query, date]);
+  }, [lib, device, searching, query, date, media]);
   const today = day(new Date());
   const countDevices = new Set(events.map((e) => e.device)).size;
   const devices = [...new Set(lib.events.map((e) => e.device))];
@@ -304,17 +308,21 @@ export function Navigation({
 export function Toolbar({
   input,
   query,
+  media,
+  filter,
   change,
   capture,
 }: {
   input: RefObject<HTMLInputElement | null>;
   query: string;
+  media: MediaFilter;
+  filter: (v: MediaFilter) => void;
   change: (v: string) => void;
   capture: () => void;
 }) {
   return (
     <header>
-      <label className="search">
+      <div role="search" className="search">
         <Icon name="search" />
         <input
           ref={input}
@@ -324,7 +332,21 @@ export function Toolbar({
           value={query}
           onChange={(e) => change(e.target.value)}
         />
-      </label>
+        {(["Voice", "Photo"] as const).map((kind) => {
+          const label = kind === "Voice" ? "Find voice recordings" : "Find photos";
+          return (
+            <Button
+              key={kind}
+              icon={kind === "Voice" ? "voice" : "photo"}
+              aria-pressed={media === kind}
+              title={label}
+              onClick={() => filter(media === kind ? "" : kind)}
+            >
+              <span className="sr">{label}</span>
+            </Button>
+          );
+        })}
+      </div>
       <Button icon="plus" className="primary capture-button" onClick={capture}>
         <span className="capture-label">Capture</span>
       </Button>

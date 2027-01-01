@@ -42,6 +42,8 @@ import UniformTypeIdentifiers
     @Published var composing = false
     @Published var message = ""
     @Published var query = ""
+    @Published var media = ""
+    var browsingDay: Bool { query.isEmpty && media.isEmpty }
     @Published var date = Date()
     @Published var device = ""
     @Published var selected: String?
@@ -65,14 +67,16 @@ import UniformTypeIdentifiers
     var visible: [Event] {
         let day = localStamp(date)
         return orderedCaptures(events.filter {
-            (device.isEmpty || device == $0.device) && (query.isEmpty ? $0.day == day : $0.matches(query))
-        }, searching: !query.isEmpty)
+            (device.isEmpty || device == $0.device) &&
+            (media.isEmpty || media == $0.kind) &&
+            (browsingDay ? $0.day == day : $0.matches(query))
+        }, searching: !browsingDay)
     }
     func perform(_ action: () throws -> Void) {
         message = ""
         do { try action() } catch { message = error.localizedDescription }
     }
-    func today() { date = Date(); query = ""; device = ""; selected = nil }
+    func today() { date = Date(); query = ""; media = ""; device = ""; selected = nil }
     func write(_ bytes: Data?, name: String) {
         guard let target = chooseOutput((name as NSString).lastPathComponent) else { return }
         perform {
@@ -134,6 +138,17 @@ struct LibraryView: View {
             }
         }.textFieldStyle(.roundedBorder).frame(width: 340).padding(32)
     }
+    private func mediaButton(_ kind: String, _ title: String, _ icon: String) -> some View {
+        let active = model.media == kind
+        return Button {
+            model.media = active ? "" : kind
+        } label: {
+            Image(systemName: icon).frame(width: 28, height: 24)
+                .background(active ? Color.accentColor.opacity(0.2) : .clear,
+                            in: RoundedRectangle(cornerRadius: 6))
+        }.buttonStyle(.plain).help(title).accessibilityLabel(title)
+            .accessibilityAddTraits(active ? .isSelected : [])
+    }
     private var workspace: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 20) {
@@ -156,14 +171,16 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
                     TextField("Find anything…", text: $model.query).accessibilityLabel("Search memories").focused($searching).textFieldStyle(.roundedBorder)
+                    mediaButton("Voice", "Find voice recordings", "waveform")
+                    mediaButton("Photo", "Find photos", "photo")
                     Button { model.composing = true } label: { Label("Capture", systemImage: "plus") }
                         .buttonStyle(.borderedProminent)
                 }
                 HStack {
-                    Text(model.query.isEmpty ? (Calendar.current.isDateInToday(model.date) ? "Today" : localStamp(model.date)) : "Search")
+                    Text(model.browsingDay ? (Calendar.current.isDateInToday(model.date) ? "Today" : localStamp(model.date)) : "Search")
                         .font(.largeTitle.bold())
                     Spacer()
-                    if model.query.isEmpty {
+                    if model.browsingDay {
                         DatePicker("Date", selection: $model.date, in: ...Date(), displayedComponents: .date).labelsHidden()
                     }
                 }
@@ -197,23 +214,31 @@ struct Feed: View {
         }.joined(separator: " · ")
     }
     private func card(_ event: Event, group: [Event]) -> some View {
-        let timestamp = model.query.isEmpty ? event.time : "\(event.day) · \(event.time)"
-        let spoken = (model.query.isEmpty ? "" : event.day + " ") + event.time + " " + String(event.label.prefix(80))
+        let timestamp = model.browsingDay ? event.time : "\(event.day) · \(event.time)"
+        let spoken = (model.browsingDay ? "" : event.day + " ") + event.time + " " + String(event.label.prefix(80))
         let subtitle = model.timeline ? event.kind : summary(group)
+        let source = event.device == model.vault?.library.device ? "This Mac" : "Device · " + String(event.device.prefix(6))
+        let count = model.timeline ? 1 : Set(group.map(\.device)).count
+        let devices = count > 1 ? String(count) + " devices" : source
         return Button { model.selected = event.id } label: {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
-                    Image(systemName: "clock")
-                    Text(timestamp).monospacedDigit()
+                    Text(event.label).font(.headline).lineLimit(2)
+                    Spacer(minLength: 6)
+                    Text(timestamp).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Text(subtitle).foregroundStyle(.secondary).lineLimit(1)
+                Divider()
+                HStack {
+                    Text(devices)
+                    Spacer()
+                    Image(systemName: "chevron.right")
                 }.font(.caption).foregroundStyle(.secondary)
-                Text(event.label).font(.headline).lineLimit(2)
-                Text(subtitle)
-                    .foregroundStyle(.secondary).lineLimit(1)
             }.frame(maxWidth: .infinity, alignment: .leading).padding()
                 .background(.background, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
         }.buttonStyle(.plain).id(event.id)
-            .accessibilityLabel(spoken)
+            .accessibilityLabel(spoken + ", " + subtitle + ", " + devices)
             .accessibilityHint("Open memory")
     }
 
@@ -224,13 +249,13 @@ struct Feed: View {
         let rows = model.timeline ? items : roots
         if rows.isEmpty {
             Spacer()
-            Text(model.query.isEmpty ? "No captures on this day." : "No matching captures.").foregroundStyle(.secondary)
+            Text(model.browsingDay ? "No captures on this day." : "No matching captures.").foregroundStyle(.secondary)
             Spacer()
         } else {
             Text(String(groups.count) + (groups.count == 1 ? " memory · " : " memories · ") + summary(items))
                 .foregroundStyle(.secondary)
             ScrollViewReader { scroll in
-                if model.query.isEmpty && roots.count > 1 {
+                if model.browsingDay && roots.count > 1 {
                     ScrollView(.horizontal) {
                         HStack(spacing: 12) {
                             let minutes = Dictionary(grouping: roots, by: \.time)

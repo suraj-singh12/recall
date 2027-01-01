@@ -2,7 +2,7 @@
 export function orderEvents(events, searching) {
   return events.sort((a, b) => searching
     ? Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id)
-    : a.at.localeCompare(b.at));
+    : Date.parse(a.at) - Date.parse(b.at));
 }
 
 export const captureTime = (event, searching) =>

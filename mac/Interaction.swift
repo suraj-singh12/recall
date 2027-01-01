@@ -140,5 +140,23 @@ import SwiftUI
         precondition(note.day == localStamp(tomorrow) && note.target == nil && note.data == Data("Keep overnight".utf8))
         precondition(file.target == note.id && file.data == original)
         print("PASS midnight refusal, explicit new destination, draft and attachment preserved")
+        let active = fresh.vault!
+        let photo = active.library.capture(original, name:"fixture.png", mime:"image/png", kind:"Photo")
+        let voice = active.library.capture(original, name:"fixture.wav", mime:"audio/wav", kind:"Voice")
+        try active.save([photo,voice])
+        fresh.today()
+        settle()
+        click(w,714,36)
+        precondition(fresh.media == "Voice" && fresh.visible.map(\.id) == [voice.id])
+        click(w,750,36)
+        precondition(fresh.media == "Photo" && fresh.visible.map(\.id) == [photo.id])
+        fresh.query = "fixture.wav"
+        precondition(fresh.visible.isEmpty)
+        fresh.query = ""
+        fresh.device = "unrelated"
+        precondition(fresh.visible.isEmpty)
+        click(w,60,76)
+        precondition(fresh.media.isEmpty && fresh.device.isEmpty && fresh.browsingDay)
+        print("PASS Mac media buttons, query and device intersection, Today reset")
     }
 }

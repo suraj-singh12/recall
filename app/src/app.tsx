@@ -19,7 +19,7 @@ import type {
 import { Brand } from "./icons";
 import { Button, Modal } from "./ui";
 import { Feed, Navigation, Toolbar } from "./feed";
-import type { Mode, View } from "./feed";
+import type { MediaFilter, Mode, View } from "./feed";
 import { Capture } from "./capture";
 import { Detail } from "./detail";
 const modes = ["Light", "Dark", "System"] as const;
@@ -146,6 +146,7 @@ export function App() {
     [busy, setBusy] = useState(false),
     [appearance, setAppearance] = useState(initialAppearance),
     [date, setDate] = useState(today),
+    [media, setMedia] = useState<MediaFilter>(""),
     [query, setQuery] = useState(""),
     [section, setSection] = useState<View>("today"),
     [mode, setMode] = useState<Mode>("Glance"),
@@ -227,6 +228,7 @@ export function App() {
   function resetView(nextDate = today()) {
     setDate(nextDate);
     setQuery("");
+    setMedia("");
     setDevice("");
     setSection("today");
   }
@@ -341,6 +343,11 @@ export function App() {
               <Toolbar
                 input={searchInput}
                 query={query}
+                media={media}
+                filter={(kind) => {
+                  setMedia(kind);
+                  setSection("search");
+                }}
                 change={(v) => {
                   setQuery(v);
                   setSection("search");
@@ -351,6 +358,7 @@ export function App() {
                 lib={lib}
                 searching={searching}
                 query={query}
+                media={media}
                 date={date}
                 device={device}
                 mode={mode}
