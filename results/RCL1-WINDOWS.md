@@ -91,3 +91,22 @@ Synchronous snapshots, memory-resident plaintext while unlocked, cooperative loc
 Actor suraj-singh12 via Windows Codex A. Request f820148b815720060fd734c733931cdc6fe60054. review.md SHA-256 beb07b89d0bf05e83f6d1ee23a993fd202d3d4a2da6c94e28914eb1a7479fb48. PR #18 4e0d2a3e999f16f2647b28ec3ca041540e3e1ae2. Dev b7ac398f41a9018adb7925112c3e50a8e156f95c.
 
 Single verification run. No code changes. Prior sequence 7 verified at b3fa98661cae46c8f0ac9f38bce6a8fffa54500d. Maximum 90 minutes from this ACK. ₹0.
+
+## Sequence 9 · RCL1-03 · Attempt 2 · Correction 1 · 2027-01-01T05:41:11Z
+
+Actor suraj-singh12 via Windows Codex A. Request f820148b815720060fd734c733931cdc6fe60054. review.md SHA-256 beb07b89d0bf05e83f6d1ee23a993fd202d3d4a2da6c94e28914eb1a7479fb48. PR #18 4e0d2a3e999f16f2647b28ec3ca041540e3e1ae2. Dev b7ac398f41a9018adb7925112c3e50a8e156f95c.
+
+**Native verification · 2027-01-01 UTC.** Clean detached worktrees. Both pins matched original 24ba2e394a9c51df227c13cb529b7d73848c25a9 prototype tree 8dc2f39b79e1b3735102a3a670bb8fc95a9f7386 and 14 checksums. Windows 11 x64 10.0.26300, PowerShell 7.7.0, Microsoft Framework64 C# compiler 14.8.10001.0. Synthetic directories, serial below-normal compilation, existing software only.
+
+| PR #18 step | Result | Elapsed |
+|---|---|---:|
+| windows/build.ps1 -Output "$lab/bin" -Tests | PASS | 1570 ms |
+| TrialTests.exe review-ui "$lab/review-ui" | FAIL, exit 1 | 1709 ms |
+| TrialTests.exe capacity-ui "$lab/capacity-ui" | PASS | 4858 ms |
+| TrialTests.exe "$lab/smoke" | PASS | 7521 ms |
+
+Recall.exe SHA-256 62e12cdf2205375b84b2e6bcad4015023bee414102b9d0a5d26bd46eb1314eb2. TrialTests.exe SHA-256 4e2402c16b25523d9db1ad5169ba319c778ba5c3ce18a9bc0fb9471c92c57ce3.
+
+**Reproduction** Run review-ui on a new directory. Default and old root visible passed. Stale target refreshed with retained draft and no implicit selection passed. Next, System.InvalidOperationException, Sequence contains no matching element, Enumerable.Single in TrialTests.MidnightAndSearch. The next statement at windows/TrialTests.cs:174 looks for a button named Save memory using AccessibleName at line 34. Capture.cs:163 updates that label on SelectedIndexChanged. Lines 179–185 clear and repopulate then set index -1. Suspect an unchanged Add to memory label when no further selection event fires. This is a runtime failure. Explicit reselect, exact pending identity across midnight and mixed-precision ordering after that point remain unverified. No edits or rerun.
+
+Capacity refusal left prior ciphertext, draft and destination usable. Smaller replacement saved once. Smoke passed Unicode search, append, restart, fresh restore, bad password, tamper, pinned retry, conflicts, filtering, managed attachment and menu-command tests. First small commit 22 ms. Binary original SHA-256 40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880. No accessible notification area appeared. No isolated, noninterfering picker established. No physical menu, picker, shell drop or Share acceptance. Private logs and binaries retained. ₹0.
