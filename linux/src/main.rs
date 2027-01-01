@@ -90,21 +90,48 @@ fn transact(dir: &Path, expected: Option<Envelope>, next: Option<Envelope>) -> R
     Ok(Some(value))
 }
 
+mod authority;
+type State = std::sync::Mutex<Option<authority::Session>>;
+
+#[derive(Serialize)]
+struct AuthorityError {
+    code: &'static str,
+    message: &'static str,
+}
+impl From<&'static str> for AuthorityError {
+    fn from(message: &'static str) -> Self {
+        let code = match message {
+            "Library busy. Retry." => "busy",
+            "Conflicting retry." => "conflict",
+            "Library changed or locked. Reopen before continuing."
+            | "Library changed. Reopen before saving." => "stale",
+            INVALID | "Wrong passphrase or damaged backup. Nothing changed." => "invalid",
+            _ => "storage",
+        };
+        Self { code, message }
+    }
+}
+
 #[tauri::command]
-async fn vault(
+async fn authority(
     app: tauri::AppHandle,
-    expected: Option<Envelope>,
-    next: Option<Envelope>,
-) -> Receipt {
+    action: authority::Action,
+) -> Result<serde_json::Value, AuthorityError> {
     let dir = app.path().app_data_dir().map_err(|_| FAILURE)?;
-    tauri::async_runtime::spawn_blocking(move || transact(&dir, expected, next))
-        .await
-        .map_err(|_| FAILURE)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<State>();
+        let mut session = state.lock().map_err(|_| FAILURE)?;
+        authority::execute(&dir, &mut session, action)
+    })
+    .await
+    .map_err(|_| FAILURE)?
+    .map_err(Into::into)
 }
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![vault])
+        .manage(State::default())
+        .invoke_handler(tauri::generate_handler![authority])
         .run(tauri::generate_context!())
         .expect("Cannot start Recall");
 }

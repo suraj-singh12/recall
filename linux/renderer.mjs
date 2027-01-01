@@ -9,26 +9,51 @@ function swap(code, pattern, replacement) {
   return next;
 }
 
+// Temporary Linux-only build adapter for the pinned renderer until #29 exposes injection.
+function adapt(code, id) {
+  if (id === resolve(root, "library.mjs"))
+    return swap(code, /async function validate[\s\S]*$/, "");
+  if (id === resolve(root, "src/ui.tsx")) return swap(code, "This browser", "This device");
+  if (id === resolve(root, "src/capture.tsx")) {
+    code = swap(code, "limit, seal", "limit");
+    code = swap(code, "commit(next, sealed,", "commit(next, attempt.current,");
+    return swap(code, /sealed = await seal\(next, keys\);/g, "");
+  }
+  if (id === resolve(root, "src/detail.tsx")) {
+    code = swap(code, "export function Detail({", "export function Detail({ saveOriginal, removeMemory,");
+    return swap(code, /<a\s+className="secondary original-download"[\s\S]*?<\/a>/,
+      `<Button icon="file" className="secondary" onClick={() => saveOriginal(e.id)}>Save original</Button>
+       <button className="secondary" onClick={() => removeMemory(e.target ?? e.id)}>Delete memory</button>`);
+  }
+  if (id !== resolve(root, "src/app.tsx")) return;
+  code = swap(code, /import \{\s+day,[\s\S]*?from "..\/library.mjs";/,
+    'import { day, group, limit } from "../library.mjs";\nimport {authority} from "recall-authority";');
+  code = swap(code, /store\(\)[\s\S]*?setBox\(saved\);/,
+    "authority.exists().then(saved => { if (alive) { setBox(saved);");
+  code = swap(code, /navigator\.serviceWorker[\s\S]*?unavailable\."\)\);/, "");
+  code = swap(code, /Only in this browser[\s\S]*?everything here\./, "Stored on this device. Keep your passphrase and an encrypted backup.");
+  code = swap(code, /browser\. Export regularly;[\s\S]*?your library\./, "Linux library. Export an encrypted backup regularly.");
+  code = swap(code, "Check site permissions.", "Check library permissions.");
+  code = swap(code, /async function unlock[\s\S]*?(?=function updateTheme)/, readFileSync("session.inc","utf8"));
+  code = swap(code, "<Detail", "<Detail removeMemory={removeMemory} saveOriginal={id => run(() => authority.exportOriginal(keys, id))}");
+  return swap(code, /setDialog\(null\);\s+setLib\(undefined\);\s+setKeys\(undefined\);\s+resetView\(\);\s+\}\}/,
+    "forget(); run(() => authority.lock()); }}");
+}
+
 await build({
   root, configFile: false, base: "./",
+  resolve: {alias: {"recall-authority": resolve("bridge.mjs")}},
   esbuild: { jsx: "automatic" },
   build: { outDir: resolve("dist"), emptyOutDir: true, target: "es2024" },
   plugins: [{
-    name: "recall-native",
-    enforce: "pre",
+    name: "recall-native", enforce: "pre", transform: adapt,
     transformIndexHtml(html) {
       return swap(html, "connect-src 'self'", "connect-src 'self' ipc: http://ipc.localhost");
     },
-    transform(code, id) {
-      if (id === resolve(root, "library.mjs")) {
-        return swap(code, /export async function store\(\) \{[\s\S]*$/, readFileSync("store.mjs", "utf8"));
-      }
-      if (id === resolve(root, "src/ui.tsx")) return swap(code, "This browser", "This device");
-      if (id !== resolve(root, "src/app.tsx")) return;
-      code = swap(code, /navigator\.serviceWorker[\s\S]*?unavailable\."\)\);/, "");
-      code = swap(code, /Only in this browser[\s\S]*?everything here\./, "Stored on this device. Keep your passphrase and an encrypted backup.");
-      code = swap(code, /browser\. Export regularly;[\s\S]*?your library\./, "Linux library. Export an encrypted backup regularly.");
-      return swap(code, "Check site permissions.", "Check library permissions.");
+    generateBundle(_, bundle) {
+      for (const asset of Object.values(bundle))
+        if (asset.type === "chunk" && /indexedDB|serviceWorker|PBKDF2/.test(asset.code))
+          throw Error("Browser storage leaked into native build");
     }
   }]
 });
