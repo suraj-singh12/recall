@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. Prior Edge evidence covers the earlier browser only. [Windows](RCL1_WINDOWS_REVIEW.md) #18 compiled but failed the stale label assertion. Windows correction awaiting verification. [Android #16](RCL1-ANDROID-REVIEW.md) passed emulator checks. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. [Windows rollover correction and Microsoft Edge](RCL1_WINDOWS_REVIEW.md) passed automated checks. [Android #16](RCL1-ANDROID-REVIEW.md) passed emulator checks. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -9,7 +9,7 @@
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
 | [Native Mac trial](RCL1_MAC.md) | Integrated trial | AppKit interactions with injected paths, 1,004-record limit test and isolated recovery passed. Physical assistive technology remains open. |
-| [Native Windows trial](RCL1_WINDOWS.md) | Draft, physical acceptance on hold | Shortcut and encrypted exchange passed. Verify notification-area selection, chooser and shell delivery. |
+| [Native Windows trial](RCL1_WINDOWS.md) | Trial, physical acceptance on hold | Shortcut and encrypted exchange passed. Verify notification-area selection, chooser and shell delivery. |
 | [Android](RCL1-ANDROID.md) | Emulator trial | 7 JVM, 10 emulator checkpoints, isolated backup control passed. TalkBack and phone deferred. |
 | Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
 | Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
