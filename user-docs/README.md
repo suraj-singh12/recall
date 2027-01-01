@@ -4,7 +4,7 @@
 
 If the day changes while you are writing, keep your draft and choose New memory or a destination for today when prompted. Retry a pending save directly to avoid creating a second capture.
 
-[Windows local library trial](WINDOWS_TRIAL.md) · Separate draft for synthetic use only. No installer required.
+[Windows trial](WINDOWS_TRIAL.md) · [Android emulator trial](ANDROID.md). Use synthetic data. A desktop backup with an original over 2 MiB will be refused on Android. Keep the source library and backup intact.
 
 ## Try the browser library with sample data
 

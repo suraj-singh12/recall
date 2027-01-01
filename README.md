@@ -1,6 +1,6 @@
 # Recall
 
-[RCL1-01 · Local browser trial](docs/RCL1.md) and [RCL1-02 · Mac trial](user-docs/MAC_TRIAL.md) are integrated on `dev`. Full milestone acceptance remains open.
+[RCL1-01 · Local browser trial](docs/RCL1.md) and [RCL1-02 · Mac trial](user-docs/MAC_TRIAL.md) are integrated on `dev`. See the [Windows](user-docs/WINDOWS_TRIAL.md) and [Android](user-docs/ANDROID.md) local trials. Full milestone acceptance remains open.
 
 **Capture in seconds. Remember across devices. Find anything again.**
 

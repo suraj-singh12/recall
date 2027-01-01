@@ -9,6 +9,8 @@
 **Audience:** any developer or coding agent starting without prior conversation.  
 **Prepared:** 2026-12-30. This is a maintained entry point, not a replacement for the live tracker.
 
+[Android qualification](RCL1-ANDROID-REVIEW.md) covers emulator and isolated backup tests. See the [Android guide](../user-docs/ANDROID.md). Preserve the desktop backup if Android rejects an unsupported original.
+
 ## Start here
 
 1. Read [AGENTS.md](../AGENTS.md), then this handoff and [STATE.md](STATE.md).
