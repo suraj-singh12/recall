@@ -1,0 +1,10 @@
+{
+  "productName": "Recall",
+  "version": "0.1.0",
+  "identifier": "org.recall.linux",
+  "build": { "frontendDist": "dist" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Recall", "width": 1080, "height": 760, "dragDropEnabled": false }]
+  }
+}
