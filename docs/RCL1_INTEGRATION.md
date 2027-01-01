@@ -25,3 +25,12 @@ Windows #18 (4e0d2a3) needs compilation, review-ui, capacity-ui and Edge verific
 | app | 655ec38be3c2aab1278664749e01c820769397f9 |
 
 **RCL1 remains open.** Verify the native Windows tray, real picker and shell drop, Mac picker, accessibility and v6.3 visual and workflow gaps. Keep Android phone and Windows Share registration deferred. Track native extension routing separately. No staging, sync, production qualification or release claim. For source rollback, use a separate checkout of b7ac398 and keep existing data and backups intact.
+
+## Glance and saved media review · 1 January 2027
+
+Code 9859af2310a7688d853e329e3482e0e1e9980872 on dev base 194ee8d. The interface previously omitted both search shortcuts and put metadata above the title. Browser and Mac now place the title beside the time and the device context beside a disclosure chevron. The shortcuts filter existing Photo or Voice captures across days. They never start a recording, upload a file or infer content. Voice queries and image similarity remain later work. Today sorts browser timestamps by instant even when fractional precision differs.
+
+- Node 26.12.1 and Chrome 159.0.8154.113. Production typecheck and build, six Node tests, browser.cjs, browser-glance.cjs, browser-order.cjs and browser-midnight.cjs passed. Real key events in the browser harness exercised filter selection, detail, Escape, clearing and device isolation. Checked 320/375/414/1200 px and both themes. The synthetic 320 px card measured 296 × 163 px. Compared with the frozen reference. Shortcuts are limited to saved media and cards retain trial-specific content.
+- For browser-upgrade.cjs point BASELINE_APP at a saved production dist from 194ee8d and set BASELINE_SHELL_VERSION=08-d8b9c12bfc73. Normal activation to 08-5c9f607eb290 waited for existing clients and retired the prior cache. The encrypted backup matched byte-for-byte and the library reopened offline.
+- Mac SwiftUI previews in light and dark and AppKit Interaction.swift passed. Save, append, detail, lock, restore, rollover and filter checks used a disposable library. Media filter fixtures check classification, not playback. Local optimized executable SHA-256 65d98c7edd993907a3b66804897f74986b8e80100dab0e8f68f29f0f81619970. Local ad hoc signature verified.
+- Remaining checks are [listed here](../user-docs/RCL1_CHECKS.md). Windows and Android sources are unchanged. Earlier Edge results cover the prior shell. This review does not establish full design parity, physical acceptance or permission for RCL2.

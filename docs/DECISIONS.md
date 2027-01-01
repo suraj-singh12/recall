@@ -77,3 +77,7 @@ For this [bounded trial](RCL1_WINDOWS.md), keep one Windows resident with option
 ### RCL1 · Cross-platform backup limits
 
 Each receiver validates the entire authenticated backup against its own limits before writing. Do not strip oversized originals or change the receiving device ID to make a restore fit. Keep the original library available. [Android emulator evidence](RCL1-ANDROID-REVIEW.md).
+
+### RCL1 · Saved media shortcuts
+
+Intersect the selected media type with the keyword and device before grouping. Open the matching capture within its memory and keep detail limited to the selected device. Use saved metadata only. No new microphone or camera request. [Trial evidence](RCL1_INTEGRATION.md).

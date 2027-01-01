@@ -47,3 +47,7 @@ Recall is designed to make saving and finding memories effortless across devices
 | [Quick commands](COMMANDS.md) | Copy-paste verified repository commands |
 
 [Live state and next task](../docs/STATE.md) · [Full design and technical context](../docs/HANDOFF.md) · [Repository](../README.md)
+
+## Find saved media
+
+Choose the waveform for saved voice recordings or the picture for photos. Combine it with a filename or device. Choose the same button again to remove that filter, or Today to reset. Neither shortcut opens the microphone or camera. [Hands-on checks](RCL1_CHECKS.md).
