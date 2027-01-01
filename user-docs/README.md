@@ -4,6 +4,8 @@
 
 If the day changes while you are writing, keep your draft and choose New memory or a destination for today when prompted. Retry a pending save directly to avoid creating a second capture.
 
+[Windows local library trial](WINDOWS_TRIAL.md) · Separate draft for synthetic use only. No installer required.
+
 ## Try the browser library with sample data
 
 From dev, use Node 22.12 or newer (Node 24 verified). In the repository root:

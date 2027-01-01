@@ -45,6 +45,8 @@ The UX is the clarity of a premium native product: capture immediately, glance a
 
 ## Next work
 
+[Windows RCL1-03 draft and Edge results](RCL1_WINDOWS.md) · [Owner steps](../user-docs/WINDOWS_TRIAL.md). Review the private executable against the report hash. Verify notification-area selection, chooser and physical drop independently. Retain encrypted backups and do not repeat the completed synthetic run.
+
 Resume from [STATE](STATE.md) and [RCL0 review](RCL0_REVIEW.md). Reuse [the browser evidence](RCL1.md) and the completed Linux receipt. Reuse the linked platform results. The [Android physical procedure](../feasibility/rcl0/android/README.md) waits for an approved phone. No automatic worker restart or promotion.
 
 ## Handoff discipline
