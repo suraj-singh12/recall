@@ -148,3 +148,36 @@ Windows x64 build 26300, PowerShell 7.7.0, Microsoft Framework64 C# compiler 14.
 The previous missing button lookup now passes. Visible and accessible save labels matched after rollover. Default and previous destination, retained draft, no implicit selection, explicit reselection, one save, blocked writer and retained candidate passed. Retry preserved exact ID, timestamp, hash and destination across midnight. Parsed mixed-precision search order, ordinal tie and selected capture date/time passed. Deterministic cap refusal left the encrypted snapshot unchanged, the draft and destination editable and no pending retry. Smaller replacement saved once with earlier originals intact. All assertions retained. No local fix or diagnostic diff needed.
 
 SHA-256 Recall.exe 316b57f2966d12970078153596d5012bcca6fe076bfa3d03b04296d231fbc781. TrialTests.exe 7753a1ff0815c03551fec4aa0b11175a6c862f7cf1e256ff2eb9d6c4f3f3c4f0. Private logs and binaries retained. ₹0.
+
+## Sequence 13 · RCL1-03 · Attempt 3 · Correction 2 of 2 · 2027-01-01T06:09:16Z
+
+Actor suraj-singh12 via Windows Codex A. Request 5518edc0f849d49ede00cf7af53f305190128655. review.md SHA-256 980e6f3658384640c2af8327e3e0d980306572c8073d3c3719cf86a85b826c2b. Integration fc2555b73c49b28239d665867f6109a52b98767e. Dev b7ac398f41a9018adb7925112c3e50a8e156f95c.
+
+**React production and closeout · 2027-01-01 UTC.** Single ACK 06:06:16 UTC. All checks completed within the 60-minute window. No further correction cycle. Native results and hashes in sequence 12. Same detached candidate, with identical app tree to the pinned dev. No repeated library-only smoke.
+
+Node 24.17.0, npm 11.13.0, React and React DOM 19.3.1, TypeScript 7.1.2, Vite 8.4.6, existing Playwright 1.62.1, installed Microsoft Edge 159.0.4402.78. Used isolated TEMP and TMP, explicit CHROME path to installed msedge.exe and existing Playwright on NODE_PATH. From the candidate root:
+
+```powershell
+npm --prefix app ci --ignore-scripts --no-audit --no-fund --prefer-offline --cache "$lab/npm" --registry=https://registry.npmjs.org/
+$env:npm_config_cache = "$lab/npm"
+$env:npm_config_offline = "true"
+npm --prefix app run build
+node app/tests/browser.cjs
+```
+
+- **PASS dependencies** 7979 ms. Verified all 70 lock entries with official registry tarball URLs and SHA-512 integrity. All 24 installed packages matched locked versions and the cached tarballs matched the pinned SHA-512 digests. Lockfile unchanged.
+- **PASS production build** 3485 ms including strict TypeScript check. Vite built 23 modules in 307 ms.
+- **PASS installed Edge** 16793 ms, unchanged browser harness serving compiled dist on loopback. Three headless launches with disposable profiles. Keyboard selection and focus, theme changes, Unicode capture, append, original bytes, stale-tab conflict, synthetic microphone and paste, denied microphone, search, layouts, date and device filtering, cache retirement with unrelated cache preserved, offline reopen after browser close and server stop, failed transaction and retry, wrong password, damaged backup refusal, successful restore and reopen passed.
+- **PASS integrity** Request, result parent, integration and dev refs checked at phase boundaries. Frozen prototype matched before and after including all 14 checksums. Clean tracked tree. Temporary package content cache and node_modules removed, disposable browser profiles closed and removed by the harness. Private binaries, built assets and logs retained.
+
+| File | SHA-256 |
+|---|---|
+| app/package-lock.json | f9591b5b178234ee776c2380a401f3427009181503d3a6275ebfc4490ffe4074 |
+| app/tests/browser.cjs | 96458544c1dc039d9c85aa6aa0d3adbd11bec070b19e18b51da08c9a25d8d012 |
+| msedge.exe | 1a7fa2bbad9290770f9dd025122066455ebb41bc960ae8951168d0db9082de33 |
+| dist/index.html | 3eee8bdb04c728a9ddc0fdd2b4806fcabcd8942311dae37d7c38afd216699917 |
+| dist/sw.js | d90e9b107619a8c190c5f04fc0c3d57b4c40b3d7d1778898fe481526979aad45 |
+| dist/assets/index-B4T3dOgt.css | 19d025b92339769388324ea586434122f897290fe0bd57a4053c79e5a1013c87 |
+| dist/assets/index-CsZdFDF3.js | f7124b6f71cb3eb56e58b4c0c7548317dc92adac091a506ecf6d362bd6f0c751 |
+
+**REVIEW_READY** for the requested automated verification on the exact integration revision. Preserve prior gaps for the physical picker, notification-area selection, shell drop, Windows Share and full accessibility or assistive-technology acceptance. No new physical claims. No source edits, code push, PR, merge, CI, deployment, release or system installation. Only this result file updated remotely. ₹0.
