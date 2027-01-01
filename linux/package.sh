@@ -1,10 +1,12 @@
 #!/bin/sh
 set -eu
+umask 022
 cd "$(dirname "$0")"
 test "$(dpkg --print-architecture)" = amd64
 node renderer.mjs
 cargo build --locked --release
 root=$(mktemp -d)
+chmod 0755 "$root"
 trap 'rm -rf "$root"' EXIT
 install -Dm755 target/release/recall-linux "$root/usr/bin/recall-linux"
 install -Dm644 icons/icon.png "$root/usr/share/icons/hicolor/32x32/apps/recall-linux.png"
