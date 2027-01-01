@@ -59,3 +59,4 @@ export function open(
   password: string,
 ): Promise<{ lib: Library; keys: Keys }>;
 export function store(): Promise<Store>;
+export function validateBatch(prior: Library, events: CaptureEvent[]): Promise<void>;
