@@ -17,6 +17,7 @@ export function Detail({
   close,
   busy,
   remove,
+  download,
 }: {
   lib: Library;
   items: CaptureEvent[];
@@ -24,6 +25,7 @@ export function Detail({
   index: number;
   setIndex: (index: number) => void;
   busy: boolean;
+  download: (event: CaptureEvent) => void;
   remove: (root: string) => void;
   close: () => void;
 }) {
@@ -135,13 +137,13 @@ export function Detail({
               " bytes · SHA-256 " +
               e.hash}
           </details>
-          <a
+          <Button
             className="secondary original-download"
-            download={e.name}
-            href={uri || undefined}
+            disabled={busy}
+            onClick={() => download(e)}
           >
             <Icon name="file" /> Download original
-          </a>
+          </Button>
           <Button className="secondary danger" onClick={() => setConfirming(true)}>
             Delete memory
           </Button>

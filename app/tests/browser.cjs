@@ -113,7 +113,7 @@ async function test() {
   await page.locator("input[type=radio]").last().check();
   await click("Save");
   await see("1 memory · 3 captures");
-  await other.getByText("Save", { exact: true }).click();
+  // A committed append must invalidate an open draft in the other tab.
   await other.getByText(/another tab/).waitFor();
   await other.close();
   await page.bringToFront();
@@ -337,6 +337,28 @@ async function test() {
   console.log(
     "PASS dates, focus, device isolation, binary, synthetic paste, denied mic, aborted write and retry",
   );
+  async function missedNotification(action) {
+    const tab = await ctx.newPage();
+    await tab.addInitScript(() => {
+      window.BroadcastChannel = undefined;
+      for (const type of ["focus", "visibilitychange", "pageshow"])
+        window.addEventListener(type, e => e.stopImmediatePropagation(), true);
+    });
+    await tab.goto(base);
+    await tab.locator("[type=password]").fill(pass);
+    await tab.getByText("Unlock", { exact: true }).click();
+    await tab.locator(".card").last().waitFor();
+    if (action === "backup") await tab.getByText("Settings", { exact: true }).click();
+    else if (action === "append") {
+      await tab.getByText("Capture", { exact: true }).click();
+      await tab.locator("textarea").fill("stale append");
+      await tab.locator("[name=target]").last().check();
+    } else await tab.locator(".card").last().click();
+    return tab;
+  }
+  const backupTab = await missedNotification("backup");
+  const originalTab = await missedNotification("original");
+  const appendTab = await missedNotification("append");
   const stale = await ctx.newPage();
   await stale.goto(base);
   await stale.locator("[type=password]").fill(pass);
@@ -359,11 +381,39 @@ async function test() {
   await click("Delete permanently");
   await see("Storage unavailable or full. Nothing saved.");
   await see("4 memories · 8 captures");
+  assert(await stale.getByText("Delete permanently").isVisible());
   await click("Delete permanently");
   await see("3 memories · 7 captures");
-  await stale.getByText("Delete permanently").click();
+  for (const [tab, action] of [[backupTab, "Export encrypted backup"], [originalTab, "Download original"]]) {
+    let downloaded = false;
+    tab.on("download", () => { downloaded = true; });
+    await tab.getByText(action, { exact: true }).click();
+    await tab.getByText(/another tab/).waitFor();
+    assert.equal(await tab.locator(".card, dialog").count(), 0);
+    assert.equal(downloaded, false);
+    await tab.close();
+  }
+  await appendTab.getByText("Save", { exact: true }).click();
+  await appendTab.getByText(/another tab/).waitFor();
+  assert.equal(await appendTab.locator(".card, dialog").count(), 0);
+  await appendTab.close();
   await stale.getByText(/another tab/).waitFor();
+  assert.equal(await stale.locator(".card, dialog").count(), 0);
   await stale.close();
+  for (const signal of ["focus", "visibilitychange"]) {
+    const tab = await ctx.newPage();
+    await tab.goto(base);
+    await tab.locator("[type=password]").fill(pass);
+    await tab.getByText("Unlock", { exact: true }).click();
+    await tab.locator(".card").first().waitFor();
+    await tab.evaluate((signal) => {
+      IDBObjectStore.prototype.get = () => { throw Error("Synthetic read failure"); };
+      (signal === "focus" ? window : document).dispatchEvent(new Event(signal));
+    }, signal);
+    await tab.getByText(/Cannot verify local storage/).waitFor();
+    assert.equal(await tab.locator(".card, dialog").count(), 0);
+    await tab.close();
+  }
   await ctx.setOffline(true);
   await page.reload();
   await page.locator("[type=password]").fill(pass);
