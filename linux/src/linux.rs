@@ -45,6 +45,10 @@ pub(super) fn transact(dir: &Path, expected: Option<Envelope>, next: Option<Enve
         tmp.write_all(&serde_json::to_vec(&value).map_err(|_| INVALID)?)
             .map_err(|_| FAILURE)?;
         tmp.as_file().sync_all().map_err(|_| FAILURE)?;
+        #[cfg(test)]
+        if FAIL_BEFORE_RENAME.get() {
+            return Err(FAILURE);
+        }
         tmp.persist(path).map_err(|_| FAILURE)?;
     }
     File::open(dir)
@@ -127,4 +131,61 @@ pub(super) fn write_export(
         .and_then(|d| d.sync_all())
         .map_err(|_| FAILURE)?;
     Ok("saved".into())
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAIL_BEFORE_RENAME: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn failed_replace_and_retry() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("vault");
+        let sample = |n| {
+            Some(Envelope {
+                version: 1,
+                salt: STANDARD.encode([0; 16]),
+                iv: STANDARD.encode([n; 12]),
+                cipher: STANDARD.encode([n; 18]),
+            })
+        };
+        transact(&dir, None, sample(1)).unwrap();
+        let path = dir.join("library.recall");
+        let bytes = fs::read(&path).unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o077, 0);
+        FAIL_BEFORE_RENAME.set(true);
+        assert_eq!(transact(&dir, sample(1), sample(2)), Err(FAILURE));
+        FAIL_BEFORE_RENAME.set(false);
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+        assert_eq!(transact(&dir, sample(1), sample(2)), Ok(sample(2)));
+        assert_eq!(transact(&dir, None, None), Ok(sample(2)));
+    }
+
+    #[test]
+    fn denied_directory_cannot_create_a_library() {
+        if running_as_root() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o500)).unwrap();
+        let result = transact(dir.path(), None, None);
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(result, Err(FAILURE));
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+    fn running_as_root() -> bool {
+        std::process::Command::new("id")
+            .arg("-u")
+            .output()
+            .unwrap()
+            .stdout
+            == b"0\n"
+    }
 }

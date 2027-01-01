@@ -34,6 +34,8 @@ function adapt(code, id) {
     return swap(code, /sealed = await seal\(next, keys\);/g, "");
   }
   if (id === resolve(root, "src/detail.tsx")) {
+    if (code.includes("const [confirming, setConfirming]"))
+      return swap(code, "this browser profile", "this device");
     code = swap(code, "export function Detail({", "export function Detail({ saveOriginal, removeMemory,");
     return swap(code, /<a\s+className="secondary original-download"[\s\S]*?<\/a>/,
       `<Button icon="file" className="secondary" onClick={() => saveOriginal(e.id)}>Save original</Button>
@@ -55,8 +57,13 @@ function adapt(code, id) {
         }
         const message = e instanceof`);
   code = swap(code, "Check site permissions.", "Check library permissions.");
+  if (code.includes("async function persist(")) {
+    code = swap(code, /async function persist[\s\S]*?(?=async function unlock)/, "");
+    code = swap(code, /remove=\{\(root\) => run[\s\S]*?(?=overview=)/, "remove={root => removeMemory(root, true)} ");
+  } else {
+    code = swap(code, "<Detail", "<Detail removeMemory={removeMemory} saveOriginal={id => run(() => authority.exportOriginal(keys, id))}");
+  }
   code = swap(code, /async function unlock[\s\S]*?(?=function updateTheme)/, readFileSync("session.inc","utf8"));
-  code = swap(code, "<Detail", "<Detail removeMemory={removeMemory} saveOriginal={id => run(() => authority.exportOriginal(keys, id))}");
   return swap(code, /setDialog\(null\);\s+setLib\(undefined\);\s+setKeys\(undefined\);\s+resetView\(\);\s+\}\}/,
     "forget(); run(() => authority.lock()); }}");
 }

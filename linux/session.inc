@@ -29,7 +29,10 @@
   }
   async function recover(file, password) {
     if (file.size > limit * 1.35) throw Error("Backup too large.");
-    applySnapshot(await authority.restore(keys ?? null, JSON.parse(await file.text()), password));
+    let backup;
+    try { backup = JSON.parse(await file.text()); }
+    catch { throw Error("Invalid backup. Nothing changed."); }
+    applySnapshot(await authority.restore(keys ?? null, backup, password));
     setDialog(null);
     resetView();
     toast("Restored on this device");
@@ -40,13 +43,19 @@
     setDialog(null);
     toast("Saved on this device");
   }
+  async function download(event) {
+    if (event) await authority.exportOriginal(keys, event.id);
+    else await authority.exportBackup(keys);
+  }
   function exportBackup() {
     run(() => authority.exportBackup(keys));
   }
-  function removeMemory(root) {
-    if (!window.confirm("Delete this memory and all its captures from this device? This cannot be undone.")) return;
+  function removeMemory(root, confirmed = false) {
+    if (!confirmed && !window.confirm("Delete this memory and all its captures from this device? This cannot be undone.")) return;
     run(async () => {
-      applySnapshot(await authority.deleteMemory(keys, root));
+      const next = await authority.deleteMemory(keys, root);
+      applySnapshot(next);
+      if (!next.library.events.some(e => e.device === device)) setDevice("");
       setDialog(null);
       toast("Memory deleted from this device");
     });
