@@ -9,6 +9,20 @@ class ModelTest {
     private val note = Original("Note", "text/plain", "Android", "Note", "Café 東京".toByteArray())
     private val event = lib.prepare(listOf(note), null).single()
 
+    @Test fun deletionRequiresFullUnfilteredGroupAndPreservesOtherEvents() {
+        val child = event.copy(id = uuid(), target = event.id, device = uuid())
+        val unrelated = event.copy(id = uuid())
+        val before = lib.append(listOf(event, unrelated, child), local = false)
+        for (invalid in listOf(listOf(event), listOf(child), listOf(event, child.copy(name = "changed")))) {
+            assertThrows(IllegalArgumentException::class.java) { before.deleteMemory(event.id, invalid) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { before.deleteMemory(child.id, emptyList()) }
+        val after = before.deleteMemory(event.id, listOf(event, child))
+        assertEquals(lib.copy(events = listOf(unrelated)), after)
+        assertArrayEquals(decode(unrelated.data), decode(after.events.single().data))
+        assertEquals(3, before.events.size)
+    }
+
     @Test fun replayAndDeliberateRepeat() {
         val first = lib.append(listOf(event))
         assertEquals(first, first.append(listOf(event)))

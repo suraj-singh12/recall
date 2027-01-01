@@ -18,6 +18,10 @@ Wait for **Saved locally**. If **Retry save** appears, it reuses the prepared ev
 
 With a keyboard use Ctrl+N to capture, Ctrl+F to focus search, Tab to move, Enter to activate a focused button and Escape to go back.
 
+## Delete a memory
+
+Open a capture and choose **Delete memory…**. Check the original title, date and total count. **Delete memory** removes the whole memory from this device, including captures hidden by filters. Cancel to keep it. The action cannot be undone. Existing backups and copies on other devices are unaffected.
+
 ## Backup and recovery
 
 1. Choose **Settings → Backup and restore**, enter and confirm a unique passphrase of at least 12 characters and tap **Export encrypted backup**. Choose a local file. Wait for **File saved**. Discard any incomplete output.

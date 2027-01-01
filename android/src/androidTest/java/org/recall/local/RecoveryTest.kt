@@ -46,6 +46,16 @@ class RecoveryTest {
             assertEquals(committed, local.commit(attempt))
             assertThrows(IllegalArgumentException::class.java) { local.restore(encrypted, key) }
             assertEquals(committed, local.read())
+            val root = restored.events.single().id
+            assertThrows(IllegalArgumentException::class.java) { local.deleteMemory(root, restored.events) }
+            assertThrows(IllegalStateException::class.java) {
+                local.deleteMemory(root, committed.events) { error("abort deletion") }
+            }
+            assertEquals(committed, local.read())
+            val unrelated = committed.prepare(listOf(original), null)
+            local.commit(unrelated)
+            local.deleteMemory(root, committed.events)
+            assertEquals(committed.copy(events = unrelated), local.read())
             val file = scope.getDatabasePath("library.db")
             val db = file.readBytes()
             val isolated = File(dir, "isolated")

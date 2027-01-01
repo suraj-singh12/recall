@@ -592,6 +592,31 @@ class MainActivity : Controls() {
         }), 8, true)
     }
 
+    private fun confirmDelete(event: Event) {
+        audio.stop()
+        val all = library.events.filter { it.group == event.group }
+        val root = all.single { it.id == event.group }
+        val count = if (all.size == 1) "1 capture" else "${all.size} captures"
+        AlertDialog.Builder(this)
+            .setTitle("Delete entire memory?")
+            .setMessage("“${root.content.take(80)}” · ${root.day}\n\n" +
+                "Delete $count from this device, including any hidden by filters. " +
+                "Backups and other devices stay unchanged. You can’t undo this.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete memory") { _, _ ->
+                work("Could not delete. Reopen Today and review the memory again.", {
+                    store.deleteMemory(root.id, all)
+                }) {
+                    session.library = it
+                    session.selected = ""
+                    session.scrollY = 0
+                    session.page = Page.HOME
+                    session.message = "Memory deleted from this device"
+                    render()
+                }
+            }.show()
+    }
+
     private fun detail(): LinearLayout {
         val event = library.events.first { it.id == session.selected }
         val group = members(event)
@@ -614,6 +639,7 @@ class MainActivity : Controls() {
             put(button("Save original") {
                 createDocument(ORIGINAL, event.name, "application/octet-stream")
             }, 16)
+            put(button("Delete memory…") { confirmDelete(event) }, 12)
         }
         return column().apply {
             put(row().apply {
