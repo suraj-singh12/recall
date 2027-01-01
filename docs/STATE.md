@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-2 January 2027 IST · Web #29 on feature/rcl-c-web-m1, tested source aeb780c247e06639429ff375f8b9ec08cc0886c3. [R21 local deletion evidence and remaining M1–5 gates](../app/tests/RCL_C_WEB.md). Branch review only. Signed exchange absent at checkpoint. Next review whole-memory scope, then direct Today capture destinations.
+2 January 2027 IST · Web #29 on feature/rcl-c-web-m1, tested source 33c7ab3bfbfbbb02d8168a3f51780600dca509ee after stale-reader correction 04. [R21 local deletion evidence and remaining M1–5 gates](../app/tests/RCL_C_WEB.md). Branch review only. Signed exchange absent at checkpoint. Next review whole-memory scope, then direct Today capture destinations.
 
 2 January 2027 IST · [PR #26](https://github.com/suraj-singh12/recall/pull/26) integrated into dev `d9aee1a6`. [Browser and Mac evidence](RCL1_INTEGRATION.md#compact-memory-review) applies to the identical application trees from `3cb5cda`; final documentation commit `7e4b4ab` has no app or Mac changes. Coordinator independently verified exact merged tree, frozen prototype and 14 hashes, Linux production typecheck/build and Node 6/6 (Node 24.24 with `--js-base-64`). Remaining device and visual checks open; no live screen-reader retest, no RCL1 sign-off or RCL2 release.
 
