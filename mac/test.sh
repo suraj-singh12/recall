@@ -14,9 +14,9 @@ if [[ -n "${1:-}" ]]; then
 else
   echo "Browser exchange not run. Provide path to app/library.mjs from PR 7."
 fi
-swiftc -D PREVIEW -module-cache-path "$cache" mac/Library.swift mac/Recall.swift mac/Preview.swift -o "$d/preview"
+swiftc -D PREVIEW -module-cache-path "$cache" mac/Library.swift mac/Recall.swift mac/Feed.swift mac/Capture.swift mac/Detail.swift mac/Preview.swift -o "$d/preview"
 "$d/preview" "$d/preview-data"
-swiftc -D PREVIEW -module-cache-path "$cache" mac/Library.swift mac/Recall.swift mac/Interaction.swift -o "$d/interaction"
+swiftc -D PREVIEW -module-cache-path "$cache" mac/Library.swift mac/Recall.swift mac/Feed.swift mac/Capture.swift mac/Detail.swift mac/Interaction.swift -o "$d/interaction"
 mkdir "$d/qa"
 "$d/interaction" "$d/qa"
 swiftc -O -module-cache-path "$cache" mac/Library.swift mac/Capacity.swift -o "$d/capacity"

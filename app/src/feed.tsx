@@ -38,7 +38,7 @@ function MemoryCard({
     <button type="button" className="card" id={"jump" + index} onClick={open}>
       <div className="card-heading">
         <strong>{content(first).slice(0, 120)}</strong>
-        <time>{captureTime(first, searching)}</time>
+        <time>{searching ? captureTime(first, true) : groupTime(items, false)}</time>
       </div>
       <div className="card-body">
         {(photos.length > 0 || voice) && (
@@ -52,6 +52,9 @@ function MemoryCard({
               </span>
             )}
           </div>
+        )}
+        {!photos.length && !voice && (
+          <span className="entry-preview"><Preview event={first} /></span>
         )}
         <small>{formats(items)}</small>
       </div>
@@ -115,6 +118,12 @@ export function Feed({
     };
   }, [lib, device, searching, query, date, media]);
   const today = day(new Date());
+  // A media switch may leave both counts unchanged. Announce scope and
+  // counts in one text update without echoing the query or filenames.
+  const scope = media === "Voice" ? "Voice recordings. " : media === "Photo" ? "Photos. " : "";
+  const summary = scope +
+    `${groups.length} ${groups.length === 1 ? "memory" : "memories"} · ` +
+    `${events.length} ${events.length === 1 ? "capture" : "captures"}`;
   const countDevices = new Set(events.map((e) => e.device)).size;
   const devices = [...new Set(lib.events.map((e) => e.device))];
   const displayDate = new Date(date + "T12:00").toLocaleDateString("en-GB", {
@@ -141,10 +150,7 @@ export function Feed({
         <div className="feed-title">
           <small>{searching ? "Your local library" : displayDate}</small>
           <h1>{searching ? "Search" : date === today ? "Today" : date}</h1>
-          <span role="status">
-            {groups.length} {groups.length === 1 ? "memory" : "memories"} ·{" "}
-            {events.length} {events.length === 1 ? "capture" : "captures"}
-          </span>
+          <span role="status" aria-atomic="true">{summary}</span>
           {events.length > 0 && (
             <span className="device-count">
               {" "}
@@ -192,6 +198,7 @@ export function Feed({
             <button
               key={group(g[0]!)}
               type="button"
+              aria-label={`Jump to ${groupTime(g, searching)} ${content(g[0]!).slice(0, 32)}, ${formats(g)}`}
               onClick={() => document.getElementById("jump" + i)?.focus()}
             >
               <time>{groupTime(g, searching)}</time>

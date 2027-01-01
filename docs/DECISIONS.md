@@ -81,3 +81,7 @@ Each receiver validates the entire authenticated backup against its own limits b
 ### RCL1 · Saved media shortcuts
 
 Intersect the selected media type with the keyword and device before grouping. Open the matching capture within its memory and keep detail limited to the selected device. Use saved metadata only. No new microphone or camera request. [Trial evidence](RCL1_INTEGRATION.md).
+
+### RCL1 · Mac time rail
+
+Use the visible memory identity for each jump. A shared minute can contain different memories. Keep appended captures together and announce only result counts when filters settle. [Review](RCL1_MAC.md#hands-on-review).

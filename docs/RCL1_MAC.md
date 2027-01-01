@@ -38,3 +38,33 @@ Run the commands above with fresh output. The test script also compiles the Swif
 ## Remaining acceptance
 
 Physical VoiceOver, native file chooser interaction, actual low-space behavior, broader design parity, assistive hardware and distribution remain unverified. Global shortcut, voice recording, native sharing, full-text indexing, deletion, extensions and physical Windows/Android are outside this trial. No paid services, deployment, promotion or public binary. Roll back by closing the trial and reverting its source change. Preserve encrypted files and backups.
+
+## Hands-on review
+
+Integration base 6e2fbfd, 1 January 2027. Synthetic data only.
+
+- macOS 27.3 trial. Picker cancellation preserved the draft. Saving, quitting, reopening, exporting the original and restoring an encrypted backup into an empty profile preserved the note and file. The exported 24 bytes matched.
+- Windows. The coordinator dismissed the actual tray menu, opened Capture once, dropped one Explorer file and saved once. Windows verification found one picker file and one dropped file after restart, with both IDs and all 308 bytes unchanged.
+- Installed Edge passed offline combined filters in light and dark, Glance, Timeline, recovery, keyboard navigation and exposed control states. Search width, date controls, device labels, preview size and dark background differ from the baseline. Spoken output remains unverified.
+- Mac candidate supersedes the earlier minute grouping. Each visible memory has its own day rail target with capture summary. Today and Search expose selection, Capture has a green action style, and the header shows the weekday. VoiceOver count requests omit query text and are delayed until input settles. Verify keyboard navigation on the candidate. No storage changes, migration, phone acceptance or promotion.
+
+Local evidence on this branch includes 980 × 580 light and dark synthetic renders, separate same-minute memory targets and six passing interaction groups at 890 × 580. The sandbox denied ancillary spelling services. Storage, cross-runtime backup and capacity checks passed on unchanged library code. The preview test checks distinct roots and append grouping. It does not assert spoken output.
+
+## Platform review plan
+
+1. Browser. Compare desktop and compact views with v6.3. At 26dbda1 installed Edge passed eight offline media selections across both themes, including equal counts, focus, correct records and updated status. The subsequent style pass caps the search field at 580 px, uses 76 px previews, separates date arrows and uses the dark shell paper color. Chrome passed Glance, Timeline, detail, capture, settings and offline reload at 320, 375, 414 and 1200 px. Keep native date input and truthful device identifiers where platform names are unavailable.
+2. Mac. Check selection, rail targets, keyboard focus and capture against v6.3. Reuse unchanged picker and recovery evidence.
+3. Windows. Compare the native application independently of Edge. Check Today, search, capture, append, detail, settings and recovery at ordinary and enlarged scaling. Keep confirmed tray and drop results.
+4. Android. Compare compact layouts and share, back, append, restart and restore in the emulator. Physical phone testing remains deferred.
+5. Review shared patterns for spacing, typography, controls, focus, empty and error states across platforms. Reuse components within each implementation. Check real data transitions and regressions before accepting each surface. Live screen reader trials excluded by owner. Preserve the frozen prototype and keep synchronization closed.
+
+## PR 26 local comparison
+
+1 January 2027 · [3cb5cda](https://github.com/suraj-singh12/recall/commit/3cb5cda9155f26859d755c3997c35ca20c70cd7e) over 3386512 · macOS 27.3 arm64, Swift 6.4.4, Node 26.12.1. Synthetic libraries only. Run `bash mac/test.sh "$PWD/app/library.mjs"` from the repository root and use the build command above with an unused absolute destination. The local optimized executable passed plist and strict ad hoc signature checks. SHA-256 `b84253fac06bd695961299d66c64f8a799ed7fb831b6c380f48911629c637ca1`. No published binary.
+
+- Compared the running reference with separate SwiftUI views hosted by AppKit. Inspected Today at 790 × 540, 980 × 580 and 1280 × 800 in light and dark. The date and totals now precede the time rail, device and view controls. Glance includes thumbnails or type icons, ranges and sources. Timeline has one chronological row per capture. The system date picker and segmented controls retain native styling. Settings groups appearance, export and lock. Focus, capture destinations, selected item and media filters have explicit labels or selected state.
+- At 890 × 580 synthetic AppKit input exercised Return to create, click to capture, Command-Return append, Command-F search across days, Unicode matching, detail arrow navigation, an original byte check, Escape, Settings export and lock, unlock and restore. Checked a file, overnight draft refusal and explicit reselection, day arrows, Timeline and Glance, a same-minute rail jump, Space activation of the intended second memory, filter intersection and Today reset. Initial Space activation failed. The corrected card now takes keyboard focus and uses a separate scroll identifier from the rail. The harness injects file paths. Reuse the earlier real picker result only for its unchanged input/output adapters.
+- Reviewed the unavailable-audio message and retained Save original with invalid bytes. A separate local AVAudioPlayer check using a generated one-second silent PCM WAV (mono 8 kHz, 16-bit) started and paused with normal audio services. Sandboxed playback returned false. No audible-content or browser codec compatibility claim. Mac capture still accepts a note or link and one optional file. Recording on Mac remains outside this bounded trial.
+- Storage tests passed restart, retry, wrong password, tamper, stale writer, isolated recovery, Mac → browser library → Mac exchange, and overflow refusal with 33,238,969 serialized bytes retained. AppKit reported unavailable ancillary spelling/XPC services. No physical low-space, live screen reader, signed distribution, or installation/update result. For rollback use a separate checkout of 3386512 and preserve the existing encrypted library and backup. No storage change.
+
+See [browser comparison](RCL1_INTEGRATION.md#compact-memory-review) and [owner steps](../user-docs/MAC_TRIAL.md).

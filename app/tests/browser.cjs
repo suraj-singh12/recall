@@ -182,9 +182,12 @@ async function test() {
   await page.setViewportSize({ width: 320, height: 700 });
   await snap("narrow");
   await page.locator(".card").first().click();
+  await page.locator(".items button").first().click();
   await click("Next");
   await snap("detail");
   await click("Previous");
+  await click("Memory");
+  assert(await page.locator(".items button").first().evaluate(e => e === document.activeElement));
   await click("Back");
   assert(
     await page

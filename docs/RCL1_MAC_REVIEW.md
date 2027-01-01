@@ -21,7 +21,7 @@ d=$(mktemp -d)
 swiftc -module-cache-path "$d/cache" mac/Library.swift mac/Tests.swift -o "$d/tests"
 "$d/tests" "$d" write
 "$d/tests" "$d" read
-swiftc -D PREVIEW -module-cache-path "$d/cache" mac/Library.swift mac/Recall.swift mac/Interaction.swift -o "$d/interaction"
+swiftc -D PREVIEW -module-cache-path "$d/cache" mac/Library.swift mac/Recall.swift mac/Feed.swift mac/Capture.swift mac/Detail.swift mac/Interaction.swift -o "$d/interaction"
 mkdir "$d/qa"
 "$d/interaction" "$d/qa"
 ```

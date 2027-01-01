@@ -17,3 +17,7 @@ To explore it, start the [local prototype](COMMANDS.md#try-the-design), then try
 | Manage privacy | Settings → Data & privacy. Manage selected sources, devices, account, export/restore. |
 
 In the demo all content, transport states and account switching are synthetic simulations. Changing devices is a screen preview, not a live connection. The voice samples are bundled demonstration clips. For technical delivery status see [live state](../docs/STATE.md).
+
+### Checking a media filter
+
+In browser Search, the result count starts with “Photos” or “Voice recordings” while that filter is active. Switch between them even if each returns one capture. Clear returns to the unfiltered view.
