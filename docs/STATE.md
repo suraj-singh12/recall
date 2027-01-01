@@ -37,7 +37,7 @@ Maintain the following open issues until each scope is fully proven. Merge revie
 - [#28 · RCL1 integration and acceptance](https://github.com/suraj-singh12/recall/issues/28): complete remaining Windows visual, updated Edge shell and Android design checks; prior physical capture and recovery evidence reusable.
 - [#29 · Web end-to-end](https://github.com/suraj-singh12/recall/issues/29): React/TypeScript/Vite, real applicable R01–R22 workflows, local web library and subsequent ordered phases.
 - [#30 · Linux end-to-end](https://github.com/suraj-singh12/recall/issues/30): actual native desktop build and one authoritative encrypted local library, not a browser shortcut.
-- [#31 · Android end-to-end](https://github.com/suraj-singh12/recall/issues/31): existing visual assignment first, subsequent increment after review; compiled/emulator evidence retained. Physical phone deferred.
+- [#31 · Android end-to-end](https://github.com/suraj-singh12/recall/issues/31): #27 integrated in 9fddbb0. [#33](RCL1-ANDROID.md#android-m1-follow-up--33) at a6aef65 adds recording, rotation coverage and confirmed local deletion. Ten JVM tests, clean lint and both debug signatures passed. Verify API 34 recovery, recording and rotation separately. Physical phone deferred.
 
 ## Decisions and boundaries
 
