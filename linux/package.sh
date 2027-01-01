@@ -26,6 +26,7 @@ Maintainer: Recall contributors <noreply@users.noreply.github.com>
 Depends: libc6 (>= 2.41), libgtk-3-0t64, libwebkit2gtk-4.1-0 (>= 2.52), libjavascriptcoregtk-4.1-0, libsoup-3.0-0, libglib2.0-0t64, libgcc-s1, libssl3t64, libdbus-1-3
 Description: Recall local encrypted library (unsigned M1 test candidate)
 CONTROL
-export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- . ../app)
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- . ../app)
+export SOURCE_DATE_EPOCH
 dpkg-deb --root-owner-group --build "$root" target/recall-linux-amd64.deb
 sha256sum target/recall-linux-amd64.deb

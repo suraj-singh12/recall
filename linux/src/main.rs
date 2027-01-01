@@ -130,6 +130,13 @@ async fn authority(
 
 fn main() {
     tauri::Builder::default()
+        .plugin(
+            tauri::plugin::Builder::new("local-navigation")
+                .on_navigation(|_, url| {
+                    url.scheme() == "tauri" && url.host_str() == Some("localhost")
+                })
+                .build(),
+        )
         .manage(State::default())
         .invoke_handler(tauri::generate_handler![authority])
         .run(tauri::generate_context!())

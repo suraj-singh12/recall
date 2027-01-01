@@ -51,3 +51,13 @@
       toast("Memory deleted from this device");
     });
   }
+  useEffect(() => {
+    function captureShortcut(event) {
+      if (event.ctrlKey && event.shiftKey && event.code === "KeyN" && keys && !dialog && !event.repeat) {
+        event.preventDefault();
+        show({kind: "capture"});
+      }
+    }
+    window.addEventListener("keydown", captureShortcut);
+    return () => window.removeEventListener("keydown", captureShortcut);
+  }, [keys, dialog]);

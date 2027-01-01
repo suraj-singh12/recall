@@ -15,6 +15,18 @@ function adapt(code, id) {
     return swap(code, /async function validate[\s\S]*$/, "");
   if (id === resolve(root, "src/ui.tsx")) return swap(code, "This browser", "This device");
   if (id === resolve(root, "src/capture.tsx")) {
+    code = swap(code, "Browser input", "Linux input");
+    code = swap(code, 'pasted.includes(file) ? "Paste" : "Upload"', 'dropped.current.has(file) ? "Drop" : pasted.includes(file) ? "Paste" : "Picker"');
+    code = swap(code, "const input = useRef", "const dropped = useRef(new WeakSet()); const input = useRef");
+    code = swap(code, 'id="save"', `id="save"
+      onDragOver={e => e.preventDefault()}
+      onDrop={e => {
+        e.preventDefault();
+        if (busy || frozen) return;
+        const files = Array.from(e.dataTransfer.files);
+        files.forEach(file => dropped.current.add(file));
+        setPasted(prev => [...prev, ...files]);
+      }}`);
     code = swap(code, "limit, seal", "limit");
     code = swap(code, "commit(next, sealed,", "commit(next, attempt.current,");
     return swap(code, /sealed = await seal\(next, keys\);/g, "");
@@ -33,6 +45,13 @@ function adapt(code, id) {
   code = swap(code, /navigator\.serviceWorker[\s\S]*?unavailable\."\)\);/, "");
   code = swap(code, /Only in this browser[\s\S]*?everything here\./, "Stored on this device. Keep your passphrase and an encrypted backup.");
   code = swap(code, /browser\. Export regularly;[\s\S]*?your library\./, "Linux library. Export an encrypted backup regularly.");
+  code = swap(code, "const message = e instanceof", `if (e?.code === "stale") {
+          forget();
+          authority.lock().catch(() => {});
+          toast("Library changed. Unlock again to refresh.");
+          return;
+        }
+        const message = e instanceof`);
   code = swap(code, "Check site permissions.", "Check library permissions.");
   code = swap(code, /async function unlock[\s\S]*?(?=function updateTheme)/, readFileSync("session.inc","utf8"));
   code = swap(code, "<Detail", "<Detail removeMemory={removeMemory} saveOriginal={id => run(() => authority.exportOriginal(keys, id))}");
