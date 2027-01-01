@@ -85,3 +85,9 @@ node --js-base-64 windows/exchange.mjs "$lab/synthetic"
 Synchronous snapshots, memory-resident plaintext while unlocked, cooperative locking, session-only retry intent, no password recovery, no production security or power-loss guarantee. Quit before moving a trial and retain encrypted backups. Leave the draft unmerged for rollback. Test processes ended and disposable builds, profiles, synthetic libraries, screenshots and helpers removed. Retained the private pickup, local measurements and sanitized handoff. No installer changes.
 
 **HOLD** for physical notification-area selection, real picker and shell attachment delivery, and remaining visual and assistive-technology review. Independent draft review may proceed. No full milestone acceptance.
+
+## Sequence 8 · ACK RCL1-03 · Attempt 2 · Correction 1 · 2027-01-01T05:39:06Z
+
+Actor suraj-singh12 via Windows Codex A. Request f820148b815720060fd734c733931cdc6fe60054. review.md SHA-256 beb07b89d0bf05e83f6d1ee23a993fd202d3d4a2da6c94e28914eb1a7479fb48. PR #18 4e0d2a3e999f16f2647b28ec3ca041540e3e1ae2. Dev b7ac398f41a9018adb7925112c3e50a8e156f95c.
+
+Single verification run. No code changes. Prior sequence 7 verified at b3fa98661cae46c8f0ac9f38bce6a8fffa54500d. Maximum 90 minutes from this ACK. ₹0.
