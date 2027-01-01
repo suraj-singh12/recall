@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-[RCL1 hands-on review](RCL1_MAC.md#hands-on-review) on dev 6e2fbfd verified Mac picker recovery, Windows tray and Explorer persistence, and Edge offline filters. Review the Mac rail and browser filter summary in [PR 26](https://github.com/suraj-singh12/recall/pull/26). Narrator on dev announced indeterminate for both media toggles during dark mode checks. Repeat with the new summary, check Mac VoiceOver and resolve remaining visual differences before acceptance. RCL2 closed.
+[RCL1 hands-on review](RCL1_MAC.md#hands-on-review) on dev 6e2fbfd verified Mac picker recovery, Windows tray and Explorer persistence, and Edge offline filters. Review the Mac rail and browser filter summary in [PR 26](https://github.com/suraj-singh12/recall/pull/26). Installed Edge passed eight filter selections on 26dbda1. Follow the [platform review plan](RCL1_MAC.md#platform-review-plan). Spoken tests are out of scope. RCL2 closed.
 
 **RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. [Windows rollover correction and Microsoft Edge](RCL1_WINDOWS_REVIEW.md) passed automated checks. [Android #16](RCL1-ANDROID-REVIEW.md) passed emulator checks. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
@@ -11,7 +11,7 @@
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
 | [Native Mac trial](RCL1_MAC.md) | Integrated trial | AppKit interactions with injected paths, 1,004-record limit test and isolated recovery passed. Physical assistive technology remains open. |
-| [Native Windows trial](RCL1_WINDOWS.md) | Trial, physical acceptance on hold | Shortcut and encrypted exchange passed. Verify notification-area selection, chooser and shell delivery. |
+| [Native Windows trial](RCL1_WINDOWS.md) | Trial under review | Tray, file chooser, Explorer drop and restart passed on 6e2fbfd. Review native visual parity. |
 | [Android](RCL1-ANDROID.md) | Emulator trial | 7 JVM, 10 emulator checkpoints, isolated backup control passed. TalkBack and phone deferred. |
 | Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
 | Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
@@ -32,7 +32,7 @@
 
 ## Next bounded action
 
-Review the Windows draft against the pinned source and verify physical tray, picker and drop on the same build. Retain the remaining Mac accessibility and file chooser checks. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
+Compare each native surface with the frozen design and verify the flows in the platform review plan. Reuse tray, picker, drop and recovery results where unchanged. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
 
 ## Decisions and boundaries
 

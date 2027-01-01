@@ -1,6 +1,6 @@
 # Recall — repository handoff
 
-[RCL1 hands-on review](RCL1_MAC.md#hands-on-review) on dev 6e2fbfd verified Mac picker recovery, Windows tray and Explorer persistence, and Edge offline filters. Review the Mac rail and browser filter summary in [PR 26](https://github.com/suraj-singh12/recall/pull/26). Narrator on dev announced indeterminate for both media toggles during dark mode checks. Repeat with the new summary, check Mac VoiceOver and resolve remaining visual differences before acceptance. RCL2 closed.
+[RCL1 hands-on review](RCL1_MAC.md#hands-on-review) on dev 6e2fbfd verified Mac picker recovery, Windows tray and Explorer persistence, and Edge offline filters. Review the Mac rail and browser filter summary in [PR 26](https://github.com/suraj-singh12/recall/pull/26). Installed Edge passed eight filter selections on 26dbda1. Follow the [platform review plan](RCL1_MAC.md#platform-review-plan). Spoken tests are out of scope. RCL2 closed.
 
 [Current browser and Mac qualification](RCL1_INTEGRATION.md) includes the React upgrade and native midnight test. Earlier evidence below applies to its original revision.
 

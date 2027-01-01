@@ -28,7 +28,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   color: #e9ebed;
-  background: #191d20;
+  background: #222729;
   --line: #41484c;
   --green: #8ec9a5;
   --light: #364b40;
@@ -179,12 +179,14 @@ aside small {
   margin-left: var(--sidebar-width);
 }
 header {
+  justify-content: space-between;
   border-bottom: 1px solid var(--line);
   padding: var(--space-4) 4%;
   background: var(--surface);
   gap: 16px;
 }
 .search {
+  max-width: 580px;
   min-width: 0;
   gap: 0;
   border: 1px solid var(--line);
@@ -326,8 +328,8 @@ dialog,
   gap: 4px;
 }
 .previews img {
-  width: 48px;
-  height: 48px;
+  width: 76px;
+  height: 76px;
   object-fit: cover;
   border-radius: 7px;
   background: var(--preview);
@@ -482,7 +484,8 @@ header .capture-button { justify-content: center; }
 .view-controls { flex:none; }
 .view-controls .icon { width:15px;height:15px; }
 .view-controls .selected { box-shadow:0 1px 2px #00000012; }
-.date-controls { flex:none; }
+.date-controls { flex:none; border:0; background:transparent; }
+.date-controls input { border:1px solid var(--line); background:var(--surface); border-radius:var(--control-radius); }
 .date-controls button .icon { color:var(--green); }
 .entry { display:grid; grid-template-columns:minmax(70px,16%) 44px minmax(0,1fr) 16px; gap:var(--space-3); }
 .entry time { line-height:1.3; overflow-wrap:anywhere; align-self:start; padding-top:4px; }

@@ -49,6 +49,9 @@ async function test(){
  // Real current navigation, search, timeline, compact controls and focused dialogs.
  for(const width of [320,375,414,1200]){
   await page.setViewportSize({width,height:800});
+  const search=await page.locator('.search').boundingBox();
+  assert(search.width<=580);
+  assert.equal((await page.locator('.previews img').boundingBox()).height,76);
   const photos=page.getByRole('button',{name:'Find photos',exact:true});
   const voice=page.getByRole('button',{name:'Find voice recordings',exact:true});
   await photos.press('Enter');
