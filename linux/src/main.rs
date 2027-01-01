@@ -131,7 +131,7 @@ async fn authority(
 fn main() {
     tauri::Builder::default()
         .plugin(
-            tauri::plugin::Builder::new("local-navigation")
+            tauri::plugin::Builder::<tauri::Wry>::new("local-navigation")
                 .on_navigation(|_, url| {
                     url.scheme() == "tauri" && url.host_str() == Some("localhost")
                 })
