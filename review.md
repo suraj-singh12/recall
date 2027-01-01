@@ -1,3 +1,9 @@
-# RCL1-03 · READY
+# RCL1-03 · Attempt 2 · Correction 1 · Windows verification only
 
-One Windows worker only. Base b36c741c09404b08b4e991b33878f87e5b1c20b1. Claim the result branch before starting.
+Only the existing Windows Recall Codex A worker. Start once on direct coordinator instruction within 24 hours of this commit. Same authorized identity, included capacity only, ₹0, ordinary user, maximum 90 minutes from ACK. No concurrent workers, elevation, changes to installed apps or settings, downloads, CI, deployments, private data, global installs, or other projects. Stop at budget, access or security boundaries.
+
+Verify origin suraj-singh12/recall, owner request commit and remote refs. Use clean isolated detached worktrees, synthetic disposable lab, existing local tools only. Read AGENTS and relevant SOP and review docs. If another claim, stale revision or duplicate exists stop. Fast-forward only from recall/RCL1-WINDOWS/result b3fa98661cae46c8f0ac9f38bce6a8fffa54500d. Append sequence 8 ACK in results/RCL1-WINDOWS.md before work with attempt, UTC, authorized GitHub actor, request SHA, SHA256 of review.md bytes, both source pins. Reuse that binding on increasing sequences. Use [skip ci] and verify remote readback. Check review.md at phase boundaries for STOP. No other repository writes.
+
+1. Exact PR #18 4e0d2a3e999f16f2647b28ec3ca041540e3e1ae2, stacked on #10. Run windows/build.ps1 -Tests, review-ui and capacity-ui as in docs/RCL1_WINDOWS_REVIEW.md. Run a targeted capture, search and recovery smoke. Verify frozen prototype tree and checksums. Exercise real picker and tray only if available with synthetic data without interference. Preserve physical gaps.
+2. Exact dev b7ac398f41a9018adb7925112c3e50a8e156f95c, React production build using offline locked packages only if cached. Test installed Microsoft Edge with isolated profile, capture, append, search, offline restart and recovery. Record actual versions, hashes and limitations. No fallback to older browser evidence.
+3. Preserve private logs and binaries. Append sanitized outcomes, timings, checksums and exact blockers or minimal reproducible compiler failures, no secrets or personal paths. End REVIEW_READY or HOLD. No code push, new PR, merge or further work. Report directly via GitHub.
