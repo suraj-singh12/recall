@@ -27,6 +27,8 @@ private class Session {
     var timeline = false
     var selected = ""
     var scrollY = 0
+    var voice: Original? = null
+    var recorder: VoiceCapture? = null
     var draft = ""
     var files = emptyList<Uri>()
     var target: String? = null
@@ -39,6 +41,9 @@ private class Session {
     var backupUri: Uri? = null
 
     fun clearDraft() {
+        recorder?.stop()
+        recorder = null
+        voice = null
         draft = ""
         files = emptyList()
         target = null
@@ -55,6 +60,35 @@ class MainActivity : Controls() {
     private var listScroll: ScrollView? = null
     private var searchField: EditText? = null
     private var resumedOnce = false
+
+    override fun onPause() {
+        session.recorder?.stop()
+        super.onPause()
+    }
+
+    private fun recordVoice() {
+        if (session.page != Page.CAPTURE || session.recorder != null || session.attempt != null) return
+        lateinit var recorder: VoiceCapture
+        recorder = VoiceCapture(this) { clip ->
+            if (session.recorder === recorder) {
+                session.recorder = null
+                session.voice = clip
+                session.owner?.render()
+            }
+        }
+        session.recorder = recorder
+        recorder.start()
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code != 14 || session.page != Page.CAPTURE) return
+        if (results.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) recordVoice()
+        else {
+            session.message = "Microphone denied. Type a note or attach audio."
+            render()
+        }
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -462,6 +496,16 @@ class MainActivity : Controls() {
                 listen { session.draft = it }
                 isEnabled = editable
             }, 8)
+            if (session.voice == null) {
+                put(button("Record voice") { recordVoice() }.apply {
+                    isEnabled = editable && session.recorder == null
+                }, 8)
+            } else {
+                put(button("Remove voice recording") {
+                    session.voice = null
+                    render()
+                }.apply { isEnabled = editable }, 8)
+            }
         }
         session.files.forEach { put(label(it.lastPathSegment ?: "Attachment", 14, muted, lines = 2), 6) }
         put(label("Save to · This device", 14, ink, true), 16)
@@ -498,6 +542,8 @@ class MainActivity : Controls() {
     }
 
     private fun save() {
+        if (session.recorder != null) return
+        val voice = session.voice
         val current = library
         val text = session.draft
         val files = session.files
@@ -515,7 +561,7 @@ class MainActivity : Controls() {
         }
         work("Could not save. Check access, destination and size limits.", {
             val attempt = session.attempt ?: current.prepare(
-                originals(contentResolver, text, files, shared), destination, now
+                originals(contentResolver, text, files, shared) + listOfNotNull(voice), destination, now
             ).also { session.attempt = it }
             store.commit(attempt)
         }) {

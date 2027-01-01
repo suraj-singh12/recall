@@ -6,6 +6,8 @@ Use a disposable emulator with synthetic material. The debug trial keeps a singl
 
 From another app, choose **Share → Recall**. Review the text, link or file list and the destination on this device. Or open **+** in Recall, enter a thought or link and optionally choose **Attach files**. Leave **New memory** selected or choose a memory directly from today's list. If your selected memory becomes yesterday's before saving, choose a current destination again; your draft and attachments are kept. Tap **Save memory** once. A batch belongs to one memory. Close with **×** or Back to discard the draft.
 
+For a voice note choose **Record voice**. Microphone access is optional. **Stop** attaches the clip to this draft and **Discard** drops it. Recording stops when you leave the foreground or reach 60 seconds. Use **Remove voice recording** to start over. Tap **Save memory** to keep the original WAV locally. If Android denies access, type or attach an audio file instead.
+
 Wait for **Saved locally**. If **Retry save** appears, it reuses the prepared events. For a revoked file grant, cancel and share again from the source. After a forced shutdown, check Today before starting another share. Drafts are temporary and a new share is a separate capture.
 
 ## Find and review
