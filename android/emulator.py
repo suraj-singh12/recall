@@ -75,6 +75,34 @@ def saved():
     time.sleep(1)
 
 
+def rotate_share(option, draft):
+    """Exercise activity recreation before committing the pending append."""
+    automatic = shell('settings get system accelerometer_rotation')
+    preferred = shell('settings get system user_rotation')
+    initial = int(tree().attrib['rotation'])
+    assert automatic in ('0', '1') and preferred in ('0', '1', '2', '3', 'null')
+
+    def rotate(target):
+        shell(f'wm user-rotation lock {target}')
+        for _ in range(5):
+            if tree().get('rotation') == str(target):
+                return
+        raise AssertionError(f'Display never reached rotation {target}')
+
+    try:
+        rotate(1 if initial % 2 == 0 else 0)
+        find(draft)
+        rotate(initial)
+        find(draft)
+        assert find(option).get('checked') == 'true', 'Append destination changed'
+    finally:
+        if preferred == 'null':
+            shell('settings delete system user_rotation')
+        else:
+            shell(f'settings put system user_rotation {preferred}')
+        shell(f'settings put system accelerometer_rotation {automatic}')
+
+
 def captures():
     assert 'Active default network: none' in shell('dumpsys connectivity')
     share('Cancelled')
@@ -90,6 +118,7 @@ def captures():
     assert any(n.get('text') == 'New memory' and n.get('checked') == 'true' for n in nodes)
     option = next(n.get('text') for n in nodes if n.get('text', '').endswith(' · Café 東京'))
     tap(option)
+    rotate_share(option, 'https://example.invalid')
     saved()
     home()
     find('1 memory · 2 captures')
