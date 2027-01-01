@@ -8,6 +8,7 @@ import {
   open,
   seal,
   store,
+  withoutMemory,
 } from "../library.mjs";
 import type {
   CaptureEvent,
@@ -408,6 +409,18 @@ export function App() {
             <Detail
               lib={lib}
               items={dialog.items}
+              busy={busy}
+              remove={(root) => run(async () => {
+                if (!db || !keys) throw Error("Local storage unavailable.");
+                const next = withoutMemory(lib, root);
+                const saved = await db(box, await seal(next, keys));
+                setBox(saved);
+                setLib(next);
+                if (!next.events.some((item) => item.device === device)) setDevice("");
+                setDialog(null);
+                toast("Memory deleted from this browser");
+                requestAnimationFrame(() => searchInput.current?.focus());
+              })}
               overview={dialog.overview}
               index={dialog.index}
               setIndex={(index) => setDialog({ ...dialog, index })}

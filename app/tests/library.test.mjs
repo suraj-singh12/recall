@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   empty,
+  withoutMemory,
   append,
   capture,
   derive,
@@ -71,4 +72,20 @@ test("invalid display times and empty originals are refused during recovery", as
   item.data = "";
   item.hash = await (await import("../library.mjs")).digest(new Uint8Array());
   await assert.rejects(open(await seal(l, keys), "synthetic"));
+});
+
+test("memory deletion preserves unrelated originals and old backup", async () => {
+  const l = empty(), keys = await derive("synthetic");
+  const root = await make(l), keep = await make(l);
+  const child = await make(l, root.id);
+  for (const event of [root, keep, child]) append(l, event);
+  const backup = await seal(l, keys);
+  assert.throws(() => withoutMemory(l, child.id));
+  const next = withoutMemory(l, root.id);
+  assert.throws(() => withoutMemory(next, root.id));
+  assert.equal(l.events.length, 3);
+  const restored = await open(await seal(next, keys), "synthetic");
+  assert.deepEqual(restored.lib.events, [keep]);
+  assert.deepEqual((await open(backup, "synthetic")).lib, l);
+  assert.deepEqual(withoutMemory(next, keep.id).events, []);
 });

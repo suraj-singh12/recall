@@ -67,6 +67,17 @@ async function snap(name) {
       path: path.join(process.env.SHOTS, name + ".png"),
     });
 }
+async function abortNextWrite() {
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      IDBObjectStore.prototype.put = put;
+      const req = put.apply(this, args);
+      this.transaction.abort();
+      return req;
+    };
+  });
+}
 async function test() {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = "http://127.0.0.1:" + server.address().port + "/";
@@ -264,6 +275,11 @@ async function test() {
   await see("1 memory · 1 capture");
   await page.locator(".card").press("Enter");
   await see("Note · 1 of 1");
+  await click("Delete memory");
+  assert.equal(await page.locator(":focus").innerText(), "Cancel");
+  await page.getByText(/all [2-4] captures/).waitFor();
+  await click("Cancel");
+  assert.equal(await page.locator(":focus").innerText(), "Delete memory");
   await page.keyboard.press("Escape");
   await page.locator("#device").selectOption({ index: 0 });
   await click("Capture");
@@ -308,15 +324,7 @@ async function test() {
   await click("Record voice");
   await see("Microphone unavailable. Check permission or attach a recording.");
   await page.locator("textarea").fill("Retry after quota");
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (...args) {
-      IDBObjectStore.prototype.put = put;
-      const req = put.apply(this, args);
-      this.transaction.abort();
-      return req;
-    };
-  });
+  await abortNextWrite();
   await click("Save");
   await see("Storage unavailable or full. Nothing saved.");
   await see("3 memories · 7 captures");
@@ -329,6 +337,39 @@ async function test() {
   console.log(
     "PASS dates, focus, device isolation, binary, synthetic paste, denied mic, aborted write and retry",
   );
+  const stale = await ctx.newPage();
+  await stale.goto(base);
+  await stale.locator("[type=password]").fill(pass);
+  await stale.getByText("Unlock", { exact: true }).click();
+  await stale.locator(".card").last().click();
+  await stale.getByText("Delete memory", { exact: true }).click();
+  await page.bringToFront();
+  await page.locator(".card").last().click();
+  await click("Delete memory");
+  assert.equal(await page.locator(":focus").innerText(), "Cancel");
+  for (const width of [320, 375, 414, 1200]) {
+    await page.setViewportSize({ width, height: 700 });
+    await snap("delete-" + width);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await snap("delete-dark-" + width);
+    await page.emulateMedia({ colorScheme: "light" });
+    assert(await page.locator("dialog").evaluate(d => d.scrollWidth <= d.clientWidth));
+  }
+  await abortNextWrite();
+  await click("Delete permanently");
+  await see("Storage unavailable or full. Nothing saved.");
+  await see("4 memories · 8 captures");
+  await click("Delete permanently");
+  await see("3 memories · 7 captures");
+  await stale.getByText("Delete permanently").click();
+  await stale.getByText(/another tab/).waitFor();
+  await stale.close();
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.locator("[type=password]").fill(pass);
+  await click("Unlock");
+  await see("3 memories · 7 captures");
+  console.log("PASS delete scope, cancellation, abort, retry, stale tab and offline reload");
   assert.deepEqual(errors, []);
   console.log("PASS wrong password, tamper refusal, restored reopen");
 }
