@@ -55,3 +55,31 @@ Additional private UI Automator checks on the same binaries, with synthetic data
 - PASS · temporarily moved the closed disposable database aside after selecting a root, attempted Save and restored the file before retry. The prepared destination stayed checked and disabled across midnight. Retry produced one match in the original group, detail 3 of 3 at 23:56 on the original day. The JVM test verifies exact replay identity and no duplicate events. UI checks cannot expose internal event IDs. Automatic time and display size restored.
 
 ₹0. Isolated backup instrumentation pending.
+
+## Sequence 9 · REVIEW_READY
+
+2027-01-01T06:00:52Z · devin-ai-integration[bot] · attempt 2 · correction 1
+
+Review SHA-256 292aedf3cc6e48b76ef22320444c3870752209ec0c3c5418d48c48acef88a398
+
+- dev at `b7ac398f41a9018adb7925112c3e50a8e156f95c`
+- review/rcl1-04-android-capture-search at `dd14615dac965b036d81f1dca838ea8fec9ccde2`
+- feature/rcl1-04-android at `0d8d6f808b77b42dc05ab355b9c8887d870b7615`
+- feature/rcl1-backup-conformance at `606c4b9120c27614b7be15956c6049759bcfd25f`
+- recall/RCL1-ANDROID/request at `7a4e7447d7948a0e8cedeeb80e3249a3b1479b5a`
+- recall/RCL1-ANDROID/result at `5f9438d40a7bc9d4c36f4b44b8c702973f48fc48`
+
+PASS · isolated backup control 1/1 connected, zero failures, errors or skips. No blocking findings for the requested emulator checks. See sequences 7 and 8 for the exact build and UI evidence. Additional spend ₹0, session usage 0 ACUs at final check. Local execution on the existing disposable API 34 emulator only. TalkBack unavailable, physical testing deferred. M1 and integration decisions remain with the coordinator.
+
+Detached #12 generator with Node 24.22.3 ran `node --js-base-64 qualification/rcl1-backup/generate.mjs <fresh-directory>`. Both browser v1 round trips and retry checks passed. Copied only BackupLimitConformanceTest.kt under android/src/androidTest/java/org/recall/local and the two generated .enc files under android/src/androidTest/assets/rcl1-conformance in a second detached #16 checkout. Temporary index based on #16, three additions, git write-tree 75a6829772ea2c0aeb217eb3d949264acc6e7362. Envelopes are randomized per execution. From that copy's android/ ran `gradle --offline connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.recall.local.BackupLimitConformanceTest`.
+
+- Oversized original 3,145,728 bytes, payload 4,195,266, envelope 5,593,795. SHA-256 bf468811ea487808d1c15bf6f160819e0ef22528967fd9458cb09baa90e30101
+- Compatible original 4,096 bytes, payload 6,426, envelope 8,675. SHA-256 7b87fdc87cdbd9710d9e75d155ec548e89a3d285fd4e4c2906a3e7427a784043
+- Test source SHA-256 d59689dfbc0d188bcc57e97743b696acf493a40dfd19d8c737e0dcfd3925a0af
+- Qualification debug APK identical to sequence 7, SHA-256 aa8db67977f877545a76007ead835dfd43eaf6efd7593c63e1136fa01f73b06f
+- Qualification test APK SHA-256 3dc9810c68a0446f24270c42422a35eddab744932a6da7265bfcf83a053a0144
+- Connected XML SHA-256 ae0a1db37eef6386b704428af04fdab0324fe5d93840cd32538f8f25ccc1fc21
+
+Oversized input raised validation failure before writing. Reopening preserved the exact original empty account, device and event list. Small restore retained source account, historical devices, IDs, grouping, Unicode and exact bytes while keeping the installation ID. Replay produced one new event, encrypted export reopened identically and a second restore into the populated library was refused unchanged.
+
+Both qualification signatures verified. The exact correction checkout remained clean. All APKs, generated assets and raw evidence remain private. Only this append-only report changed on the result branch. No CI, product pushes, merge or deployment. Attempt 2 ends here.
