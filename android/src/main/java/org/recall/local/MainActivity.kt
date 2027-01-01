@@ -61,13 +61,11 @@ class MainActivity : Controls() {
     private var searchField: EditText? = null
     private var resumedOnce = false
 
-    override fun onPause() {
-        session.recorder?.stop()
-        super.onPause()
-    }
+    internal override val activeRecording get() = session.recorder
 
     private fun recordVoice() {
         if (session.page != Page.CAPTURE || session.recorder != null || session.attempt != null) return
+        session.message = ""
         lateinit var recorder: VoiceCapture
         recorder = VoiceCapture(this) { clip ->
             if (session.recorder === recorder) {
