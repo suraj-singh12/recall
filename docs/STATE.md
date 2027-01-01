@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-1 January 2027 · [Draft PR 26](https://github.com/suraj-singh12/recall/pull/26) on dev base 6e2fbfd. [Browser review](RCL1_INTEGRATION.md#compact-memory-review) and [Mac review](RCL1_MAC.md#pr-26-local-comparison) passed the documented local checks on 3cb5cda. Review the candidate independently, check the revised browser shell in Edge and finish the [native platform comparisons](RCL1_MAC.md#platform-review-plan). Reuse earlier picker, Windows tray and Explorer evidence within its tested scope. Live screen reader trials excluded. RCL1 remains open and RCL2 closed.
+2 January 2027 IST · [PR #26](https://github.com/suraj-singh12/recall/pull/26) integrated into dev `d9aee1a6`. [Browser and Mac evidence](RCL1_INTEGRATION.md#compact-memory-review) applies to the identical application trees from `3cb5cda`; final documentation commit `7e4b4ab` has no app or Mac changes. Coordinator independently verified exact merged tree, frozen prototype and 14 hashes, Linux production typecheck/build and Node 6/6 (Node 24.24 with `--js-base-64`). Remaining device and visual checks open; no live screen-reader retest, no RCL1 sign-off or RCL2 release.
 
 **RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. [Windows rollover correction and Microsoft Edge](RCL1_WINDOWS_REVIEW.md) passed automated checks. [Android #16](RCL1-ANDROID-REVIEW.md) passed emulator checks. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
@@ -32,7 +32,12 @@
 
 ## Next bounded action
 
-Review PR 26 against the frozen design, then reconcile the Windows, Edge and Android evidence in the platform review plan. Reuse tray, picker, drop and recovery results where unchanged. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
+Maintain the following open issues until each scope is fully proven. Merge reviewed, qualified increments to dev without prematurely closing the parent issues. Web first, Linux independent native foundation, Android after the original visual assignment returns. Follow phase order and preserve release/provisioning gates.
+
+- [#28 · RCL1 integration and acceptance](https://github.com/suraj-singh12/recall/issues/28): complete remaining Windows visual, updated Edge shell and Android design checks; prior physical capture and recovery evidence reusable.
+- [#29 · Web end-to-end](https://github.com/suraj-singh12/recall/issues/29): React/TypeScript/Vite, real applicable R01–R22 workflows, local web library and subsequent ordered phases.
+- [#30 · Linux end-to-end](https://github.com/suraj-singh12/recall/issues/30): actual native desktop build and one authoritative encrypted local library, not a browser shortcut.
+- [#31 · Android end-to-end](https://github.com/suraj-singh12/recall/issues/31): existing visual assignment first, subsequent increment after review; compiled/emulator evidence retained. Physical phone deferred.
 
 ## Decisions and boundaries
 
@@ -69,3 +74,6 @@ Review PR 26 against the frozen design, then reconcile the Windows, Edge and And
 [Browser merge](https://github.com/suraj-singh12/recall/commit/5526691c1014e6428d5a93924cefeb9388f1d886) followed by [Mac merge](https://github.com/suraj-singh12/recall/commit/6b9d8100300fe3f786b6e07c5d721ea8f2f93e8d). The resulting tree `1ac632887e4417966e0b00a1b86acbfd094d605b` exactly matched the tested combined tree. Local checks passed with four Node tests, Chrome 159 offline restart and recovery, Swift restart and exchange, synthetic AppKit actions with injected file paths, capacity refusal and all prototype checks. Reproduce with the [browser](RCL1.md) and [Mac](RCL1_MAC.md) commands, passing the integrated app/library.mjs to mac/test.sh. No deployment, main promotion or release.
 
 2026-12-31 · RCL1-03 from b36c741. Native 702d4b889998206a806c3eb226f0b8cd6e4df66e and tests a3846902c851ec6a835d6f026d1fea31425750f3. Physical Windows x64, synthetic WinForms, installed Edge and two-way archive exchange passed in the [recorded scope](RCL1_WINDOWS.md). Corrected filtered parent title exposure. Quick view 78,098,432 B median. Hold broader acceptance for real shell input and design review. No CI, merge or release.
+
+
+2027-01-02 · Owner authorized partial M1 dev integration and continuing the three platform workstreams, with open issue evidence and no compromise on the prototype. [#26 merged](https://github.com/suraj-singh12/recall/commit/d9aee1a6c06885adec5a44f83a97af556bc3fa51); no app release, hosting, sync or native Linux acceptance claim. Keep the original reference byte-identical.
