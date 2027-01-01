@@ -28,7 +28,7 @@ const preference = "recall.appearance";
 const today = () => day(new Date());
 type Dialog =
   | { kind: "capture" | "settings" | "restore" }
-  | { kind: "detail"; items: CaptureEvent[]; index: number };
+  | { kind: "detail"; items: CaptureEvent[]; index: number; overview: boolean };
 function initialAppearance(): Appearance {
   try {
     const raw = localStorage.getItem(preference);
@@ -304,6 +304,7 @@ export function App() {
     show({
       kind: "detail",
       items,
+      overview: !searching && mode === "Glance",
       index: items.findIndex((e) => e.id === event.id),
     });
   }
@@ -365,7 +366,10 @@ export function App() {
                 setDate={setDate}
                 setDevice={setDevice}
                 setMode={setMode}
-                clear={() => resetView()}
+                clear={() => {
+                  resetView();
+                  searchInput.current?.focus();
+                }}
                 open={openDetail}
               />
             </section>
@@ -404,6 +408,7 @@ export function App() {
             <Detail
               lib={lib}
               items={dialog.items}
+              overview={dialog.overview}
               index={dialog.index}
               setIndex={(index) => setDialog({ ...dialog, index })}
               close={close}

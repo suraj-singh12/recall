@@ -22,7 +22,7 @@ async function test(){
  const wav=Buffer.alloc(52,128);wav.write('RIFF',0);wav.writeUInt32LE(44,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(8000,28);wav.writeUInt16LE(1,32);wav.writeUInt16LE(8,34);wav.write('data',36);wav.writeUInt32LE(8,40);
  append(lib,await capture(fromSecond,root.id,new Uint8Array(wav),'voice.wav','audio/wav','Synthetic','Voice'));
  const box=await seal(lib,await derive(password));assert.deepEqual((await open(box,password)).lib,lib);await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/';
- context=await chromium.launchPersistentContext(path.join(temp,'profile'),{executablePath:process.env.CHROME,headless:true,acceptDownloads:true,timezoneId:'UTC',viewport:{width:1200,height:800}});
+ context=await chromium.launchPersistentContext(path.join(temp,'profile'),{executablePath:process.env.CHROME,headless:true,hasTouch:true,acceptDownloads:true,timezoneId:'UTC',viewport:{width:1200,height:800}});
  const page=await context.newPage();const click=name=>page.getByRole('button',{name,exact:true}).click();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const shots=process.env.SHOTS;const baseline=!!process.env.GLANCE_BASELINE;const snap=async(name)=>{if(shots)await page.screenshot({path:path.join(shots,name+'.png')});};
  if(baseline&&shots){await page.goto(base+'prototype/');await page.locator('.memory-glance-card').first().waitFor();await snap('prototype-1200');await page.setViewportSize({width:320,height:800});await page.locator('#picker select').selectOption('Android');await snap('prototype-320');}
@@ -49,6 +49,20 @@ async function test(){
  // Real current navigation, search, timeline, compact controls and focused dialogs.
  for(const width of [320,375,414,1200]){
   await page.setViewportSize({width,height:800});
+  const rail = page.getByRole('button', {name:/^Jump to /});
+  await rail.press('Enter');
+  assert(await page.locator('.card').evaluate(card=>card===document.activeElement));
+  if (width < 740) {
+    await page.locator('.card').tap();
+    assert.equal(await page.locator('.items button').count(), 5);
+    assert.equal(await page.locator('article').count(), 0);
+    await page.locator('.items button').nth(2).tap();
+    await page.getByText('Note · 3 of 5',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Memory',exact:true}).tap();
+    assert(await page.locator('.items button').nth(2).evaluate(button=>button===document.activeElement));
+    await page.getByRole('button',{name:'Back',exact:true}).tap();
+    assert(await page.locator('.card').evaluate(card=>card===document.activeElement));
+  }
   const search=await page.locator('.search').boundingBox();
   assert(search.width<=580);
   assert.equal((await page.locator('.previews img').boundingBox()).height,76);
@@ -97,7 +111,11 @@ async function test(){
  }
  await page.setViewportSize({width:320,height:800});
  await page.locator('#device').selectOption(secondDevice);await page.getByText('1 memory · 2 captures',{exact:true}).waitFor();assert.equal(await page.locator('.card .previews img').count(),1);await page.waitForFunction(()=>document.querySelector('.card .previews img')?.naturalWidth===48);assert.equal(await page.locator('.card .voice-preview').count(),1);assert(!((await page.locator('.card').innerText()).includes(lib.device.slice(0,6))));
- await page.locator('.card').press('Enter');await page.getByText('Photo · 1 of 2',{exact:true}).waitFor();let original=page.waitForEvent('download');await page.getByText('Download original',{exact:true}).click();assert.deepEqual(fs.readFileSync(await (await original).path()),png);await click('Next');await page.getByText('Voice · 2 of 2',{exact:true}).waitFor();assert.equal(await page.locator('audio').count(),1);original=page.waitForEvent('download');await page.getByText('Download original',{exact:true}).click();assert.deepEqual(fs.readFileSync(await (await original).path()),wav);await page.keyboard.press('Escape');assert(await page.locator('.card').evaluate(e=>document.activeElement===e));
+ await page.locator('.card').press('Enter');
+ assert.equal(await page.locator('.items button').count(),2);
+ assert.equal(await page.locator('article').count(),0);
+ await snap('overview-320');
+ await page.locator('.items button').first().press('Enter');await page.getByText('Photo · 1 of 2',{exact:true}).waitFor();let original=page.waitForEvent('download');await page.getByText('Download original',{exact:true}).click();assert.deepEqual(fs.readFileSync(await (await original).path()),png);await click('Next');await page.getByText('Voice · 2 of 2',{exact:true}).waitFor();assert.equal(await page.locator('audio').count(),1);original=page.waitForEvent('download');await page.getByText('Download original',{exact:true}).click();assert.deepEqual(fs.readFileSync(await (await original).path()),wav);await page.keyboard.press('Escape');assert(await page.locator('.card').evaluate(e=>document.activeElement===e));
  await page.locator('#device').selectOption('');await click('Capture');await page.locator('textarea').fill('Local browser note');await page.getByRole('button',{name:'Save',exact:true}).press('Enter');await page.getByText('2 memories · 6 captures',{exact:true}).waitFor();const local=page.locator('.card').filter({hasText:'Local browser note'});assert.match(await local.innerText(),/This browser/);assert.equal(await local.locator('.previews').count(),0);assert.deepEqual(errors,[]);
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));await page.reload();await context.setOffline(true);await page.reload();await page.locator('[type=password]').fill(password);await click('Unlock');await page.getByText('2 memories · 6 captures',{exact:true}).waitFor();assert.match(await page.locator('.card').filter({hasText:'Local browser note'}).innerText(),/This browser/);assert(await page.evaluate(async()=> (await caches.keys()).some(k=>k.startsWith('recall-shell-')&&k.includes('-08-'))));
  console.log('PASS WEB-01 Today/Search navigation, Glance/Timeline, device context, direct capture choices, focused detail/keyboard, grouped settings light/dark at 320/375/414/1200, hashed shell08 offline reload');

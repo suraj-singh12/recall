@@ -23,6 +23,18 @@ import SwiftUI
         }
         settle(0.45)
     }
+    static func render(_ window: NSWindow, _ path: URL) throws {
+        guard let host = window.contentView, let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw Failure.invalid }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        guard let image = NSImage(data: rep.representation(using: .png, properties: [:])!) else { throw Failure.invalid }
+        let flat = NSImage(size: host.bounds.size)
+        flat.lockFocus()
+        NSColor.white.setFill()
+        host.bounds.fill()
+        image.draw(in: host.bounds)
+        flat.unlockFocus()
+        try NSBitmapImageRep(data: flat.tiffRepresentation!)?.representation(using: .png, properties: [:])?.write(to: path)
+    }
     static func main() throws {
         _ = NSApplication.shared
         let dir = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
@@ -50,6 +62,7 @@ import SwiftUI
         for i in 0...1 {
             click(w,810,36)
             guard let sheet = NSApp.windows.first(where: { $0 !== w && $0.isVisible && $0.frame.width == 480 }) else {fatalError("No capture sheet")}
+            try render(sheet, dir.appendingPathComponent("capture.png"))
             let controls = views(sheet.contentView!)
             let editor = controls.compactMap { $0 as? NSTextView }.first!
             sheet.makeFirstResponder(editor)
@@ -67,21 +80,36 @@ import SwiftUI
         key(w,"f",3,.command)
         let search = views(host).compactMap { $0 as? NSTextField }.first!
 
-        precondition(search.currentEditor() != nil)
+        precondition(search.currentEditor() != nil && model.searching && !model.browsingDay)
         search.currentEditor()?.insertText("東京")
         settle()
         precondition(model.visible.count == 1 && model.query == "東京")
-        click(w,330,230)
+        try render(w, dir.appendingPathComponent("search.png"))
+        click(w,330,250)
         precondition(model.selected == model.events[1].id)
         if let detail = NSApp.windows.first(where: { $0 !== w && $0.isVisible && $0.frame.width == 690 }) {
+            try render(detail, dir.appendingPathComponent("detail.png"))
+            let saved = dir.appendingPathComponent("original.txt")
+            model.chooseOutput = { _ in saved }
+            key(detail, "\u{f702}", 123)
+            click(detail, 320, 213)
+            let bytes = try Data(contentsOf: saved)
+            precondition(bytes == model.events[0].data)
+            model.chooseOutput = { _ in backup }
+            key(detail, "\u{f703}", 124)
             key(detail,"\u{1b}",53)
             settle(0.45)
         }
         precondition(model.selected == nil && model.query == "東京")
 
-        click(w,72,444)
+        click(w,72,493)
+        guard let settings = NSApp.windows.first(where: { $0 !== w && $0.isVisible && $0.frame.width == 430 }) else { fatalError("Settings missing") }
+        try render(settings, dir.appendingPathComponent("settings.png"))
+        let height = settings.contentView!.bounds.height
+        click(settings,86,height-85)
         precondition(FileManager.default.fileExists(atPath:backup.path))
-        click(w,72,482)
+        try render(settings, dir.appendingPathComponent("export.png"))
+        click(settings,72,settings.contentView!.bounds.height-68)
         precondition(model.vault == nil && model.query.isEmpty)
         print("PASS Command-F, Unicode search, detail, Escape, export, lock")
         func enter(_ field: NSSecureTextField) {
@@ -141,21 +169,47 @@ import SwiftUI
         precondition(file.target == note.id && file.data == original)
         print("PASS midnight refusal, explicit new destination, draft and attachment preserved")
         let active = fresh.vault!
-        let photo = active.library.capture(original, name:"fixture.png", mime:"image/png", kind:"Photo")
+        let image = try Data(contentsOf: dir.appendingPathComponent("capture.png"))
+        let photo = active.library.capture(image, name:"fixture.png", mime:"image/png", kind:"Photo")
         let voice = active.library.capture(original, name:"fixture.wav", mime:"audio/wav", kind:"Voice")
         try active.save([photo,voice])
         fresh.today()
         settle()
-        click(w,714,36)
+        try render(w, dir.appendingPathComponent("media.png"))
+        click(w,710,118)
+        precondition(!Calendar.current.isDateInToday(fresh.date) && fresh.visible.isEmpty)
+        click(w,853,118)
+        precondition(Calendar.current.isDateInToday(fresh.date))
+        click(w,790,302)
+        precondition(fresh.timeline)
+        try render(w, dir.appendingPathComponent("timeline.png"))
+        click(w,730,302)
+        precondition(!fresh.timeline)
+        click(w,320,225)
+        try render(w, dir.appendingPathComponent("focused.png"))
+        key(w," ",49)
+        precondition(fresh.selected == fresh.events[2].id)
+        guard let focused = NSApp.windows.first(where: { $0 !== w && $0.isVisible && $0.frame.width == 690 }) else { fatalError("Missing rail detail") }
+        key(focused,"\u{1b}",53)
+        settle(0.45)
+        print("PASS date arrows, Timeline, Glance, second rail target with keyboard activation")
+        click(w,679,44)
         precondition(fresh.media == "Voice" && fresh.visible.map(\.id) == [voice.id])
-        click(w,750,36)
+        click(w,310,250)
+        guard let playback = NSApp.windows.first(where: { $0 !== w && $0.isVisible && $0.frame.width == 690 }) else { fatalError("Missing voice detail") }
+        click(playback,320,157)
+        try render(playback, dir.appendingPathComponent("voice.png"))
+        key(playback,"\u{1b}",53)
+        settle(0.45)
+        click(w,714,44)
         precondition(fresh.media == "Photo" && fresh.visible.map(\.id) == [photo.id])
+        try render(w, dir.appendingPathComponent("photo.png"))
         fresh.query = "fixture.wav"
         precondition(fresh.visible.isEmpty)
         fresh.query = ""
         fresh.device = "unrelated"
         precondition(fresh.visible.isEmpty)
-        click(w,60,76)
+        click(w,60,94)
         precondition(fresh.media.isEmpty && fresh.device.isEmpty && fresh.browsingDay)
         print("PASS Mac media buttons, query and device intersection, Today reset")
     }

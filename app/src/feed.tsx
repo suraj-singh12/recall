@@ -38,7 +38,7 @@ function MemoryCard({
     <button type="button" className="card" id={"jump" + index} onClick={open}>
       <div className="card-heading">
         <strong>{content(first).slice(0, 120)}</strong>
-        <time>{captureTime(first, searching)}</time>
+        <time>{searching ? captureTime(first, true) : groupTime(items, false)}</time>
       </div>
       <div className="card-body">
         {(photos.length > 0 || voice) && (
@@ -52,6 +52,9 @@ function MemoryCard({
               </span>
             )}
           </div>
+        )}
+        {!photos.length && !voice && (
+          <span className="entry-preview"><Preview event={first} /></span>
         )}
         <small>{formats(items)}</small>
       </div>
@@ -195,6 +198,7 @@ export function Feed({
             <button
               key={group(g[0]!)}
               type="button"
+              aria-label={`Jump to ${groupTime(g, searching)} ${content(g[0]!).slice(0, 32)}, ${formats(g)}`}
               onClick={() => document.getElementById("jump" + i)?.focus()}
             >
               <time>{groupTime(g, searching)}</time>

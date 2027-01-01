@@ -1,17 +1,24 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { content, decode } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
 import { Button, deviceLabel, Preview, useBlob } from "./ui";
 import { Icon } from "./icons";
+const compact = matchMedia("(max-width: 740px)");
+function subscribe(callback: () => void) {
+  compact.addEventListener("change", callback);
+  return () => compact.removeEventListener("change", callback);
+}
 export function Detail({
   lib,
   items,
+  overview,
   index,
   setIndex,
   close,
 }: {
   lib: Library;
   items: CaptureEvent[];
+  overview: boolean;
   index: number;
   setIndex: (index: number) => void;
   close: () => void;
@@ -22,28 +29,49 @@ export function Detail({
     e.kind === "Voice" ? e.mime : "application/octet-stream",
   );
   const heading = useRef<HTMLElement>(null);
-  const previous = useRef(index);
-  useEffect(() => {
-    if (previous.current !== index) {
+  const narrow = useSyncExternalStore(subscribe, () => compact.matches);
+  const [listing, setListing] = useState(overview);
+  const list = useRef<HTMLDivElement>(null);
+  const scroll = useRef(0);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const showList = narrow && listing;
+  const previous = useRef({ index, showList });
+  useLayoutEffect(() => {
+    const changed = previous.current.index !== index || previous.current.showList !== showList;
+    if (showList && list.current) {
+      list.current.scrollTop = scroll.current;
+      opener.current?.focus({ preventScroll: true });
+    } else if (changed) {
       heading.current?.focus();
-      previous.current = index;
     }
-  }, [index]);
+    previous.current = { index, showList };
+  }, [index, showList]);
   return (
     <>
       <div className="detail">
-        <div className="items" aria-label="Captures in this memory">
+        <div ref={list} hidden={narrow && !showList} className="items" role="group" aria-label="Captures in this memory">
+          <h3>Captures ({items.length})</h3>
           {items.map((item, n) => (
             <Button
               key={item.id}
-              className={index === n ? "selected" : ""}
-              onClick={() => setIndex(n)}
+              className={!showList && index === n ? "selected" : ""}
+              aria-current={!showList && index === n ? "true" : undefined}
+              onClick={(event) => {
+                scroll.current = list.current?.scrollTop ?? 0;
+                opener.current = event.currentTarget;
+                setListing(false);
+                setIndex(n);
+              }}
             >
-              {content(item).slice(0, 64)}
+              <span className="entry-preview"><Preview event={item} /></span>
+              <span className="entry-copy">
+                <span>{content(item).slice(0, 64)}</span>
+                <small>{item.time} · {item.kind} · {deviceLabel(lib, item.device)}</small>
+              </span>
             </Button>
           ))}
         </div>
-        <article>
+        {!showList && <article key={e.id}>
           <small ref={heading} tabIndex={-1} className="detail-kind">
             {e.kind} · {index + 1} of {items.length}
           </small>
@@ -83,18 +111,24 @@ export function Detail({
           >
             <Icon name="file" /> Download original
           </a>
-        </article>
+        </article>}
       </div>
       <div className="row dialog-footer">
-        <Button onClick={close} icon="left" className="secondary">
-          Back
-        </Button>
-        {index > 0 && (
+        {narrow && !showList && overview ? (
+          <Button onClick={() => setListing(true)} icon="left" className="secondary">
+            Memory
+          </Button>
+        ) : (
+          <Button onClick={close} icon="left" className="secondary">
+            Back
+          </Button>
+        )}
+        {!showList && index > 0 && (
           <Button className="secondary" onClick={() => setIndex(index - 1)}>
             Previous
           </Button>
         )}
-        {index + 1 < items.length && (
+        {!showList && index + 1 < items.length && (
           <Button
             className="secondary"
             icon="right"
