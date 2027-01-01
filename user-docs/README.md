@@ -20,7 +20,7 @@ Open http://127.0.0.1:4174/ in current Chrome. This runs the real optimized prod
 
 1. Create a library with a unique passphrase of at least 12 characters. Losing it makes the data and backup unreadable.
 2. Choose Capture. Type or paste, choose files or stop a voice recording. Save as a new memory or select a memory from today. Wait for the saved receipt before closing. On a conflicting tab, preserve your input separately and reload to check what was saved.
-3. Use Today, the date picker, Glance and Timeline. Search across dates by word, file name or YYYY-MM-DD. Open a memory to review and download originals.
+3. Use Today, the date picker, Glance and Timeline. Search across dates by word, file name or YYYY-MM-DD. Open a memory to review and download originals. In the PR 26 trial on small screens, Today’s Glance opens the list of captures. Choose one and use Memory to return to the list, then Back to return to the day. Search and Timeline open the matching item directly.
 4. Under Settings, export an encrypted backup regularly and lock the library when finished. In a fresh browser profile open the same address, choose Restore encrypted backup and provide the file and original passphrase. Check counts and originals before relying on the backup.
 
 In Settings, choose Light, Dark or System under Appearance. System follows this device. The choice stays in this browser profile, outside the encrypted backup. If the browser blocks preferences, the choice lasts for this session.

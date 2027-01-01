@@ -1,6 +1,6 @@
 # Recall — repository handoff
 
-[RCL1 hands-on review](RCL1_MAC.md#hands-on-review) on dev 6e2fbfd verified Mac picker recovery, Windows tray and Explorer persistence, and Edge offline filters. Review the Mac rail and browser filter summary in [PR 26](https://github.com/suraj-singh12/recall/pull/26). Installed Edge passed eight filter selections on 26dbda1. Follow the [platform review plan](RCL1_MAC.md#platform-review-plan). Spoken tests are out of scope. RCL2 closed.
+1 January 2027 · [Draft PR 26](https://github.com/suraj-singh12/recall/pull/26) on dev base 6e2fbfd. [Browser review](RCL1_INTEGRATION.md#compact-memory-review) and [Mac review](RCL1_MAC.md#pr-26-local-comparison) passed the documented local checks on 3cb5cda. Review the candidate independently, check the revised browser shell in Edge and finish the [native platform comparisons](RCL1_MAC.md#platform-review-plan). Reuse earlier picker, Windows tray and Explorer evidence within its tested scope. Live screen reader trials excluded. RCL1 remains open and RCL2 closed.
 
 [Current browser and Mac qualification](RCL1_INTEGRATION.md) includes the React upgrade and native midnight test. Earlier evidence below applies to its original revision.
 
