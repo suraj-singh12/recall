@@ -1,0 +1,7 @@
+/* WebKitGTK has no visible calendar indicator on a collapsed date field. */
+@media (max-width: 740px) {
+  .feed-heading { grid-template-columns: minmax(0, 1fr); }
+  .date-controls { justify-self: start; }
+  .date-controls input { width: 128px; }
+  .date-controls input::-webkit-datetime-edit { display: inline-flex; }
+}

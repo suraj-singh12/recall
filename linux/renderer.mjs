@@ -11,6 +11,8 @@ function swap(code, pattern, replacement) {
 
 // Temporary Linux-only build adapter for the pinned renderer until #29 exposes injection.
 function adapt(code, id) {
+  if (id === resolve(root, "style.css"))
+    return code + readFileSync("webkit.css", "utf8");
   if (id === resolve(root, "library.mjs"))
     return swap(code, /async function validate[\s\S]*$/, "");
   if (id === resolve(root, "src/ui.tsx")) return swap(code, "This browser", "This device");
@@ -45,7 +47,7 @@ function adapt(code, id) {
   code = swap(code, /navigator\.serviceWorker[\s\S]*?unavailable\."\)\);/, "");
   code = swap(code, /Only in this browser[\s\S]*?everything here\./, "Stored on this device. Keep your passphrase and an encrypted backup.");
   code = swap(code, /browser\. Export regularly;[\s\S]*?your library\./, "Linux library. Export an encrypted backup regularly.");
-  code = swap(code, "const message = e instanceof", `if (e?.code === "stale") {
+  code = swap(code, "const message = e instanceof", `if (e?.code === "stale" || e?.code === "locked") {
           forget();
           authority.lock().catch(() => {});
           toast("Library changed. Unlock again to refresh.");

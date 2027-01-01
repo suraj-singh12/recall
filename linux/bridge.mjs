@@ -2,7 +2,9 @@ async function call(op, args = {}) {
   try {
     return await window.__TAURI__.core.invoke("authority", { action: { op, ...args } });
   } catch (error) {
-    throw Object.assign(Error(error.message ?? String(error)), { code: error.code ?? "storage" });
+    if (error?.code && typeof error.message === "string")
+      throw Object.assign(Error(error.message), { code: error.code });
+    throw Object.assign(Error("Native library unavailable. Reopen Recall."), { code: "storage" });
   }
 }
 

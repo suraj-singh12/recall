@@ -11,7 +11,7 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 const AAD: &[u8] = b"Recall.local.v1";
-const STALE: &str = "Library changed or locked. Reopen before continuing.";
+pub(super) const STALE: &str = "Library changed or locked. Reopen before continuing.";
 type Result<T> = std::result::Result<T, &'static str>;
 type Key = Zeroizing<[u8; 32]>;
 
@@ -304,7 +304,9 @@ pub fn execute(
             *state = Some(session)
         }
         other => {
-            let session = state.as_mut().ok_or(STALE)?;
+            let session = state
+                .as_mut()
+                .ok_or("Library locked. Unlock before continuing.")?;
             let mut library = session.library.clone();
             let current = session.revision();
             match other {
@@ -318,7 +320,7 @@ pub fn execute(
                 }
                 DeleteMemory { revision, root } if revision == current => library.delete(&root)?,
                 ExportBackup { revision } if revision == current => {
-                    return export(
+                    return platform::export(
                         dir,
                         &session.saved,
                         "Recall.recall",
@@ -327,7 +329,7 @@ pub fn execute(
                 }
                 ExportOriginal { revision, id } if revision == current => {
                     let e = library.events.iter().find(|e| e.id == id).ok_or(INVALID)?;
-                    return export(
+                    return platform::export(
                         dir,
                         &session.saved,
                         &e.name,
@@ -340,77 +342,6 @@ pub fn execute(
         }
     }
     Ok(state.as_ref().ok_or(STALE)?.snapshot())
-}
-
-fn export(dir: &Path, saved: &Envelope, name: &str, bytes: Vec<u8>) -> Result<serde_json::Value> {
-    use gtk::{prelude::*, ResponseType};
-    let filename = Path::new(name)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("Original")
-        .to_string();
-    let (tx, rx) = std::sync::mpsc::channel();
-    gtk::glib::MainContext::default().invoke(move || {
-        let dialog = gtk::FileChooserDialog::new(
-            Some("Save a copy"),
-            None::<&gtk::Window>,
-            gtk::FileChooserAction::Save,
-        );
-        dialog.add_buttons(&[
-            ("Cancel", ResponseType::Cancel),
-            ("Save", ResponseType::Accept),
-        ]);
-        dialog.set_current_name(&filename);
-        dialog.set_modal(true);
-        let path = if dialog.run() == ResponseType::Accept {
-            dialog.filename()
-        } else {
-            None
-        };
-        dialog.close();
-        let _ = tx.send(path);
-    });
-    write_export(dir, saved, rx.recv().map_err(|_| FAILURE)?, &bytes)
-}
-
-fn write_export(
-    dir: &Path,
-    saved: &Envelope,
-    path: Option<std::path::PathBuf>,
-    bytes: &[u8],
-) -> Result<serde_json::Value> {
-    let Some(dest) = path else {
-        return Ok("cancelled".into());
-    };
-    let lock = OpenOptions::new()
-        .write(true)
-        .open(dir.join("writer.lock"))
-        .map_err(|_| FAILURE)?;
-    lock.try_lock_exclusive()
-        .map_err(|_| "Library busy. Retry.")?;
-    let disk: Envelope =
-        serde_json::from_slice(&fs::read(dir.join("library.recall")).map_err(|_| FAILURE)?)
-            .map_err(|_| INVALID)?;
-    if &disk != saved {
-        return Err(STALE);
-    }
-    let parent = dest.parent().ok_or(FAILURE)?;
-    if parent
-        .canonicalize()
-        .map_err(|_| FAILURE)?
-        .starts_with(dir.canonicalize().map_err(|_| FAILURE)?)
-    {
-        return Err("Choose a location outside the library.");
-    }
-    let mut tmp = NamedTempFile::new_in(dest.parent().ok_or(FAILURE)?).map_err(|_| FAILURE)?;
-    tmp.write_all(&bytes).map_err(|_| FAILURE)?;
-    tmp.as_file().sync_all().map_err(|_| FAILURE)?;
-    tmp.persist_noclobber(&dest)
-        .map_err(|_| "Cannot save here. Choose a new filename.")?;
-    File::open(parent)
-        .and_then(|d| d.sync_all())
-        .map_err(|_| FAILURE)?;
-    Ok("saved".into())
 }
 
 #[cfg(test)]
@@ -443,15 +374,15 @@ mod tests {
         assert_eq!(saved, run(commit(batch.clone())).unwrap());
         let backup = transact(&dir, None, None).unwrap().unwrap();
         assert_eq!(
-            write_export(&dir, &backup, None, b"abc").unwrap(),
+            platform::write_export(&dir, &backup, None, b"abc").unwrap(),
             "cancelled"
         );
         let original = tmp.path().join("original");
         assert_eq!(
-            write_export(&dir, &backup, Some(original.clone()), b"abc").unwrap(),
+            platform::write_export(&dir, &backup, Some(original.clone()), b"abc").unwrap(),
             "saved"
         );
-        assert!(write_export(&dir, &backup, Some(original.clone()), b"def").is_err());
+        assert!(platform::write_export(&dir, &backup, Some(original.clone()), b"def").is_err());
         assert_eq!(fs::read(original).unwrap(), b"abc");
         assert!(run(ExportBackup {
             revision: initial.clone()
@@ -504,12 +435,41 @@ mod tests {
         })
         .unwrap();
         assert_eq!(deleted["library"]["events"], serde_json::json!([]));
-        assert!(write_export(&dir, &backup, Some(tmp.path().join("stale")), b"abc").is_err());
+        assert!(
+            platform::write_export(&dir, &backup, Some(tmp.path().join("stale")), b"abc").is_err()
+        );
         let restored = run(restore(Some(deleted["revision"].as_str().unwrap().into()))).unwrap();
         assert_eq!(restored["library"], saved["library"]);
         assert_ne!(restored["revision"], saved["revision"]);
         let copy = execute(&tmp.path().join("fresh"), &mut None, restore(None)).unwrap();
         assert_eq!(copy["library"]["events"], saved["library"]["events"]);
         assert_ne!(copy["library"]["device"], saved["library"]["device"]);
+    }
+}
+
+#[cfg(test)]
+mod vectors {
+    use super::*;
+    #[test]
+    fn reject_cross_account_or_day_without_writing() {
+        let batch = || serde_json::from_str::<Vec<Event>>(include_str!("../batch.json")).unwrap();
+        let library = |events| Library {
+            account: "a".into(),
+            device: "d".into(),
+            events,
+        };
+        let mut events = batch();
+        events[1].account = "other".into();
+        assert!(library(events).validate().is_err());
+        let mut events = batch();
+        events[1].target = Some("missing".into());
+        assert!(library(events).validate().is_err());
+        let mut events = batch();
+        events[1].at = "2027-01-02T00:00:00.000Z".into();
+        events[1].day = "2027-01-02".into();
+        events[1].time = "00:00".into();
+        assert!(library(events.clone()).validate().is_err());
+        events[1].target = None;
+        assert!(library(events).validate().is_ok());
     }
 }

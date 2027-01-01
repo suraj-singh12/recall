@@ -3,12 +3,9 @@ use fs2::FileExt;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
-    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
     path::Path,
 };
 use tauri::Manager;
-use tempfile::NamedTempFile;
 
 const FAILURE: &str =
     "Cannot verify library storage. Check permissions and free space, then reopen.";
@@ -40,56 +37,10 @@ impl Envelope {
 
 type Receipt = Result<Option<Envelope>, &'static str>;
 
-fn transact(dir: &Path, expected: Option<Envelope>, next: Option<Envelope>) -> Receipt {
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)
-        .map_err(|_| FAILURE)?;
-    let lock = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(0o600)
-        .open(dir.join("writer.lock"))
-        .map_err(|_| FAILURE)?;
-    lock.try_lock_exclusive()
-        .map_err(|_| "Library busy. Retry.")?;
-    let path = dir.join("library.recall");
-    let current = match File::open(&path) {
-        Ok(file) => {
-            if file.metadata().map_err(|_| FAILURE)?.len() > MAX {
-                return Err(INVALID);
-            }
-            let saved: Envelope =
-                serde_json::from_reader(std::io::BufReader::new(file.take(MAX + 1)))
-                    .map_err(|_| INVALID)?;
-            saved.validate()?;
-            Some(saved)
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(_) => return Err(FAILURE),
-    };
-    let Some(value) = next else {
-        return Ok(current);
-    };
-    value.validate()?;
-    if current.as_ref() != Some(&value) {
-        if current != expected {
-            return Err("Library changed. Reopen before saving.");
-        }
-        let mut tmp = NamedTempFile::new_in(dir).map_err(|_| FAILURE)?;
-        tmp.write_all(&serde_json::to_vec(&value).map_err(|_| INVALID)?)
-            .map_err(|_| FAILURE)?;
-        tmp.as_file().sync_all().map_err(|_| FAILURE)?;
-        tmp.persist(path).map_err(|_| FAILURE)?;
-    }
-    File::open(dir)
-        .and_then(|d| d.sync_all())
-        .map_err(|_| FAILURE)?;
-    Ok(Some(value))
-}
-
+#[cfg(target_os = "linux")]
+#[path = "linux.rs"]
+mod platform;
+use platform::transact;
 mod authority;
 type State = std::sync::Mutex<Option<authority::Session>>;
 
@@ -105,7 +56,10 @@ impl From<&'static str> for AuthorityError {
             "Conflicting retry." => "conflict",
             "Library changed or locked. Reopen before continuing."
             | "Library changed. Reopen before saving." => "stale",
-            INVALID | "Wrong passphrase or damaged backup. Nothing changed." => "invalid",
+            INVALID | "Restore requires an empty unlocked library or a fresh device." => "invalid",
+            "Wrong passphrase or damaged backup. Nothing changed." => "credentials",
+            "Library full. Export a backup." => "capacity",
+            "Library locked. Unlock before continuing." => "locked",
             _ => "storage",
         };
         Self { code, message }
