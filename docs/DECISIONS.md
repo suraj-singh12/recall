@@ -65,3 +65,7 @@ Use an encrypted, size-limited snapshot for this bounded browser trial. Keep pas
 ### D32 · Restore provenance and failed saves
 
 Keep existing capture origins when restoring into a fresh profile. Assign subsequent captures to that profile and apply device filters inside memory details. Distinguish stale writes from storage failure so a user can retry a failed save without first discarding input.
+
+### RCL1 · Midnight and search behavior
+
+Use the newest matching capture for grouped search while keeping Today chronological. Require an explicit new destination after an unsaved target expires. Preserve the identities and timestamps of a prepared retry. See [trial evidence](RCL1_INTEGRATION.md).

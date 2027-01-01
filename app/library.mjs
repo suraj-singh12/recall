@@ -23,9 +23,9 @@ export async function capture(
   mime,
   source,
   kind,
+  now = new Date(),
 ) {
   check(bytes.length > 0 && bytes.length <= 8 * 1024 * 1024);
-  const now = new Date();
   return {
     id: id(),
     account: library.account,

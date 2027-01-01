@@ -1,5 +1,7 @@
 # Recall — repository handoff
 
+[Current browser and Mac qualification](RCL1_INTEGRATION.md) includes the React upgrade and native midnight test. Earlier evidence below applies to its original revision.
+
 [RCL1-01 · Local browser trial](RCL1.md) and [RCL1-02 · Mac trial](RCL1_MAC.md) are integrated on `dev`. Full milestone acceptance remains open.
 
 [Accepted RCL0 findings on dev](RCL0_REVIEW.md) · Windows quick capture favors a native window. Share registration and Android phone tests remain deferred. No product release.

@@ -20,13 +20,13 @@ const server = http.createServer((req, res) => {
     mjs: "text/javascript",
   }[file.split(".").at(-1)];
   if (
-    !/^[a-z.]+$/.test(file) ||
+    !/^(?:[a-z.]+|assets\/[A-Za-z0-9._-]+)$/.test(file) ||
     !type ||
-    !fs.existsSync(path.join(__dirname, "..", file))
+    !fs.existsSync(path.join(__dirname, "..", "dist", file))
   )
     return res.writeHead(404).end();
   res.setHeader("Content-Type", type);
-  res.end(fs.readFileSync(path.join(__dirname, "..", file)));
+  res.end(fs.readFileSync(path.join(__dirname, "..", "dist", file)));
 });
 let ctx, page, base;
 const errors = [];

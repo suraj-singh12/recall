@@ -1,6 +1,34 @@
 import Foundation
 
 @main struct Checks {
+    static func searchAndDestinationChecks() throws {
+        let lib = Library()
+        func fixture(_ id: String, _ at: String, _ day: String, target: String? = nil) -> Event {
+            let bytes = Data("search 東京".utf8)
+            return Event(id: id, account: lib.account, device: lib.device, target: target,
+                at: at, day: day, time: "10:00", name: "Note", mime: "text/plain",
+                source: "Synthetic", kind: "Note", hash: digest(bytes), data: bytes)
+        }
+        let old = fixture("old", "2026-01-01T10:00:00Z", "2026-01-01")
+        let root = fixture("root", "2026-01-02T10:00:00Z", "2026-01-02")
+        let middle = fixture("middle", "2026-01-02T10:00:00.050Z", root.day)
+        let newest = fixture("a", "2026-01-02T10:00:00.100Z", root.day, target: root.id)
+        let equal = fixture("b", "2026-01-02T10:00:00.100Z", root.day)
+        let input = [old, root, middle, equal, newest]
+        let search = orderedCaptures(input.filter { $0.matches("東京") }, searching: true)
+        precondition(search == [newest, equal, middle, root, old])
+        let groups = Dictionary(grouping: search, by: \.group)
+        precondition(search.filter { groups[$0.group]?.first?.id == $0.id } == [newest, equal, middle, old])
+        precondition(orderedCaptures(input.filter { $0.day == root.day }, searching: false) == [root, middle, equal, newest])
+        var saved = lib
+        for event in input { try saved.append(event) }
+        precondition(saved.captureRoots(day: root.day) == [root, middle, equal])
+        precondition(saved.canCapture(to: root.id, day: root.day))
+        precondition(!saved.canCapture(to: root.id, day: "2026-01-03"))
+        precondition(saved.canCapture(to: "", day: "2026-01-03"))
+        print("PASS parsed search order, latest matching groups, stable Today order, stale destination guard")
+    }
+
     static func main() throws {
         let dir = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         let live = dir.appendingPathComponent("local.recall")
@@ -25,6 +53,7 @@ import Foundation
             print("PASS browser append reopened by Mac")
             return
         }
+        try searchAndDestinationChecks()
         let v = try Vault.unlock(live,password:password)
         let retry = try JSONDecoder().decode(Event.self,from:Data(contentsOf:dir.appendingPathComponent("retry.json")))
         try v.save([retry])
