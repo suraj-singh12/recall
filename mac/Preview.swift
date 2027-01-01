@@ -12,6 +12,8 @@ import SwiftUI
         let c = vault.library.capture(Data("Reading list".utf8),name:"Note",mime:"text/plain",kind:"Note")
         try vault.save([a,b,c])
         model.vault = vault
+        let groups = Dictionary(grouping: [a, b, c], by: \.group)
+        precondition(Feed.memoryRoots([a, b, c], groups: groups).map(\.id) == [a.id, c.id])
         for theme in [ColorScheme.light, .dark] {
             let view = LibraryView(model:model).frame(width: 980,height:580).background(.background).environment(\.colorScheme,theme)
             let host = NSHostingView(rootView: view.tint(Color(red:0.15,green:0.41,blue:0.33)))

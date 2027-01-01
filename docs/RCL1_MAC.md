@@ -38,3 +38,14 @@ Run the commands above with fresh output. The test script also compiles the Swif
 ## Remaining acceptance
 
 Physical VoiceOver, native file chooser interaction, actual low-space behavior, broader design parity, assistive hardware and distribution remain unverified. Global shortcut, voice recording, native sharing, full-text indexing, deletion, extensions and physical Windows/Android are outside this trial. No paid services, deployment, promotion or public binary. Roll back by closing the trial and reverting its source change. Preserve encrypted files and backups.
+
+## Hands-on review
+
+Integration base 6e2fbfd, 1 January 2027. Synthetic data only.
+
+- macOS 27.3 trial. Picker cancellation preserved the draft. Saving, quitting, reopening, exporting the original and restoring an encrypted backup into an empty profile preserved the note and file. The exported 24 bytes matched.
+- Windows. The coordinator dismissed the actual tray menu, opened Capture once, dropped one Explorer file and saved once. Windows verification found one picker file and one dropped file after restart, with both IDs and all 308 bytes unchanged.
+- Installed Edge passed offline combined filters in light and dark, Glance, Timeline, recovery, keyboard navigation and exposed control states. Search width, date controls, device labels, preview size and dark background differ from the baseline. Spoken output remains unverified.
+- Mac candidate supersedes the earlier minute grouping. Each visible memory has its own day rail target with capture summary. Today and Search expose selection, Capture has a green action style, and the header shows the weekday. VoiceOver count requests omit query text and are delayed until input settles. Verify real speech and keyboard navigation on the candidate before closing. No storage changes, migration, phone acceptance or promotion.
+
+Local evidence on this branch includes 980 × 580 light and dark synthetic renders, separate same-minute memory targets and six passing interaction groups at 890 × 580. The sandbox denied ancillary spelling services. Storage, cross-runtime backup and capacity checks passed on unchanged library code. The preview test checks distinct roots and append grouping. It does not assert spoken output.

@@ -12,7 +12,7 @@ The app stores its encrypted file under ~/Library/Application Support/Recall Mac
 
 ## Shortcuts and retry
 
-Use Command-F to search, Command-Return to save a capture, Escape to close a detail, Shift-Command-E to export a backup and Shift-Command-L to lock. Today's memories appear directly below New memory. Select the specific row to append. The time links above the cards jump to the first memory in each minute. A count in parentheses groups saves from that same minute.
+Use Command-F to search, Command-Return to save a capture, Escape to close a detail, Shift-Command-E to export a backup and Shift-Command-L to lock. Today's memories appear directly below New memory. Select the specific row to append. When a day has several memories, choose a row above the cards to jump to that memory. Each row shows the time and capture types. Even memories saved in the same minute have separate rows. Scroll within the list to see more.
 
 If a capture exceeds the size limit, edit the text or remove the attachment before trying again. An unknown file type is kept as an ordinary file. Choose Save original to copy it out.
 

@@ -149,12 +149,21 @@ struct LibraryView: View {
         }.buttonStyle(.plain).help(title).accessibilityLabel(title)
             .accessibilityAddTraits(active ? .isSelected : [])
     }
+    private func navigation(_ title: String, _ icon: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).fontWeight(active ? .semibold : .regular)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .background(active ? Color(red: 0.22, green: 0.58, blue: 0.42).opacity(0.20) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .contentShape(Rectangle())
+        }.accessibilityAddTraits(active ? .isSelected : [])
+    }
     private var workspace: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 20) {
                 Label("Recall", systemImage: "circle.hexagongrid").font(.title.bold())
-                Button { model.today() } label: { Label("Today", systemImage: "calendar") }
-                Button { searching = true } label: { Label("Search", systemImage: "magnifyingglass") }
+                navigation("Today", "calendar", active: model.browsingDay && Calendar.current.isDateInToday(model.date)) { model.today() }
+                navigation("Search", "magnifyingglass", active: !model.browsingDay) { searching = true }
                     .keyboardShortcut("f")
                 Spacer()
                 Button { model.write(nil, name: "Recall-" + localStamp(Date()) + ".recall") } label: {
@@ -173,14 +182,19 @@ struct LibraryView: View {
                     TextField("Find anything…", text: $model.query).accessibilityLabel("Search memories").focused($searching).textFieldStyle(.roundedBorder)
                     mediaButton("Voice", "Find voice recordings", "waveform")
                     mediaButton("Photo", "Find photos", "photo")
-                    Button { model.composing = true } label: { Label("Capture", systemImage: "plus") }
-                        .buttonStyle(.borderedProminent)
+                    Button { model.composing = true } label: {
+                        Label("Capture", systemImage: "plus").fontWeight(.semibold)
+                            .frame(width: 96, height: 26).foregroundStyle(.white)
+                            .background(Color(red: 0.15, green: 0.41, blue: 0.33), in: RoundedRectangle(cornerRadius: 8))
+                    }.buttonStyle(.plain)
                 }
                 HStack {
                     Text(model.browsingDay ? (Calendar.current.isDateInToday(model.date) ? "Today" : localStamp(model.date)) : "Search")
                         .font(.largeTitle.bold())
                     Spacer()
                     if model.browsingDay {
+                        Text(model.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                            .foregroundStyle(.secondary).lineLimit(1)
                         DatePicker("Date", selection: $model.date, in: ...Date(), displayedComponents: .date).labelsHidden()
                     }
                 }
@@ -198,6 +212,16 @@ struct LibraryView: View {
                     }.labelsHidden().pickerStyle(.segmented).frame(width: 165)
                 }
                 Feed(model: model)
+                    .task(id: [model.query, model.media, model.device]) {
+                        guard !model.browsingDay || !model.device.isEmpty else { return }
+                        do { try await Task.sleep(nanoseconds: 350_000_000) } catch { return }
+                        guard !Task.isCancelled, model.vault != nil, model.selected == nil,
+                              !model.composing, NSWorkspace.shared.isVoiceOverEnabled else { return }
+                        let count = model.visible.count
+                        let result = count == 1 ? "1 matching capture" : "\(count) matching captures"
+                        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                            userInfo: [.announcement: result, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+                    }
             }.padding(24)
         }
     }
@@ -212,6 +236,35 @@ struct Feed: View {
             let count = counts[key]?.count ?? 0
             return "\(count) " + key.lowercased() + (count == 1 ? "" : "s")
         }.joined(separator: " · ")
+    }
+    static func memoryRoots(_ items: [Event], groups: [String: [Event]]) -> [Event] {
+        items.filter { groups[$0.group]?.first?.id == $0.id }
+    }
+    private func railButton(_ first: Event, _ captures: [Event], jump: @escaping () -> Void) -> some View {
+        let end = captures.last?.time ?? first.time
+        let span: String = first.time == end ? first.time : first.time + "–" + end
+        let color: Color = scheme == .dark ? Color(red: 0.56, green: 0.79, blue: 0.65) : Color(red: 0.15, green: 0.41, blue: 0.33)
+        let types = summary(captures)
+        let label = "Jump to " + span + " " + String(first.label.prefix(32)) + ", " + types
+        return Button(action: jump) {
+            HStack {
+                Text(span).bold().monospacedDigit().foregroundStyle(color).frame(width: 110, alignment: .leading)
+                Text(types).lineLimit(1)
+                Spacer()
+            }.padding(.horizontal, 12).frame(height: 32).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel(label)
+    }
+    private func rail(_ roots: [Event], _ groups: [String: [Event]], _ scroll: ScrollViewProxy) -> some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(roots) { first in
+                    let captures = groups[first.group] ?? [first]
+                    railButton(first, captures) { scroll.scrollTo(first.id, anchor: .top) }
+                    if first.id != roots.last?.id { Divider().padding(.horizontal, 12) }
+                }
+            }
+        }.frame(height: CGFloat(min(3, roots.count) * 33))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.secondary.opacity(0.3)).allowsHitTesting(false))
     }
     private func card(_ event: Event, group: [Event]) -> some View {
         let timestamp = model.browsingDay ? event.time : "\(event.day) · \(event.time)"
@@ -245,7 +298,7 @@ struct Feed: View {
     var body: some View {
         let items = model.visible
         let groups = Dictionary(grouping: items, by: \.group)
-        let roots = items.filter { groups[$0.group]?.first?.id == $0.id }
+        let roots = Self.memoryRoots(items, groups: groups)
         let rows = model.timeline ? items : roots
         if rows.isEmpty {
             Spacer()
@@ -256,22 +309,7 @@ struct Feed: View {
                 .foregroundStyle(.secondary)
             ScrollViewReader { scroll in
                 if model.browsingDay && roots.count > 1 {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 12) {
-                            let minutes = Dictionary(grouping: roots, by: \.time)
-                            ForEach(minutes.keys.sorted(), id: \.self) { time in
-                                if let group = minutes[time], let first = group.first {
-                                    Button(group.count == 1 ? time : "\(time) (\(group.count))") {
-                                        scroll.scrollTo(first.id, anchor: .top)
-                                    }.buttonStyle(.plain)
-                                        .foregroundStyle(scheme == .dark
-                                            ? Color(red: 0.56, green: 0.79, blue: 0.65)
-                                            : Color(red: 0.15, green: 0.41, blue: 0.33))
-                                        .accessibilityLabel("Jump to " + time + " " + String(first.label.prefix(32)))
-                                }
-                            }
-                        }.padding(3)
-                    }.fixedSize(horizontal: false, vertical: true)
+                    rail(roots, groups, scroll)
                 }
                 ScrollView {
                 LazyVGrid(columns: [model.timeline ? GridItem(.flexible()) : GridItem(.adaptive(minimum: 230))], spacing: 12) {
