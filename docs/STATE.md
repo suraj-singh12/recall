@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. Prior Edge evidence covers the earlier browser only. Windows #18 and Android #16 still need native verification. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. [Windows rollover correction and Microsoft Edge](RCL1_WINDOWS_REVIEW.md) passed automated checks. [Android #16](RCL1-ANDROID-REVIEW.md) passed emulator checks. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
@@ -9,6 +9,8 @@
 | Product & UI | Design baseline accepted for feasibility | v6.3 static responsive web prototype; frozen in full under D24–D29. Only the owner may approve a successor |
 | Portable local primitives | 8 synthetic checks PASS on Linux x86_64 | [Receipt](../feasibility/probe-results.txt), [probe](../feasibility/probe.py) |
 | [Native Mac trial](RCL1_MAC.md) | Integrated trial | AppKit interactions with injected paths, 1,004-record limit test and isolated recovery passed. Physical assistive technology remains open. |
+| [Native Windows trial](RCL1_WINDOWS.md) | Trial, physical acceptance on hold | Shortcut and encrypted exchange passed. Verify notification-area selection, chooser and shell delivery. |
+| [Android](RCL1-ANDROID.md) | Emulator trial | 7 JVM, 10 emulator checkpoints, isolated backup control passed. TalkBack and phone deferred. |
 | Native shells | Conditional feasibility | Mac document-open and menu fixtures, Windows native quick capture and Android emulator proofs. See the review matrix. |
 | Browser-only / extension | Fixture scope | Chrome, Brave and Edge. Keep native and web-only retries separate. |
 | Sync & auth | Proposed only | No provider provisioned; zero-cost cap and tenant/key/recovery design gate |
@@ -28,7 +30,7 @@
 
 ## Next bounded action
 
-Verify Edge on an available supported host and follow the remaining Mac accessibility and file chooser checks. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
+Review the Windows draft against the pinned source and verify physical tray, picker and drop on the same build. Retain the remaining Mac accessibility and file chooser checks. Preserve native Windows capture, deferred Share and Android hardware checks and the original failed WebView result. Main promotion requires owner approval.
 
 ## Decisions and boundaries
 
@@ -63,3 +65,5 @@ Verify Edge on an available supported host and follow the remaining Mac accessib
 ## RCL1 integration · 31 December 2026
 
 [Browser merge](https://github.com/suraj-singh12/recall/commit/5526691c1014e6428d5a93924cefeb9388f1d886) followed by [Mac merge](https://github.com/suraj-singh12/recall/commit/6b9d8100300fe3f786b6e07c5d721ea8f2f93e8d). The resulting tree `1ac632887e4417966e0b00a1b86acbfd094d605b` exactly matched the tested combined tree. Local checks passed with four Node tests, Chrome 159 offline restart and recovery, Swift restart and exchange, synthetic AppKit actions with injected file paths, capacity refusal and all prototype checks. Reproduce with the [browser](RCL1.md) and [Mac](RCL1_MAC.md) commands, passing the integrated app/library.mjs to mac/test.sh. No deployment, main promotion or release.
+
+2026-12-31 · RCL1-03 from b36c741. Native 702d4b889998206a806c3eb226f0b8cd6e4df66e and tests a3846902c851ec6a835d6f026d1fea31425750f3. Physical Windows x64, synthetic WinForms, installed Edge and two-way archive exchange passed in the [recorded scope](RCL1_WINDOWS.md). Corrected filtered parent title exposure. Quick view 78,098,432 B median. Hold broader acceptance for real shell input and design review. No CI, merge or release.

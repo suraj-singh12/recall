@@ -9,6 +9,10 @@
 **Audience:** any developer or coding agent starting without prior conversation.  
 **Prepared:** 2026-12-30. This is a maintained entry point, not a replacement for the live tracker.
 
+[Native integration results](RCL1_INTEGRATION.md#native-integration-review) include the corrected Windows executable and production Edge check.
+
+[Android qualification](RCL1-ANDROID-REVIEW.md) covers emulator and isolated backup tests. See the [Android guide](../user-docs/ANDROID.md). Preserve the desktop backup if Android rejects an unsupported original.
+
 ## Start here
 
 1. Read [AGENTS.md](../AGENTS.md), then this handoff and [STATE.md](STATE.md).
@@ -44,6 +48,8 @@ The UX is the clarity of a premium native product: capture immediately, glance a
 | [user-docs](../user-docs/README.md) | Plain-language guide for owner/users; no engineering promises without acceptance |
 
 ## Next work
+
+[Windows RCL1-03 trial and earlier Edge results](RCL1_WINDOWS.md) · [Owner steps](../user-docs/WINDOWS_TRIAL.md). Review the private executable against the report hash. Verify notification-area selection, chooser and physical drop independently. Retain encrypted backups and do not repeat the completed synthetic run.
 
 Resume from [STATE](STATE.md) and [RCL0 review](RCL0_REVIEW.md). Reuse [the browser evidence](RCL1.md) and the completed Linux receipt. Reuse the linked platform results. The [Android physical procedure](../feasibility/rcl0/android/README.md) waits for an approved phone. No automatic worker restart or promotion.
 

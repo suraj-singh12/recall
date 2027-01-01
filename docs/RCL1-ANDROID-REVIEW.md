@@ -1,0 +1,23 @@
+# RCL1-04 · dependent review corrections (see runtime follow-up)
+
+This is a review-only stack on Android draft [#11](https://github.com/suraj-singh12/recall/pull/11), pinned at `0d8d6f808b77b42dc05ab355b9c8887d870b7615`. HQ owns integration, not a second Android workstream. No APK, build, emulator acceptance, release, deployment or CI in this increment. Existing #11 emulator results apply only to its original head. Keep the v6.3 prototype tree untouched.
+
+## Narrow changes
+
+- R02: original MainActivity.kt:443–472 hid today's roots behind an extra dialog. Capture now directly lists New memory and same-day roots in a bounded radio list, defaulting to New memory. The selected destination is retained on retry. Share and in-app capture use the same selector.
+- R02: original MainActivity.kt:477–486 froze an attempt for a stale destination before validation. If the selected root is no longer today's at the first Save, leave the note and URIs in the draft, refresh only the destination list, and require an explicit new choice. A single captured ZonedDateTime anchors all originals in a deliberate batch; prepared retry IDs/date/destination remain unchanged. Existing storage write semantics and event format are untouched.
+- R05: original MainActivity.kt:278–282,337–338 sorted ascending and reversed only the card list, so a group showed the oldest matching item. Search orders actual filtered captures by descending parsed Instant and ascending ID before grouping. Today retains chronological order. Search shows captured date/time and opens the actual selected hit.
+
+## Evidence and pending gates
+
+Static source review only. The cloud host has no Gradle, Kotlin compiler, Android SDK, adb, emulator or /dev/kvm; earlier official Gradle/JDK distribution probes timed out. No redundant toolchain downloads. The supplied unit tests cover actual Instant precision and deterministic ties, grouped representative ordering, same-day destination validation and frozen retry identity. Existing layout fixture now checks direct radio choices, default selection, bounded height and selected state; emulator share scenario verifies the existing root is visible *before* any destination interaction. No personal data.
+
+On the existing authorized disposable emulator/toolchain, HQ should reconcile #11 exact head, copy only the separately reviewed #12 qualification test/assets as documented, and execute targeted ModelTest, LayoutTest fixture and share scenario against the final stacked source (not the retained prior APK). Follow docs/RCL1-ANDROID.md. In particular repeat at 320/375/414/900 dp, check radio focus/TalkBack, exercise a synthetic stale target across midnight and unchanged draft/URIs, then choose New memory explicitly. Verify prepared retry after midnight retains original identities and timestamps. Native build/tests and physical acceptance remain **NOT RUN** for this correction. Do not claim M1 acceptance. Do not merge, deploy or touch the existing worker branch from this draft; HQ records the decision and authoritative tracker.
+
+## Runtime follow-up · 1 January 2027
+
+The [original emulator report](https://github.com/suraj-singh12/recall/blob/5f9438d40a7bc9d4c36f4b44b8c702973f48fc48/results/RCL1-ANDROID-review.md) supersedes the source-only status above. PR #16 at dd14615dac965b036d81f1dca838ea8fec9ccde2 has Android tree f9c4a0e43ef351f3872d75e74c18637b83967409. Debug APK SHA-256 aa8db67977f877545a76007ead835dfd43eaf6efd7593c63e1136fa01f73b06f. Test APK d04fa2ea5562a1a3427440fc5fd3af89e2e7e308fb19a37d83af57c6de45fada.
+
+Seven JVM checks passed, lint was clean, and ten emulator checkpoints passed on API 34 x86_64 including 320/375/414/900 dp layouts, offline reboot and keyboard selection. Additional checks exercised newest matching detail, retained text and two URIs after stale selection, explicit new destination and one retry result in the original group. The JVM assertions check replay identities. Screen interaction alone cannot prove internal IDs. TalkBack and a physical phone are outstanding.
+
+[Sequence 9](https://github.com/suraj-singh12/recall/blob/285bdc17e521f3ef8d6c597371a06806ff81448f/results/RCL1-ANDROID-review.md) passed one connected [backup conformance test](../qualification/rcl1-backup/README.md) with no skips. The isolated test tree 75a6829772ea2c0aeb217eb3d949264acc6e7362 added one test and two randomized inputs. The application APK hash stayed identical. The 3 MiB original was refused before writing and the original empty library reopened unchanged. The 4 KiB control restored identity, grouping and bytes, kept the receiving device ID, and survived replay and re-export. Generated inputs and binaries stay outside Git. This evidence covers the disposable emulator only.

@@ -69,3 +69,11 @@ Keep existing capture origins when restoring into a fresh profile. Assign subseq
 ### RCL1 · Midnight and search behavior
 
 Use the newest matching capture for grouped search while keeping Today chronological. Require an explicit new destination after an unsaved target expires. Preserve the identities and timestamps of a prepared retry. See [trial evidence](RCL1_INTEGRATION.md).
+
+### D33 · Windows local trial, 31 December 2026
+
+For this [bounded trial](RCL1_WINDOWS.md), keep one Windows resident with optional native views and one CNG-encrypted v1 file. Keep quick capture independent of WebView2. Preserve the failed WebView measurement. Device-filtered results must withhold parent titles recorded by other devices. This does not settle production storage, migration, auto-lock or installer decisions.
+
+### RCL1 · Cross-platform backup limits
+
+Each receiver validates the entire authenticated backup against its own limits before writing. Do not strip oversized originals or change the receiving device ID to make a restore fit. Keep the original library available. [Android emulator evidence](RCL1-ANDROID-REVIEW.md).
