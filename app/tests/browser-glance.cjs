@@ -54,6 +54,17 @@ async function test(){
   await photos.press('Enter');
   assert.equal(await photos.getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('.card strong').innerText(),'sample.png');
+  const status=page.locator('.feed-title [role=status]');
+  const checkScope=async (kind)=>{
+    assert.equal(await status.getAttribute('aria-atomic'),'true');
+    assert.equal(await status.textContent(),kind+'. 1 memory · 1 capture');
+    assert.equal(await status.evaluate(el=>el.childNodes.length),1);
+    assert.equal(await photos.getAttribute('aria-pressed'),String(kind==='Photos'));
+    assert.equal(await voice.getAttribute('aria-pressed'),String(kind==='Voice recordings'));
+  };
+  await checkScope('Photos');
+  await voice.press('Space');await checkScope('Voice recordings');
+  await photos.press('Enter');await checkScope('Photos');
   await page.getByLabel('Find anything').fill('voice.wav');
   assert.equal(await page.locator('.card').count(),0);
   await voice.press('Space');
@@ -76,6 +87,9 @@ async function test(){
   await click('Capture');assert.equal(await page.locator('input[name=target]').count(),2);assert(await page.getByLabel('New memory').isChecked());assert(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));await snap('capture-'+width);await page.keyboard.press('Escape');
   await click('Settings');assert(await page.getByRole('heading',{name:'Data & privacy'}).isVisible());assert(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));await snap('settings-'+width);
   await click('Dark');assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await snap('settings-dark-'+width);await click('Close');await snap('today-dark-'+width);
+  await voice.press('Space');await checkScope('Voice recordings');
+  await photos.press('Enter');await checkScope('Photos');await click('Clear');
+  assert.equal(await status.textContent(),'1 memory · 5 captures');
   await click('Settings');await click('Light');await click('Close');
  }
  await page.setViewportSize({width:320,height:800});

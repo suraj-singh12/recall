@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-[RCL1 hands-on review](RCL1_MAC.md#hands-on-review) on dev 6e2fbfd verified Mac picker recovery, Windows tray and Explorer persistence, and Edge offline filters. Review the Mac rail changes on this branch. Verify live speech and resolve remaining visual differences before acceptance. RCL2 closed.
+[RCL1 hands-on review](RCL1_MAC.md#hands-on-review) on dev 6e2fbfd verified Mac picker recovery, Windows tray and Explorer persistence, and Edge offline filters. Review the Mac rail and browser filter summary in [PR 26](https://github.com/suraj-singh12/recall/pull/26). Narrator on dev announced indeterminate for both media toggles during dark mode checks. Repeat with the new summary, check Mac VoiceOver and resolve remaining visual differences before acceptance. RCL2 closed.
 
 **RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. [Windows rollover correction and Microsoft Edge](RCL1_WINDOWS_REVIEW.md) passed automated checks. [Android #16](RCL1-ANDROID-REVIEW.md) passed emulator checks. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
