@@ -27,7 +27,7 @@ open class Controls : Activity() {
     protected val wide get() = resources.configuration.screenWidthDp >= 720
     protected fun dp(value: Int) = (resources.displayMetrics.density * value + 0.5f).toInt()
 
-    protected fun box(fill: Int, border: Int = line, radius: Int = 10) = GradientDrawable().apply {
+    protected fun box(fill: Int, border: Int = line, radius: Int = 12) = GradientDrawable().apply {
         cornerRadius = dp(radius).toFloat()
         setColor(fill)
         setStroke(dp(1), border)
@@ -82,7 +82,7 @@ open class Controls : Activity() {
     }
 
     protected fun button(title: String, primary: Boolean = false, description: String? = null,
-                         click: () -> Unit) = Button(this).apply {
+                         click: Button.() -> Unit) = Button(this).apply {
         isAllCaps = false
         text = title
         textSize = if (title in listOf("‹", "›", "+", "×")) 24f else 14f
@@ -111,6 +111,45 @@ open class Controls : Activity() {
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         inputType = InputType.TYPE_CLASS_TEXT or if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD
             else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+    }
+
+    protected fun icon(resource: Int, color: Int = green) =
+        requireNotNull(getDrawable(resource)).mutate().apply { setTint(color) }
+
+    protected fun navigation(title: String, resource: Int, click: () -> Unit) =
+        button(title) { click() }.apply {
+            background = states(paper, paper)
+            setTextColor(muted)
+            textSize = 12f
+            setPadding(dp(4), dp(6), dp(4), dp(6))
+            setCompoundDrawablesWithIntrinsicBounds(null, icon(resource, muted), null, null)
+            compoundDrawablePadding = dp(4)
+        }
+
+    protected fun Button.highlight(active: Boolean) {
+        val color = if (active) green else muted
+        isSelected = active
+        setTextColor(color)
+        compoundDrawables[1]?.setTint(color)
+    }
+
+    protected fun thumbnail(event: Event, size: Int): ImageView =
+        preview(event, size) ?: ImageView(this).apply {
+            val resource = when (event.kind) {
+                "Voice" -> R.drawable.voice
+                "Link" -> R.drawable.link
+                "Note" -> R.drawable.note
+                else -> R.drawable.file
+            }
+            setImageDrawable(icon(resource))
+            scaleType = ImageView.ScaleType.CENTER
+            background = box(tint, tint)
+            minimumHeight = dp(44)
+        }
+
+    protected fun LinearLayout.divider(gap: Int = 0) {
+        addView(View(this@Controls).apply { setBackgroundColor(line) },
+            LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { topMargin = dp(gap) })
     }
 
     protected fun preview(event: Event, size: Int): ImageView? {

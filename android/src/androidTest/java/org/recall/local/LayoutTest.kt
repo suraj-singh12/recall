@@ -53,7 +53,7 @@ class LayoutTest {
                 val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
                 root.draw(Canvas(bitmap))
                 File(app.cacheDir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                for (button in views().filterIsInstance<Button>()) {
+                for (button in views().filterIsInstance<Button>().filter { it.visibility == View.VISIBLE }) {
                     assertTrue(button.text.isNotBlank() || !button.contentDescription.isNullOrBlank())
                     assertTrue(button.isFocusable)
                     assertTrue(button.text.toString(), button.left >= 0 && button.right <= (button.parent as View).width)
@@ -99,8 +99,40 @@ class LayoutTest {
                 views().filterIsInstance<TextView>().first { it.text.toString() == "Café 東京" }
                     .let { (it.parent.parent as View).performClick() }
             }
+            val compact = app.resources.configuration.screenWidthDp < 720
+            if (compact) {
+                awaitText("Captures (2)")
+                draw("overview")
+                runner.runOnMainSync {
+                    val link = views().filterIsInstance<TextView>().single { it.text.toString() == "https://example.invalid" }
+                    assertTrue((link.parent.parent as View).performClick())
+                }
+            }
             awaitText("Save original")
             draw("detail")
+            runner.runOnMainSync { activity.onBackPressed() }
+            if (compact) {
+                awaitText("Captures (2)")
+                runner.runOnMainSync { activity.onBackPressed() }
+            }
+            awaitText("Today")
+            runner.runOnMainSync {
+                val period = views().first { it.contentDescription?.startsWith("Jump to ") == true }
+                assertTrue(period.isFocusable && period.height >= 48 * app.resources.displayMetrics.density)
+                assertTrue(period.performClick())
+            }
+            awaitText("https://example.invalid")
+            draw("timeline")
+            runner.runOnMainSync {
+                views().filterIsInstance<Button>().single { it.text.toString() == "Settings" }.performClick()
+            }
+            awaitText("Backup and restore")
+            draw("settings")
+            runner.runOnMainSync {
+                views().filterIsInstance<Button>().single { it.text.toString() == "Backup and restore" }.performClick()
+            }
+            awaitText("Export encrypted backup")
+            draw("backup")
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
