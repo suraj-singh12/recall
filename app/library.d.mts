@@ -47,6 +47,7 @@ export function capture(
   now?: Date,
 ): Promise<CaptureEvent>;
 export function append(library: Library, event: CaptureEvent): boolean;
+export function withoutMemory(lib: Library, root: string): Library;
 export function group(event: CaptureEvent): string;
 export function content(event: CaptureEvent): string;
 export function matches(event: CaptureEvent, query: string): boolean;

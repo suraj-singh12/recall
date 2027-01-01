@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { content, decode } from "../library.mjs";
+import { content, decode, group } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
 import { Button, deviceLabel, Preview, useBlob } from "./ui";
 import { Icon } from "./icons";
@@ -15,15 +15,23 @@ export function Detail({
   index,
   setIndex,
   close,
+  busy,
+  remove,
+  download,
 }: {
   lib: Library;
   items: CaptureEvent[];
   overview: boolean;
   index: number;
   setIndex: (index: number) => void;
+  busy: boolean;
+  download: (event: CaptureEvent) => void;
+  remove: (root: string) => void;
   close: () => void;
 }) {
   const e = items[index]!;
+  const [confirming, setConfirming] = useState(false);
+  const returning = useRef(false);
   const uri = useBlob(
     e,
     e.kind === "Voice" ? e.mime : "application/octet-stream",
@@ -38,14 +46,39 @@ export function Detail({
   const previous = useRef({ index, showList });
   useLayoutEffect(() => {
     const changed = previous.current.index !== index || previous.current.showList !== showList;
-    if (showList && list.current) {
+    if (!confirming && returning.current) {
+      returning.current = false;
+      document.querySelector<HTMLButtonElement>("#modal .danger")?.focus();
+    } else if (showList && list.current) {
       list.current.scrollTop = scroll.current;
       opener.current?.focus({ preventScroll: true });
     } else if (changed) {
       heading.current?.focus();
     }
     previous.current = { index, showList };
-  }, [index, showList]);
+  }, [index, showList, confirming]);
+  if (confirming) {
+    const root = group(e);
+    const count = lib.events.filter((item) => group(item) === root).length;
+    return (
+      <section aria-labelledby="delete-title">
+        <h3 id="delete-title">Delete this entire memory?</h3>
+        <p>{e.day} · {content(e).slice(0, 64)}</p>
+        <p>
+          Permanently remove {count === 1 ? "1 capture" : `all ${count} captures`}
+          {" "}and attached files from this browser profile, including anything
+          hidden by filters. You can’t undo this. Other devices and previously
+          exported backups keep their copies.
+        </p>
+        <div className="row dialog-footer">
+          <Button autoFocus disabled={busy} className="secondary"
+            onClick={() => { returning.current = true; setConfirming(false); }}>Cancel</Button>
+          <Button disabled={busy} className="secondary danger"
+            onClick={() => remove(root)}>Delete permanently</Button>
+        </div>
+      </section>
+    );
+  }
   return (
     <>
       <div className="detail">
@@ -104,13 +137,16 @@ export function Detail({
               " bytes · SHA-256 " +
               e.hash}
           </details>
-          <a
+          <Button
             className="secondary original-download"
-            download={e.name}
-            href={uri || undefined}
+            disabled={busy}
+            onClick={() => download(e)}
           >
             <Icon name="file" /> Download original
-          </a>
+          </Button>
+          <Button className="secondary danger" onClick={() => setConfirming(true)}>
+            Delete memory
+          </Button>
         </article>}
       </div>
       <div className="row dialog-footer">

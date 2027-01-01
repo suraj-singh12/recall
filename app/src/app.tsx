@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   day,
+  decode,
   derive,
   empty,
   group,
@@ -8,6 +9,7 @@ import {
   open,
   seal,
   store,
+  withoutMemory,
 } from "../library.mjs";
 import type {
   CaptureEvent,
@@ -151,6 +153,9 @@ export function App() {
     [section, setSection] = useState<View>("today"),
     [mode, setMode] = useState<Mode>("Glance"),
     [device, setDevice] = useState("");
+  const channel = useRef<BroadcastChannel | null>(null);
+  const revision = useRef<Envelope | undefined>(undefined);
+  const invalid = useRef(false);
   const running = useRef(false),
     searchInput = useRef<HTMLInputElement>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -161,6 +166,7 @@ export function App() {
         const saved = await transact();
         if (alive) {
           setDb(() => transact);
+          revision.current = saved;
           setBox(saved);
           setStartup("");
         }
@@ -232,18 +238,80 @@ export function App() {
     setDevice("");
     setSection("today");
   }
+  async function persist(sealed: Envelope) {
+    if (!db || invalid.current) throw Error("Reload before saving.");
+    let saved: Envelope;
+    try {
+      saved = await db(box, sealed);
+    } catch (error) {
+      // A missed notification can first surface as a rejected stale write.
+      await current();
+      throw error;
+    }
+    revision.current = saved;
+    setBox(saved);
+    // Only a hint, sent after transaction completion. No vault data crosses tabs.
+    channel.current?.postMessage("changed");
+  }
+  async function current() {
+    if (!db || invalid.current || revision.current !== box) return false;
+    let message = "Library changed in another tab. Reload to unlock the latest version.";
+    try {
+      const stored = await db();
+      if (revision.current !== box || invalid.current) return false;
+      if (
+        stored?.iv === box?.iv &&
+        stored?.salt === box?.salt &&
+        stored?.version === box?.version &&
+        stored?.cipher === box?.cipher
+      ) return true;
+    } catch {
+      if (revision.current !== box) return false;
+      message = "Cannot verify local storage. Reload before continuing.";
+    }
+    invalid.current = true;
+    revision.current = undefined;
+    setStartup(message);
+    setDialog(null);
+    setKeys(undefined);
+    setLib(undefined);
+    setBox(undefined);
+    setFeedback("");
+    setNotice("");
+    resetView();
+    return false;
+  }
+  useEffect(() => {
+    if (!db || invalid.current) return;
+    const bus = typeof BroadcastChannel === "function"
+      ? new BroadcastChannel("recall-local-vault") : null;
+    channel.current = bus;
+    const check = () => { void current(); };
+    bus?.addEventListener("message", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    document.addEventListener("visibilitychange", check);
+    check();
+    return () => {
+      channel.current = null;
+      bus?.close();
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [db, box]);
   async function unlock(password: string, confirm: string) {
     if (!db) return;
     if (box) {
       const result = await open(box, password);
+      if (!(await current())) return;
       setLib(result.lib);
       setKeys(result.keys);
     } else {
       if (password !== confirm) throw Error("Passphrases do not match.");
       const fresh = empty(),
         secret = await derive(password);
-      const saved = await db(undefined, await seal(fresh, secret));
-      setBox(saved);
+      await persist(await seal(fresh, secret));
       setLib(fresh);
       setKeys(secret);
     }
@@ -260,8 +328,7 @@ export function App() {
     }
     const state = await open(next, password);
     state.lib.device = lib?.device ?? crypto.randomUUID();
-    const saved = await db(box, await seal(state.lib, state.keys));
-    setBox(saved);
+    await persist(await seal(state.lib, state.keys));
     setLib(state.lib);
     setKeys(state.keys);
     setDialog(null);
@@ -270,21 +337,22 @@ export function App() {
   }
   async function commit(next: Library, sealed: Envelope, first: CaptureEvent) {
     if (!db) throw Error("Local storage unavailable.");
-    const saved = await db(box, sealed);
-    setBox(saved);
+    await persist(sealed);
     setLib(next);
     resetView(first.day);
     setDialog(null);
     toast("Saved on this device");
   }
-  function exportBackup() {
-    if (!box) return;
+  async function download(event?: CaptureEvent) {
+    if (!box || !(await current())) return;
     const uri = URL.createObjectURL(
-      new Blob([JSON.stringify(box)], { type: "application/octet-stream" }),
+      new Blob([event ? decode(event.data) : JSON.stringify(box)], {
+        type: "application/octet-stream",
+      }),
     );
     const a = document.createElement("a");
     a.href = uri;
-    a.download = "Recall-" + today() + ".recall";
+    a.download = event ? event.name : "Recall-" + today() + ".recall";
     a.click();
     setTimeout(() => URL.revokeObjectURL(uri), 1000);
   }
@@ -407,7 +475,19 @@ export function App() {
           ) : dialog.kind === "detail" && lib ? (
             <Detail
               lib={lib}
+              download={(event) => run(() => download(event))}
               items={dialog.items}
+              busy={busy}
+              remove={(root) => run(async () => {
+                if (!db || !keys) throw Error("Local storage unavailable.");
+                const next = withoutMemory(lib, root);
+                await persist(await seal(next, keys));
+                setLib(next);
+                if (!next.events.some((item) => item.device === device)) setDevice("");
+                setDialog(null);
+                toast("Memory deleted from this browser");
+                requestAnimationFrame(() => searchInput.current?.focus());
+              })}
               overview={dialog.overview}
               index={dialog.index}
               setIndex={(index) => setDialog({ ...dialog, index })}
@@ -445,7 +525,8 @@ export function App() {
                   <Button
                     icon="file"
                     className="secondary"
-                    onClick={exportBackup}
+                    disabled={busy}
+                    onClick={() => run(() => download())}
                   >
                     Export encrypted backup
                   </Button>
@@ -459,6 +540,7 @@ export function App() {
                     </Button>
                   )}
                   <Button
+                    disabled={busy}
                     icon="lock"
                     className="secondary"
                     onClick={() => {
