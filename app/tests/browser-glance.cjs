@@ -29,7 +29,7 @@ async function test(){
  await page.setViewportSize({width:1200,height:800});await page.clock.setFixedTime(new Date(root.day+'T12:00:00Z'));await page.goto(base);
  if(process.env.GATE_ONLY){
   await page.evaluate(()=>{const derive=crypto.subtle.deriveKey.bind(crypto.subtle);crypto.subtle.deriveKey=async(...args)=>{window.gateBusy=true;await new Promise(r=>window.finishGate=r);return derive(...args)};const put=IDBObjectStore.prototype.put;window.gateWrites=0;IDBObjectStore.prototype.put=function(...args){window.gateWrites++;return put.apply(this,args)}});
-  for(const input of await page.locator('[type=password]').all())await input.fill(password);
+  for (const i of [0, 1]) await page.locator('[type=password]').nth(i).fill(password);
   await click('Create library');await page.waitForFunction(()=>window.gateBusy);
   const restore=page.getByRole('button',{name:'Restore encrypted backup',exact:true});console.log('Restore during create disabled:',await restore.isDisabled());assert(await restore.isDisabled());
   await restore.evaluate(button=>button.click());assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.evaluate(()=>window.gateWrites),0);
@@ -37,7 +37,7 @@ async function test(){
  }
 
  if(process.env.EMPTY_STATE_ONLY){
-  for(const input of await page.locator('[type=password]').all())await input.fill(password);await click('Create library');await click('Search');await page.getByText('No captures in this library yet.',{exact:true}).waitFor();await click('Today');await click('Settings');
+  for (const i of [0, 1]) await page.locator('[type=password]').nth(i).fill(password);await click('Create library');await click('Search');await page.getByText('No captures in this library yet.',{exact:true}).waitFor();await click('Today');await click('Settings');
  }
  await click('Restore encrypted backup');
  await page.locator('dialog input[type=file]').setInputFiles({name:'fixture.recall',mimeType:'application/octet-stream',buffer:Buffer.from(JSON.stringify(box))});await page.getByLabel('Backup passphrase').fill(password);await click('Restore');await page.getByText('1 memory · 5 captures',{exact:true}).waitFor({timeout:5000}).catch(async error=>{console.log(await page.locator('body').innerText(),errors);throw error;});

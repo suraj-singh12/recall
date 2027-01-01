@@ -47,6 +47,7 @@ import UniformTypeIdentifiers
     @Published var selected: String?
     @Published var timeline = false
     let url: URL
+    var captureClock: () -> Date = { Date() }
     var chooseInput: () -> URL? = {
         let panel = NSOpenPanel()
         return panel.runModal() == .OK ? panel.url : nil
@@ -280,7 +281,7 @@ struct Capture: View {
                 if file != nil {
                     Button("Remove attachment") { file = nil }
                 }
-                let captureDay = pending.first?.day ?? localStamp(Date())
+                let captureDay = pending.first?.day ?? localStamp(model.captureClock())
                 let roots = model.events.filter { $0.target == nil && $0.day == captureDay }
                 Text("Save to").font(.headline)
                 ScrollView {
@@ -314,7 +315,7 @@ struct Capture: View {
         guard let vault = model.vault else { return }
         do {
             if pending.isEmpty {
-                let lib = vault.library, now = Date()
+                let lib = vault.library, now = model.captureClock()
                 guard targetConfirmed && lib.canCapture(to: target, day: localStamp(now)) else {
                     errorText = targetConfirmed
                         ? "That memory is from a previous day. Choose a destination to save your draft."

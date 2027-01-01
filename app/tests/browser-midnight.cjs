@@ -33,7 +33,7 @@ async function test() {
   context=await chromium.launchPersistentContext(path.join(temp,'profile'),{executablePath:process.env.CHROME,headless:true,acceptDownloads:true,timezoneId:'UTC'});
   page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await fixed('2027-01-01T23:59:50Z'); await page.goto(base);
-  for(const input of await page.locator('[type=password]').all()) await input.fill(pass);
+  for (const i of [0, 1]) await page.locator('[type=password]').nth(i).fill(pass);
   await click('Create library'); await click('Capture'); await page.locator('textarea').fill('yesterday root'); await click('Save'); await see('Saved on this device');
   const before=await exported(); assert.equal(before.events.length,1);
   await click('Capture'); await page.locator('textarea').fill('midnight retained draft');

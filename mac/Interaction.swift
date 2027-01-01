@@ -115,5 +115,30 @@ import SwiftUI
         precondition(!fresh.composing && fresh.events.count == 3)
         precondition(fresh.events.last?.data == original && fresh.events.last?.name == "sample.bin")
         print("PASS file attachment and original bytes")
+
+        // Advance the capture clock only. Keep the real machine clock untouched.
+        click(w,810,36)
+        guard let draft = NSApp.windows.first(where: { $0 !== w && $0.isVisible && $0.frame.width == 480 }),
+              let editor = views(draft.contentView!).compactMap({ $0 as? NSTextView }).first else {
+            fatalError("Missing midnight draft")
+        }
+        draft.makeFirstResponder(editor)
+        editor.insertText("Keep overnight", replacementRange:NSRange(location:0,length:0))
+        settle()
+        click(draft,75,194)
+        click(draft,70,draft.contentView!.bounds.height-90)
+        let tomorrow = Calendar.current.date(byAdding:.day, value:1, to:Date())!
+        fresh.captureClock = { tomorrow }
+        key(draft,"\r",36,.command)
+        precondition(fresh.composing && fresh.events.count == 3 && editor.string == "Keep overnight")
+        key(draft,"\r",36,.command)
+        precondition(fresh.composing && fresh.events.count == 3)
+        click(draft,70, draft.contentView!.bounds.height-118)
+        key(draft,"\r",36,.command)
+        precondition(!fresh.composing && fresh.events.count == 5)
+        let note = fresh.events[3], file = fresh.events[4]
+        precondition(note.day == localStamp(tomorrow) && note.target == nil && note.data == Data("Keep overnight".utf8))
+        precondition(file.target == note.id && file.data == original)
+        print("PASS midnight refusal, explicit new destination, draft and attachment preserved")
     }
 }
