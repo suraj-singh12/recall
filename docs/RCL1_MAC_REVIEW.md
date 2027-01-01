@@ -1,5 +1,7 @@
 # RCL1-02 · Mac search and capture destination review correction
 
+[Current browser and Mac qualification](RCL1_INTEGRATION.md) includes the React upgrade and native midnight test. Earlier evidence below applies to its original revision.
+
 Source-only draft from integrated dev `b36c741c09404b08b4e991b33878f87e5b1c20b1`. HQ owns integration. This is not an independent Mac development workstream. Original integrated browser/Mac acceptance evidence applies only to its tested revision. No AppKit/macOS runtime, Swift compiler, build, CI, installation, deployment, release or M1 acceptance in this increment.
 
 ## Narrow changes

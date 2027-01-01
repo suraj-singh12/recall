@@ -1,4 +1,4 @@
-> **WEB-02 dependent branch:** build the React/TypeScript/Vite app before running the browser tests below. See [WEB-02 receipt and commands](RCL1_WEB02.md). Historical RCL1-01 evidence below remains unchanged.
+> **WEB-02 browser trial:** build the React/TypeScript/Vite app before running the browser tests below. See [WEB-02 receipt and commands](RCL1_WEB02.md). Historical RCL1-01 evidence below remains unchanged.
 
 # RCL1-01 · Reliable local memory
 

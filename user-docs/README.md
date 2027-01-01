@@ -2,9 +2,11 @@
 
 [RCL1-01 · Local browser trial](../docs/RCL1.md) and [RCL1-02 · Mac trial](MAC_TRIAL.md) are integrated on `dev`. Full milestone acceptance remains open.
 
+If the day changes while you are writing, keep your draft and choose New memory or a destination for today when prompted. Retry a pending save directly to avoid creating a second capture.
+
 ## Try the browser library with sample data
 
-From this WEB-02 review branch, use Node 22.12 or newer (Node 24 verified). In the repository root:
+From dev, use Node 22.12 or newer (Node 24 verified). In the repository root:
 
 ```sh
 npm --prefix app ci --ignore-scripts --no-audit --no-fund

@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. Edge still requires a supported host. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
+**RCL0 accepted on dev.** [Evidence](RCL0_REVIEW.md). RCL1 trials integrated through [browser #7](https://github.com/suraj-singh12/recall/pull/7) and [Mac #8](https://github.com/suraj-singh12/recall/pull/8). Linux evidence closed for the pinned Chromium run. [React and Mac corrections](RCL1_INTEGRATION.md) passed local trial checks. Prior Edge evidence covers the earlier browser only. Windows #18 and Android #16 still need native verification. No release. The [frozen v6.3 prototype](../prototype/README.md) remains authoritative.
 
 ## Status
 
