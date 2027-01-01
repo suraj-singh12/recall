@@ -27,6 +27,24 @@ class VoiceClipTest {
         assertArrayEquals(samples, bytes.copyOfRange(44, bytes.size))
     }
 
+    @Test fun mixedAttachmentsShareOneLimitAndRetryIdentity() {
+        val clip = voiceClip(byteArrayOf(1, 2))
+        assertEquals(4 * MiB, attachmentBudget(8, null))
+        assertThrows(IllegalArgumentException::class.java) { attachmentBudget(8, clip) }
+        val remaining = attachmentBudget(7, clip)
+        assertEquals(4 * MiB, remaining + clip.bytes.size)
+        assertThrows(IllegalArgumentException::class.java) {
+            ByteArray(remaining + 1).inputStream().bounded(remaining)
+        }
+        val lib = Library()
+        val file = Original("one", "text/plain", "Files", "File", byteArrayOf(9))
+        val batch = lib.prepare(listOf(file, clip), null)
+        val saved = lib.append(batch)
+        assertEquals(saved, saved.append(batch))
+        assertEquals(listOf("File", "Voice"), saved.events.map { it.kind })
+        assertEquals(batch.first().id, batch.last().target)
+    }
+
     @Test fun boundedCompleteFramesOnly() {
         assertTrue(voiceClip(ByteArray(MAX_PCM)).bytes.size <= ORIGINAL_LIMIT)
         for (length in listOf(0, 3, MAX_PCM + 2)) {

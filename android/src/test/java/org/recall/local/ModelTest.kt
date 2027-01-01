@@ -21,6 +21,9 @@ class ModelTest {
         assertEquals(lib.copy(events = listOf(unrelated)), after)
         assertArrayEquals(decode(unrelated.data), decode(after.events.single().data))
         assertEquals(3, before.events.size)
+        assertNull(after.currentOriginal(child))
+        assertNull(before.currentOriginal(child.copy(name = "changed")))
+        assertArrayEquals(decode(unrelated.data), after.currentOriginal(unrelated))
     }
 
     @Test fun replayAndDeliberateRepeat() {

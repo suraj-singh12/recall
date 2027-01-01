@@ -44,7 +44,7 @@ private class Session {
     var backupUri: Uri? = null
 
     fun clearDraft() {
-        recorder?.stop()
+        recorder?.stop(false)
         recorder = null
         voice = null
         draft = ""
@@ -63,12 +63,18 @@ class MainActivity : Controls() {
     private var listScroll: ScrollView? = null
     private var searchField: EditText? = null
     private val audio = VoicePreview()
+    private var foreground = false
     private var resumedOnce = false
 
     internal override val activeRecording get() = session.recorder
 
     private fun recordVoice() {
         if (session.page != Page.CAPTURE || session.recorder != null || session.attempt != null) return
+        if (!foreground || shared || session.voice != null) return
+        if (session.files.size >= 8) {
+            session.message = "Up to 8 attachments including voice."
+            return render()
+        }
         session.message = ""
         lateinit var recorder: VoiceCapture
         recorder = VoiceCapture(this) { clip ->
@@ -85,11 +91,11 @@ class MainActivity : Controls() {
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
         if (code != 14 || session.page != Page.CAPTURE) return
-        if (results.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) recordVoice()
-        else {
-            session.message = "Microphone denied. Type a note or attach audio."
-            render()
-        }
+        // Permission can return after a pause or recreation. Only a foreground tap starts audio.
+        session.message = if (results.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+            "Microphone ready. Tap Record voice to start."
+        else "Microphone denied. Type a note or attach audio."
+        render()
     }
 
     override fun onCreate(state: Bundle?) {
@@ -104,6 +110,7 @@ class MainActivity : Controls() {
         session = retained ?: Session()
         session.owner = this
         if (retained != null) {
+            resumedOnce = true
             render()
             return
         }
@@ -124,13 +131,16 @@ class MainActivity : Controls() {
     }
 
     override fun onPause() {
+        foreground = false
         audio.stop()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        if (resumedOnce && session.page == Page.HOME && !session.working) load()
+        foreground = true
+        if (resumedOnce && !session.working && session.page in
+            listOf(Page.HOME, Page.DETAIL, Page.OVERVIEW, Page.SETTINGS)) load()
         resumedOnce = true
     }
 
@@ -141,9 +151,16 @@ class MainActivity : Controls() {
     }
 
     private fun load() {
+        val selected = session.library?.events?.find { it.id == session.selected }
         session.library = null
         work("Cannot open the encrypted library. Try again after unlocking.", { store.read() }) {
             session.library = it
+            if (session.page in listOf(Page.DETAIL, Page.OVERVIEW) &&
+                (selected == null || selected !in it.events)) {
+                session.page = Page.HOME
+                session.selected = ""
+                session.message = "This capture is no longer available."
+            }
             render()
         }
     }
@@ -703,6 +720,8 @@ class MainActivity : Controls() {
                 }.apply { isEnabled = editable }, 8)
             }
         }
+        if (session.voice != null || session.files.isNotEmpty() && !shared)
+            put(label("Up to 8 attachments · 2 MiB each · 4 MiB total including voice", 13, muted), 6)
         session.files.forEach { put(label(it.lastPathSegment ?: "Attachment", 14, muted, lines = 2), 6) }
         put(label("Save to · This device", 14, ink, true), 16)
         fun option(root: Event) = root.time + " · " + root.content.take(48)
@@ -772,7 +791,7 @@ class MainActivity : Controls() {
         }
         work("Could not save. Check access, destination and size limits.", {
             val attempt = session.attempt ?: current.prepare(
-                originals(contentResolver, text, files, shared) + listOfNotNull(voice), destination, now
+                originals(contentResolver, text, files, shared, voice), destination, now
             ).also { session.attempt = it }
             store.commit(attempt)
         }) {
@@ -889,7 +908,11 @@ class MainActivity : Controls() {
         try {
             if (requestCode == ATTACH) {
                 val picked = streams(data)
-                require(picked.isNotEmpty() && session.files.size + picked.size <= 8)
+                require(picked.isNotEmpty())
+                if (session.files.size + picked.size + (if (session.voice != null) 1 else 0) > 8) {
+                    session.message = "Up to 8 attachments including voice. No files added."
+                    return render()
+                }
                 session.files = session.files + picked
                 render()
                 return
@@ -901,12 +924,22 @@ class MainActivity : Controls() {
                 render()
                 return
             }
-            val bytes = if (requestCode == EXPORT) requireNotNull(output)
-                else decode(library.events.first { it.id == session.selected }.data)
+            require(requestCode == EXPORT || requestCode == ORIGINAL)
+            val selected = if (requestCode == ORIGINAL)
+                library.events.first { it.id == session.selected } else null
             work("Could not finish writing. Discard the incomplete file.", {
-                requireNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
-            }) {
-                session.message = "File saved"
+                val latest = if (selected != null) store.read() else null
+                val bytes = if (selected == null) requireNotNull(output) else latest?.currentOriginal(selected)
+                if (bytes != null)
+                    requireNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                latest to (bytes != null)
+            }) { (latest, saved) ->
+                if (latest != null) session.library = latest
+                if (!saved) {
+                    session.selected = ""
+                    session.page = Page.HOME
+                }
+                session.message = if (saved) "File saved" else "Capture changed. No original written."
                 render()
             }
         } catch (_: Exception) {

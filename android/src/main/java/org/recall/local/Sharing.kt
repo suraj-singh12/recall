@@ -21,7 +21,7 @@ fun streams(intent: Intent): List<Uri> {
     return uris
 }
 
-fun originals(resolver: ContentResolver, text: String, files: List<Uri>, shared: Boolean): List<Original> {
+fun originals(resolver: ContentResolver, text: String, files: List<Uri>, shared: Boolean, voice: Original? = null): List<Original> {
     val result = mutableListOf<Original>()
     if (text.isNotBlank()) {
         val kind = if (Regex("https?://\\S+", RegexOption.IGNORE_CASE).matches(text)) "Link" else "Note"
@@ -29,7 +29,7 @@ fun originals(resolver: ContentResolver, text: String, files: List<Uri>, shared:
         require(bytes.size <= 32768)
         result.add(Original("capture.txt", "text/plain", if (shared) "Android Share" else "Android input", kind, bytes))
     }
-    var remaining = 4 * MiB
+    var remaining = attachmentBudget(files.size, voice)
     for (uri in files) {
         require(uri.scheme == "content")
         var name = uri.lastPathSegment ?: "Attachment"
@@ -55,5 +55,6 @@ fun originals(resolver: ContentResolver, text: String, files: List<Uri>, shared:
         val method = if (shared) "Android Share" else "Android Files"
         result.add(Original(name, mime, "$method · $uri", kind, bytes))
     }
+    if (voice != null) result.add(voice)
     return result
 }

@@ -14,3 +14,9 @@ internal fun voiceClip(pcm: ByteArray): Original {
         .putShort(2).putShort(16).put("data".toByteArray()).putInt(pcm.size).put(pcm)
     return Original("Voice.wav", "audio/wav", "Android microphone", "Voice", wav.array())
 }
+
+internal fun attachmentBudget(files: Int, voice: Original?): Int {
+    require(files in 0..8 && (voice == null || files < 8))
+    require(voice == null || (voice.kind == "Voice" && voice.bytes.size in 1..ORIGINAL_LIMIT))
+    return 4 * MiB - (voice?.bytes?.size ?: 0)
+}
