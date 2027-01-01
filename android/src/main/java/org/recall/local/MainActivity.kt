@@ -16,7 +16,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 
-private enum class Page { HOME, CAPTURE, DETAIL, BACKUP }
+private enum class Page { HOME, CAPTURE, OVERVIEW, DETAIL, SETTINGS, BACKUP }
 
 private class Session {
     var library: Library? = null
@@ -25,6 +25,9 @@ private class Session {
     var device: String? = null
     var query = ""
     var timeline = false
+    var origin = ""
+    var fromOverview = false
+    var adding = false
     var selected = ""
     var scrollY = 0
     var voice: Original? = null
@@ -59,6 +62,7 @@ class MainActivity : Controls() {
     private val shared get() = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
     private var listScroll: ScrollView? = null
     private var searchField: EditText? = null
+    private val audio = VoicePreview()
     private var resumedOnce = false
 
     internal override val activeRecording get() = session.recorder
@@ -119,6 +123,11 @@ class MainActivity : Controls() {
         load()
     }
 
+    override fun onPause() {
+        audio.stop()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
         if (resumedOnce && session.page == Page.HOME && !session.working) load()
@@ -158,7 +167,14 @@ class MainActivity : Controls() {
     }
 
     private fun show(page: Page) {
-        if (session.page == Page.HOME) session.scrollY = listScroll?.scrollY ?: 0
+        if (session.page == Page.HOME) {
+            session.scrollY = listScroll?.scrollY ?: 0
+            session.origin = when (page) {
+                Page.CAPTURE -> "capture"
+                Page.SETTINGS -> "settings"
+                else -> session.selected
+            }
+        }
         currentFocus?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
         session.message = ""
         session.page = page
@@ -171,13 +187,15 @@ class MainActivity : Controls() {
             session.working -> return
             session.page == Page.CAPTURE -> {
                 session.clearDraft()
-                if (shared) finish() else show(Page.HOME)
+                if (shared) finish() else show(if (session.adding) Page.OVERVIEW else Page.HOME)
+                session.adding = false
             }
-            session.page == Page.DETAIL -> show(Page.HOME)
+            session.page == Page.DETAIL -> show(if (session.fromOverview) Page.OVERVIEW else Page.HOME)
+            session.page == Page.OVERVIEW || session.page == Page.SETTINGS -> show(Page.HOME)
             session.page == Page.BACKUP -> {
                 session.output = null
                 session.backupUri = null
-                show(Page.HOME)
+                show(Page.SETTINGS)
             }
             session.query.isNotEmpty() -> {
                 session.query = ""
@@ -208,8 +226,9 @@ class MainActivity : Controls() {
     }
 
     private fun render() {
-        val margin = if (wide) 24 else 12
-        val maxWidth = if (session.page == Page.CAPTURE || session.page == Page.BACKUP) 540 else 1080
+        audio.stop()
+        val margin = if (wide) 24 else 16
+        val maxWidth = if (session.page in listOf(Page.CAPTURE, Page.SETTINGS, Page.BACKUP)) 540 else 1080
         val side = maxOf(dp(margin), (resources.displayMetrics.widthPixels - dp(maxWidth)) / 2)
         val frame = column().apply { setPadding(side, dp(margin), side, dp(margin)) }
         if (Build.VERSION.SDK_INT >= 35) {
@@ -232,10 +251,25 @@ class MainActivity : Controls() {
             session.library == null -> frame.put(button("Try again") { load() })
             session.page == Page.CAPTURE -> frame.put(scroll(capture()))
             session.page == Page.BACKUP -> frame.put(scroll(backup()))
+            session.page == Page.SETTINGS -> frame.put(scroll(settings()))
+            session.page == Page.OVERVIEW -> frame.put(overview())
             session.page == Page.DETAIL -> frame.put(detail())
             else -> home(frame)
         }
         setContentView(frame)
+        val target = when (session.page) {
+            Page.HOME -> session.origin
+            Page.OVERVIEW -> session.selected
+            else -> ""
+        }
+        if (session.page == Page.HOME && session.library != null && !session.working) session.origin = ""
+        if (target.isNotEmpty()) frame.post {
+            val origin = frame.findViewWithTag<View>(target)
+            if (!frame.isInTouchMode) origin?.requestFocus()
+            else if (session.page == Page.OVERVIEW && origin != null) {
+                origin.requestRectangleOnScreen(android.graphics.Rect(0, 0, origin.width, origin.height), true)
+            }
+        }
     }
 
     private fun EditText.listen(change: (String) -> Unit) {
@@ -248,12 +282,36 @@ class MainActivity : Controls() {
 
     private fun home(frame: LinearLayout) {
         val body = column()
-        val search = input("Find anything…").apply {
+        val today = navigation("Today", R.drawable.calendar) {
+            session.date = LocalDate.now()
+            session.query = ""
+            session.scrollY = 0
+            render()
+        }
+        val search = input("Find anything…")
+        val find = navigation("Search", R.drawable.search) {
+            search.requestFocus()
+            getSystemService(InputMethodManager::class.java).showSoftInput(search, 0)
+        }
+        val clear = button("×", description = "Clear search") {
+            search.text.clear()
+            search.requestFocus()
+        }
+        fun updateNavigation() {
+            today.highlight(session.query.isBlank())
+            find.highlight(session.query.isNotBlank())
+            clear.visibility = if (session.query.isEmpty()) View.GONE else View.VISIBLE
+        }
+        updateNavigation()
+        search.apply {
             setSingleLine()
+            setCompoundDrawablesWithIntrinsicBounds(icon(R.drawable.search, muted), null, null, null)
+            compoundDrawablePadding = dp(8)
             setText(session.query)
             setSelection(length())
             listen {
                 session.query = it
+                updateNavigation()
                 session.scrollY = 0
                 listScroll?.scrollTo(0, 0)
                 results(body)
@@ -261,32 +319,27 @@ class MainActivity : Controls() {
         }
         searchField = search
         frame.put(row().apply {
-            put(ImageView(this@MainActivity).apply {
+            if (wide) put(ImageView(this@MainActivity).apply {
                 setImageResource(R.drawable.recall)
                 adjustViewBounds = true
-                contentDescription = if (wide) null else "Recall"
             }, size = 32)
             if (wide) put(heading("Recall"), 8)
-            put(search, if (wide) 24 else 12, grow = true)
-            put(button(if (wide) "+  Capture" else "+", true, "Capture a memory") { show(Page.CAPTURE) }, 8)
+            put(search, if (wide) 24 else 0, grow = true)
+            put(clear, 4)
+            put(button(if (wide) "+  Capture" else "+", true, "Capture a memory") { show(Page.CAPTURE) }.apply { tag = "capture" }, 8)
         })
         val scroller = scroll(body)
         listScroll = scroller
         frame.put(scroller, 12, true)
         results(body)
         scroller.post { scroller.scrollTo(0, session.scrollY) }
+        frame.divider(4)
         frame.put(row().apply {
-            put(button("Today") {
-                session.date = LocalDate.now()
-                session.query = ""
-                session.scrollY = 0
-                render()
-            }, grow = true)
-            put(button("Search") {
-                search.requestFocus()
-                getSystemService(InputMethodManager::class.java).showSoftInput(search, 0)
-            }, 4, true)
-            put(button("Backup") { show(Page.BACKUP) }, 4, true)
+            put(today, grow = true)
+            put(find, 4, true)
+            put(navigation("Settings", R.drawable.settings) {
+                show(Page.SETTINGS)
+            }.apply { tag = "settings" }, 4, true)
         }, 8)
     }
 
@@ -325,58 +378,133 @@ class MainActivity : Controls() {
                     isEnabled = current < LocalDate.now()
                     if (!isEnabled) alpha = 0.4f
                 }, 4)
-                put(button("Date", description = "Pick date") { pickDate() }, 4)
+                put(button("", description = "Pick date") { pickDate() }.apply {
+                    setCompoundDrawablesWithIntrinsicBounds(icon(R.drawable.calendar), null, null, null)
+                    setPadding(dp(14), 0, dp(14), 0)
+                }, 4)
             }
         })
         val count = if (groups.size == 1) "1 memory" else "${groups.size} memories"
         put(label("$count · ${events.size} " + if (events.size == 1) "capture" else "captures", 13, muted), 2)
         if (events.isNotEmpty() && !searching) {
-            val rail = column(10).apply { background = box(surface) }
-            events.groupBy { it.time.take(2).toInt() / 6 }.values.forEachIndexed { index, period ->
-                if (index > 0) rail.addView(View(this@MainActivity).apply { setBackgroundColor(line) }, -1, dp(1))
+            val rail = column(4).apply { background = box(surface) }
+            events.groupBy { period(it) }.values.forEachIndexed { index, entries ->
+                if (index > 0) rail.divider()
                 rail.put(row().apply {
-                    minimumHeight = dp(36)
-                    put(label(range(period), 12, green, true), size = 94)
-                    put(label(kinds(period), 13, muted), 4, true)
+                    minimumHeight = dp(48)
+                    setPadding(dp(8), dp(4), dp(8), dp(4))
+                    put(label(range(entries), 12, green, true), size = 96)
+                    put(label(kinds(entries), 13, muted), 4, true)
+                    background = states(surface, surface)
+                    isFocusable = true
+                    contentDescription = "Jump to ${period(entries.first())}, ${range(entries)}, ${kinds(entries)}"
+                    setOnClickListener {
+                        session.timeline = true
+                        results(body)
+                        jumpTo(body, entries.first())
+                    }
                 })
             }
             put(rail, 12)
         }
         val devices = library.events.map { it.device }.distinct()
         val choices = listOf("All devices") + devices.map(::deviceName)
-        val filters = row()
+        val compact = resources.configuration.screenWidthDp < 360 || resources.configuration.fontScale > 1.15f
+        val filters = if (compact) column() else row()
+        val modes = row().apply { background = box(field) }
         filters.put(button(session.device?.let(::deviceName) ?: "All devices") {
             AlertDialog.Builder(this@MainActivity).setTitle("Device").setItems(choices.toTypedArray()) { _, i ->
                 session.device = devices.getOrNull(i - 1)
                 results(body)
             }.show()
-        }, grow = true)
+        }, grow = !compact)
         listOf("Glance", "Timeline").forEachIndexed { i, mode ->
             val active = session.timeline == (i == 1)
-            filters.put(button(mode) {
+            modes.put(button(mode) {
                 session.timeline = i == 1
                 results(body)
             }.apply {
                 isSelected = active
-                if (active) {
-                    background = states(tint, tint)
-                    setTextColor(green)
+                background = if (active) states() else states(field, field)
+                val color = if (active) ink else muted
+                setTextColor(color)
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+                if (resources.configuration.screenWidthDp >= 400) {
+                    val resource = if (i == 0) R.drawable.glance else R.drawable.timeline
+                    setCompoundDrawablesWithIntrinsicBounds(icon(resource, color), null, null, null)
+                    compoundDrawablePadding = dp(4)
                 }
-            }, 4)
+            }, grow = compact)
         }
+        filters.put(modes, 8)
         put(filters, 12)
         if (events.isEmpty()) {
             put(label(if (searching) "No matching captures" else "No memories for this day", 16, muted, true), 24)
             return@with
         }
-        val cards = if (session.timeline) events.map { listOf(it) } else groups.values.toList()
-        val ordered = cards
-        if (wide && !session.timeline) {
-            for (pair in ordered.chunked(2)) put(row().apply {
+        if (session.timeline) {
+            if (!searching) put(hourRail(body, events), 8)
+            var last = ""
+            for (event in events) {
+                val section = if (searching) event.day else period(event)
+                if (section != last) put(label(section, 14, muted, true), 12)
+                last = section
+                put(captureRow(event) { open(event, false) }, 8)
+            }
+        } else if (wide) {
+            for (pair in groups.values.chunked(2)) put(row().apply {
                 put(card(pair.first()), grow = true)
                 put(pair.getOrNull(1)?.let(::card) ?: View(this@MainActivity), 12, true)
-            }, 10)
-        } else ordered.forEach { put(card(it), 10) }
+            }, 12)
+        } else groups.values.forEach { put(card(it), 12) }
+    }
+
+    private fun period(event: Event) = when (event.time.take(2).toInt()) {
+        in 0..5 -> "Night"
+        in 6..11 -> "Morning"
+        in 12..17 -> "Afternoon"
+        else -> "Evening"
+    }
+
+    private fun jumpTo(body: LinearLayout, event: Event) {
+        body.post {
+            val target = body.findViewWithTag<View>(event.id) ?: return@post
+            listScroll?.scrollTo(0, target.top)
+            if (!target.isInTouchMode) target.requestFocus()
+        }
+    }
+
+    private fun hourRail(body: LinearLayout, events: List<Event>) = row().apply {
+        val hour = label("", 13, green, true)
+        put(hour, size = 64)
+        put(SeekBar(this@MainActivity).apply {
+            max = 23
+            minimumHeight = dp(48)
+            contentDescription = "Jump to hour"
+            progressTintList = android.content.res.ColorStateList.valueOf(green)
+            thumbTintList = progressTintList
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
+                    hour.text = getString(R.string.timeline_hour, value)
+                    if (user && !bar.isPressed) jump(value)
+                }
+
+                private fun jump(value: Int) {
+                    jumpTo(body, events.firstOrNull { it.time.take(2).toInt() >= value } ?: events.last())
+                }
+
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = jump(bar.progress)
+            })
+            progress = events.first().time.take(2).toInt()
+            hour.text = getString(R.string.timeline_hour, progress)
+        }, grow = true)
+    }
+
+    private fun open(event: Event, grouped: Boolean) {
+        session.selected = event.id
+        session.fromOverview = grouped && !wide
+        show(if (session.fromOverview) Page.OVERVIEW else Page.DETAIL)
     }
 
     private fun range(rows: List<Event>, descending: Boolean = false): String {
@@ -388,6 +516,7 @@ class MainActivity : Controls() {
     private fun card(events: List<Event>): LinearLayout {
         val event = events.first()
         return column(12).apply {
+            tag = event.id
             background = states()
             isFocusable = true
             put(row().apply {
@@ -396,36 +525,76 @@ class MainActivity : Controls() {
             })
             put(row().apply {
                 val photo = events.firstOrNull { it.kind == "Photo" }
-                val image = photo?.let { preview(it, 64) }
-                put(image ?: label(event.kind, 12, green, true, 1).apply {
-                    background = box(tint, tint)
-                    gravity = Gravity.CENTER
-                    minHeight = dp(44)
-                }, size = if (image == null) 52 else 68)
+                put(thumbnail(photo ?: event, 68), size = if (photo == null) 44 else 76)
                 put(column().apply {
-                    val description = events.drop(1).firstOrNull()?.content ?: event.name
-                    if (description != event.content) put(label(description, 13, muted, lines = 2))
+                    val description = event.content.substringAfter('\n', "").trim().ifEmpty {
+                        events.drop(1).firstOrNull { it.kind == "Note" }?.content ?: ""
+                    }
+                    if (description.isNotBlank()) put(label(description, 13, muted, lines = 2))
                     put(label(kinds(events), 13, green, true), 4)
                 }, 10, true)
             }, 8)
+            divider(8)
             val prefix = if (session.query.isBlank()) "" else event.day + " · "
             put(row().apply {
                 put(label(prefix + events.map { deviceName(it.device) }.distinct().joinToString(" · "),
                     12, muted, lines = 2), grow = true)
                 put(label("›", 18, muted).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
             }, 6)
-            setOnClickListener {
-                session.selected = event.id
-                show(Page.DETAIL)
-            }
+            setOnClickListener { open(event, true) }
         }
+    }
+
+    private fun captureRow(item: Event, click: () -> Unit) = row().apply {
+        tag = item.id
+        background = states()
+        isFocusable = true
+        minimumHeight = dp(64)
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        put(label(item.time, 12, muted), size = 52)
+        put(thumbnail(item, 44), size = 44)
+        put(column().apply {
+            put(label(item.content.substringBefore('\n').ifBlank { item.kind }, 15, ink, true, 2))
+            put(label("${deviceName(item.device)} · ${item.kind}", 12, muted), 4)
+        }, 8, true)
+        put(label("›", 20, muted), 8)
+        setOnClickListener { click() }
+    }
+
+    private fun members(event: Event) = library.events.filter {
+        it.group == event.group && (session.device == null || it.device == session.device)
+    }
+
+    private fun overview(): LinearLayout = column().apply {
+        val event = library.events.first { it.id == session.selected }
+        val group = members(event)
+        put(row().apply {
+            put(button("‹ Back") { onBackPressed() })
+            put(label("Memory", 18, ink, true), 8, true)
+            if (library.canCaptureTo(event.group, LocalDate.now().toString())) {
+                put(button("+ Add", true) {
+                    session.adding = true
+                    session.target = event.group
+                    show(Page.CAPTURE)
+                })
+            }
+        })
+        put(scroll(column().apply {
+            put(label(group.first().content.substringBefore('\n').ifBlank { event.kind }, 21, ink, true, 2), 16)
+            put(label(event.day, 13, muted), 4)
+            put(label("Captures (${group.size})", 15, ink, true), 20)
+            group.forEach { item ->
+                put(captureRow(item) {
+                    session.selected = item.id
+                    show(Page.DETAIL)
+                }.apply { if (item == event) background = states(surface, green) }, 8)
+            }
+        }), 8, true)
     }
 
     private fun detail(): LinearLayout {
         val event = library.events.first { it.id == session.selected }
-        val group = library.events.filter {
-            it.group == event.group && (session.device == null || it.device == session.device)
-        }
+        val group = members(event)
         val index = group.indexOf(event)
         fun select(item: Event) {
             session.selected = item.id
@@ -436,6 +605,9 @@ class MainActivity : Controls() {
             put(label(event.kind, 13, green, true))
             put(label(event.content, 19, ink, true).apply { setTextIsSelectable(true) }, 8)
             preview(event, 320)?.let { put(it, 12) }
+            if (event.kind == "Voice") {
+                put(button(getString(R.string.play_audio)) { audio.toggle(this, event) }, 12)
+            }
             put(label("${event.day} · ${event.time} · ${deviceName(event.device)}", 14, muted), 16)
             put(label(event.source, 13, muted), 8)
             put(label("${event.mime} · ${decode(event.data).size} bytes", 13, muted), 4)
@@ -445,14 +617,14 @@ class MainActivity : Controls() {
         }
         return column().apply {
             put(row().apply {
-                put(button("‹ Back") { show(Page.HOME) })
+                put(button("‹ Back") { onBackPressed() })
                 put(label("Memory", 20, ink, true), 12, true)
                 put(label("${index + 1} of ${group.size}", 13, muted))
             })
             if (wide) {
                 val items = column()
                 group.forEach { item ->
-                    items.put(button(item.time + "   " + item.content.take(50)) { select(item) }.apply {
+                    items.put(captureRow(item) { select(item) }.apply {
                         if (item == event) background = states(tint)
                     }, 6)
                 }
@@ -471,7 +643,7 @@ class MainActivity : Controls() {
     private fun capture(): LinearLayout = column(12).apply {
         background = box(surface)
         put(row().apply {
-            put(heading("Capture a memory"), grow = true)
+            put(heading("Capture a memory").apply { textSize = 20f }, grow = true)
             put(button("×", description = "Cancel capture") { onBackPressed() }, 4)
         })
         val editable = session.attempt == null
@@ -515,10 +687,12 @@ class MainActivity : Controls() {
             for ((target, title) in choices) {
                 val control = RadioButton(this@MainActivity).apply {
                     id = View.generateViewId()
+                    buttonTintList = android.content.res.ColorStateList.valueOf(green)
                     text = title
                     setTextColor(ink)
                     minHeight = dp(48)
                     maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     isEnabled = editable
                     isFocusable = true
                 }
@@ -533,7 +707,20 @@ class MainActivity : Controls() {
                 }
             }
         }
-        addView(scroll(destinations), LinearLayout.LayoutParams(-1,
+        val picker = object : ScrollView(this@MainActivity) {
+            override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN &&
+                    (canScrollVertically(-1) || canScrollVertically(1))) {
+                    parent.requestDisallowInterceptTouchEvent(true)
+                }
+                return super.onInterceptTouchEvent(event)
+            }
+        }
+        picker.addView(destinations)
+        picker.post { picker.findViewById<View>(destinations.checkedRadioButtonId)?.let { option ->
+            if (option.bottom > picker.height) picker.scrollTo(0, option.bottom - picker.height)
+        } }
+        addView(picker, LinearLayout.LayoutParams(-1,
             dp(minOf(160, 48 * (roots.size + 1)))).apply { topMargin = dp(6) })
         put(label("No title, folder or tag required.", 13, muted), 8)
         put(button(if (editable) "Save memory" else "Retry save", true) { save() }, 16)
@@ -569,6 +756,7 @@ class MainActivity : Controls() {
                 Toast.makeText(this, "Saved locally", Toast.LENGTH_SHORT).show()
                 finish()
             } else {
+                session.adding = false
                 session.date = LocalDate.now()
                 session.device = null
                 session.query = ""
@@ -578,6 +766,17 @@ class MainActivity : Controls() {
                 render()
             }
         }
+    }
+
+    private fun settings(): LinearLayout = column().apply {
+        put(row().apply {
+            put(heading("Settings"), grow = true)
+            put(button("Back") { onBackPressed() })
+        })
+        divider(12)
+        put(label("Data and privacy", 16, ink, true), 20)
+        put(label("This device · ${library.events.size} captures", 14, muted), 8)
+        put(button("Backup and restore") { show(Page.BACKUP) }, 16)
     }
 
     private fun backup(): LinearLayout = column(12).apply {
@@ -614,7 +813,8 @@ class MainActivity : Controls() {
             }, 12)
         } else {
             if (library.events.isEmpty()) put(button("Restore encrypted backup") { pickDocument(RESTORE, false) }, 12)
-            val password = input("Passphrase · 12+ characters", true)
+            put(label("Use at least 12 characters", 14, ink, true), 16)
+            val password = input("Passphrase", true)
             val repeat = input("Confirm passphrase", true)
             put(password, 16)
             put(repeat, 8)
