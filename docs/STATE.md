@@ -77,3 +77,7 @@ Maintain the following open issues until each scope is fully proven. Merge revie
 
 
 2027-01-02 · Owner authorized partial M1 dev integration and continuing the three platform workstreams, with open issue evidence and no compromise on the prototype. [#26 merged](https://github.com/suraj-singh12/recall/commit/d9aee1a6c06885adec5a44f83a97af556bc3fa51); no app release, hosting, sync or native Linux acceptance claim. Keep the original reference byte-identical.
+
+### Desktop Linux M1 · #30 · 2 January 2027 IST
+
+[Native qualification](RCL1_LINUX.md) and [synthetic user trial](../user-docs/LINUX.md). Branch feature/rcl-c-linux-m1, base 9edaaf6ba5327194048b10a6064d09bdccc59c2f, source 863a7f0d5b441d8939b83e8ca86a6330dac0b113. Debian 13 amd64 Tauri/Rust IPC, one encrypted v1 library, offline extracted package, GTK recovery and byte equality evidence by source. Unsigned candidate only. Above memory target. Shared injection, independent installation and full parity remain open. Resume with #29 adapter coordination through #30 and retain the same PR until reviewed. No M2 gate or release.
