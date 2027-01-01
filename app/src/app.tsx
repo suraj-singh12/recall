@@ -7,14 +7,15 @@ import { Brand } from "./icons";
 import { BrowserContext, Button, Modal } from "./ui";
 import { Feed, Navigation, Toolbar } from "./feed";
 import type { MediaFilter, Mode, View } from "./feed";
-import { Capture } from "./capture";
+import { Capture, type Draft } from "./capture";
 import { Detail } from "./detail";
 const modes = ["Light", "Dark", "System"] as const;
 type Appearance = (typeof modes)[number];
 const preference = "recall.appearance";
 const today = () => day(new Date());
 type Dialog =
-  | { kind: "capture" | "settings" | "restore" }
+  | { kind: "settings" | "restore" }
+  | { kind: "capture"; resumed?: Draft }
   | { kind: "detail"; items: CaptureEvent[]; index: number; overview: boolean };
 function initialAppearance(): Appearance {
   try {
@@ -26,11 +27,13 @@ function initialAppearance(): Appearance {
   return "System";
 }
 function Gate({
+  paused,
   box,
   busy,
   unlock,
   restore,
 }: {
+  paused: boolean;
   box: boolean;
   busy: boolean;
   unlock: (pass: string, confirm: string) => void;
@@ -43,10 +46,17 @@ function Gate({
     <section className="gate">
       <Brand />
       <h1>{box ? "Unlock your library" : "Create a local library"}</h1>
-      <p>
-        Only on this device. Keep your passphrase and an encrypted
-        backup. Clearing local data can erase everything here.
-      </p>
+      {paused ? (
+        <p role="status">
+          Library changed in another tab. Unlock this library to review your draft.
+          Reloading or closing this tab discards it. Unfinished recordings cannot be recovered.
+        </p>
+      ) : (
+        <p>
+          Only on this device. Keep your passphrase and an encrypted
+          backup. Clearing local data can erase everything here.
+        </p>
+      )}
       <form
         id="unlock"
         onSubmit={(e) => {
@@ -142,6 +152,8 @@ export function App({ authority, browser = false }: {
   const lib = snapshot?.library;
   const revision = useRef<string | undefined>(undefined);
   const invalid = useRef(false);
+  const pause = useRef<(() => Draft | null) | null>(null);
+  const [paused, setPaused] = useState<Draft | null>(null);
   const running = useRef(false),
     searchInput = useRef<HTMLInputElement>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -226,7 +238,7 @@ export function App({ authority, browser = false }: {
     setSnapshot(next);
     setExists(true);
   }
-  async function lock() {
+  async function lock(resume = false) {
     revision.current = undefined;
     setDialog(null);
     setSnapshot(undefined);
@@ -235,6 +247,7 @@ export function App({ authority, browser = false }: {
     resetView();
     try {
       await authority.lock();
+      if (resume) setStartup("");
     } catch {
       invalid.current = true;
       setStartup("Could not confirm lock. Close and reopen Recall.");
@@ -243,8 +256,10 @@ export function App({ authority, browser = false }: {
   function invalidate(message: string) {
     if (invalid.current) return;
     invalid.current = true;
+    const draft = pause.current?.() ?? null;
+    setPaused(draft);
     setStartup(message);
-    void lock();
+    void lock(!!draft);
   }
   useEffect(() => {
     if (!snapshot) return;
@@ -273,7 +288,17 @@ export function App({ authority, browser = false }: {
   }, [authority, snapshot]);
   async function unlock(password: string, confirm: string) {
     if (!exists && password !== confirm) throw new InputError("Passphrases do not match.");
-    accept(await (exists ? authority.unlock(password) : authority.create(password)));
+    if (paused) invalid.current = false;
+    const next = await (exists ? authority.unlock(password) : authority.create(password));
+    accept(next);
+    if (paused) {
+      setPaused(null);
+      if (paused.account === next.library.account) {
+        setDialog({ kind: "capture", resumed: paused });
+      } else {
+        toast("This is a different library. The paused draft was discarded.");
+      }
+    }
   }
   async function recover(file: File, password: string) {
     if (lib?.events.length) throw new InputError("Use a fresh profile to restore.");
@@ -291,7 +316,9 @@ export function App({ authority, browser = false }: {
   }
   async function commit(events: CaptureEvent[]) {
     if (!snapshot) throw new InputError("Unlock your library first.");
-    accept(await authority.commit(snapshot.revision, events));
+    const next = await authority.commit(snapshot.revision, events);
+    if (revision.current !== snapshot.revision) return;
+    accept(next);
     resetView(events[0]!.day);
     setDialog(null);
     toast("Saved on this device");
@@ -396,6 +423,7 @@ export function App({ authority, browser = false }: {
           </>
         ) : (
           <Gate
+            paused={!!paused}
             box={exists}
             busy={busy}
             unlock={(p, c) => run(() => unlock(p, c))}
@@ -413,6 +441,8 @@ export function App({ authority, browser = false }: {
         >
           {dialog.kind === "capture" && lib ? (
             <Capture
+              pause={pause}
+              resumed={dialog.resumed}
               lib={lib}
               busy={busy}
               run={run}

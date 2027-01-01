@@ -587,3 +587,4 @@ article .original-download { display:inline-flex; align-items:center; gap:var(--
 
 .secondary.danger { color: var(--error); }
 dialog section p { overflow-wrap: anywhere; }
+#paste .row span { overflow-wrap: anywhere; min-width: 0; }

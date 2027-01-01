@@ -108,6 +108,8 @@ async function test() {
   await other.getByText("Unlock", { exact: true }).click();
   await other.getByText("Capture", { exact: true }).click();
   await other.locator("textarea").fill("stale");
+  await other.locator("[name=target]").last().check();
+  await other.locator("[type=file]").setInputFiles(picture);
   await click("Capture");
   await page.locator("textarea").fill("https://example.org/");
   await page.locator("input[type=radio]").last().check();
@@ -115,6 +117,20 @@ async function test() {
   await see("1 memory · 3 captures");
   // A committed append must invalidate an open draft in the other tab.
   await other.getByText(/another tab/).waitFor();
+  await other.getByText(/review your draft/).waitFor();
+  assert.equal(await other.getByText("sun.png", { exact: true }).count(), 0);
+  await other.locator("[type=password]").fill("wrong");
+  await other.getByText("Unlock", { exact: true }).click();
+  await other.getByText(/Wrong passphrase/).waitFor();
+  assert.equal(await other.locator(".card, dialog, textarea").count(), 0);
+  await other.locator("[type=password]").fill(pass);
+  await other.getByText("Unlock", { exact: true }).click();
+  await other.getByText(/Draft recovered/).waitFor();
+  assert.equal(await other.locator("textarea").inputValue(), "stale");
+  assert.equal(await other.locator("[name=target]:checked").count(), 0);
+  await other.getByText("sun.png", { exact: true }).first().waitFor();
+  await other.getByText("Save", { exact: true }).click();
+  await other.getByText("Choose a destination to save your draft.").waitFor();
   await other.close();
   await page.bringToFront();
   await click("Capture");

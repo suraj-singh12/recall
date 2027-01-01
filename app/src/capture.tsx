@@ -1,6 +1,6 @@
 import { InputError } from "./feedback";
-import { useContext, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
+import type { FormEvent, Ref } from "react";
 import { capture, content, day, limit } from "../library.mjs";
 import type {
   CaptureEvent,
@@ -9,29 +9,47 @@ import type {
 } from "../library.mjs";
 import { BrowserContext, Button } from "./ui";
 export type Run = (work: () => Promise<void> | void) => void;
+// Never retain a library, memory target or previous event IDs in a paused draft.
+export type Draft = {
+  account: string;
+  text: string;
+  attachments: { file: File; source: string }[];
+  voice: File | null;
+};
 export function Capture({
+  pause,
+  resumed,
   lib,
   busy,
   run,
   commit,
 }: {
+  pause: Ref<() => Draft | null>;
+  resumed: Draft | undefined;
   lib: Library;
   busy: boolean;
   run: Run;
   commit: (events: CaptureEvent[]) => Promise<void>;
 }) {
   const browser = useContext(BrowserContext);
-  const [text, setText] = useState(""),
-    [target, setTarget] = useState<string | null>(""),
+  const [text, setText] = useState(resumed?.text ?? ""),
+    [target, setTarget] = useState<string | null>(resumed ? null : ""),
     [choiceDay, setChoiceDay] = useState(() => day(new Date())),
-    [pasted, setPasted] = useState<File[]>([]),
-    [voice, setVoice] = useState<File | null>(null),
+    [attachments, setAttachments] = useState(() =>
+      resumed?.attachments ?? [],
+    ),
+    [voice, setVoice] = useState<File | null>(resumed?.voice ?? null),
     [recording, setRecording] = useState(false),
     [frozen, setFrozen] = useState(false);
   const input = useRef<HTMLInputElement>(null),
     attempt = useRef<CaptureEvent[] | null>(null),
     recorder = useRef<MediaRecorder | null>(null),
     alive = useRef(true);
+  useImperativeHandle(pause, () => () => {
+    const files = Array.from(input.current?.files ?? [], file => ({ file, source: "Upload" }));
+    if (!text && !files.length && !attachments.length && !voice) return null;
+    return { account: lib.account, text, attachments: [...files, ...attachments], voice };
+  });
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -96,13 +114,16 @@ export function Capture({
   async function save() {
     if (recorder.current) throw new InputError("Stop recording first.");
     if (!attempt.current) {
-      const files = [...Array.from(input.current?.files || []), ...pasted];
+      const files = [
+        ...Array.from(input.current?.files || [], (file) => ({ file, source: "Upload" })),
+        ...attachments,
+      ];
       if (!text.trim() && !files.length && !voice)
         throw new InputError("Add a capture first.");
       if (
-        files.reduce((n, f) => n + f.size, voice?.size ?? 0) + text.length >
+        files.reduce((n, { file }) => n + file.size, voice?.size ?? 0) + text.length >
           limit ||
-        files.some((f) => !f.size || f.size > 8388608) ||
+        files.some(({ file }) => !file.size || file.size > 8388608) ||
         (voice?.size ?? 0) > 8388608
       )
         throw new InputError("Choose nonempty files up to 8 MiB each.");
@@ -153,12 +174,12 @@ export function Capture({
           browser ? "Browser input" : "Desktop input",
           /^https?:\/\/\S+$/i.test(text) ? "Link" : "Note",
         );
-      for (const file of files)
+      for (const { file, source } of files)
         await add(
           new Uint8Array(await file.arrayBuffer()),
           file.name,
           file.type || "application/octet-stream",
-          pasted.includes(file) ? "Paste" : "Upload",
+          source,
           /^image\/(png|jpeg|webp|gif)$/.test(file.type) ? "Photo" : "File",
         );
       if (voice)
@@ -191,12 +212,16 @@ export function Capture({
       id="save"
       onSubmit={submit}
       onPaste={(e) => {
-        if (e.clipboardData.files.length && !frozen) {
+        if (e.clipboardData.files.length && !frozen && !busy) {
           e.preventDefault();
-          setPasted(Array.from(e.clipboardData.files));
+          const files = Array.from(e.clipboardData.files, (file) => ({ file, source: "Paste" }));
+          setAttachments((previous) => [...previous, ...files]);
         }
       }}
     >
+      {resumed && <p role="status">
+        Draft recovered. Check for a previous save and choose a destination again.
+      </p>}
       <textarea
         data-autofocus="true"
         aria-label="Thought or link"
@@ -210,7 +235,18 @@ export function Capture({
         <input ref={input} type="file" multiple disabled={frozen || busy} />
       </label>
       <div id="paste" role="status">
-        {pasted.map((f) => f.name).join(", ")}
+        {attachments.map(({ file }, index) => (
+          <div className="row" key={index}>
+            <span>{file.name}</span>
+            <Button
+              disabled={frozen || busy}
+              aria-label={`Remove ${file.name}`}
+              onClick={() => setAttachments((items) => items.filter((_, i) => i !== index))}
+            >
+              Remove
+            </Button>
+          </div>
+        ))}
       </div>
       <Button
         icon="voice"
