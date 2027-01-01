@@ -21,3 +21,7 @@ In the demo all content, transport states and account switching are synthetic si
 ### Checking a media filter
 
 In browser Search, the result count starts with “Photos” or “Voice recordings” while that filter is active. Switch between them even if each returns one capture. Clear returns to the unfiltered view.
+
+### Delete a memory in the local web trial
+
+Open a memory and select a capture. Choose **Delete memory**. Check the date and total before choosing **Delete permanently**. This removes the whole memory from this browser profile, including appended captures and files hidden by filters. **Cancel** keeps everything. Reload other tabs to refresh their copies. Existing downloads, backups and other devices are unchanged. Restoring an older backup in a fresh profile can bring the memory back. Export a backup first if you may need it.
