@@ -130,3 +130,21 @@ Review remained pinned at phase boundaries. Both detached worktrees clean after 
 Actor suraj-singh12 via Windows Codex A. Request 5518edc0f849d49ede00cf7af53f305190128655. review.md SHA-256 980e6f3658384640c2af8327e3e0d980306572c8073d3c3719cf86a85b826c2b. Integration fc2555b73c49b28239d665867f6109a52b98767e. Dev b7ac398f41a9018adb7925112c3e50a8e156f95c.
 
 Single authorized verification, 60 minutes maximum from ACK. Prior result 2678d14dfb1dea047503f6eb97112a6ce46a45bc. Verified #18 ancestry, corrected save label and identical app tree to dev. ₹0.
+
+## Sequence 12 · RCL1-03 · Attempt 3 · Correction 2 of 2 · 2027-01-01T06:07:13Z
+
+Actor suraj-singh12 via Windows Codex A. Request 5518edc0f849d49ede00cf7af53f305190128655. review.md SHA-256 980e6f3658384640c2af8327e3e0d980306572c8073d3c3719cf86a85b826c2b. Integration fc2555b73c49b28239d665867f6109a52b98767e. Dev b7ac398f41a9018adb7925112c3e50a8e156f95c.
+
+Native phase · PASS on untouched fc2555b. Fresh detached checkout, original PR #18 4e0d2a3e999f16f2647b28ec3ca041540e3e1ae2 and dev both ancestors. App tree 655ec38be3c2aab1278664749e01c820769397f9 identical to dev. Frozen v6.3 prototype tree 8dc2f39b79e1b3735102a3a670bb8fc95a9f7386 and all 14 checksums matched 24ba2e394a9c51df227c13cb529b7d73848c25a9 before tests.
+
+Windows x64 build 26300, PowerShell 7.7.0, Microsoft Framework64 C# compiler 14.8.10001.0. Ordinary user, one below-normal build, synthetic paths only.
+
+| Step | Result | Elapsed |
+|---|---|---:|
+| & ./windows/build.ps1 -Output "$lab/bin" -Tests | PASS | 1363 ms |
+| & "$lab/bin/TrialTests.exe" review-ui "$lab/review-ui" | PASS, exit 0 | 2465 ms |
+| & "$lab/bin/TrialTests.exe" capacity-ui "$lab/capacity-ui" | PASS, exit 0 | 5147 ms |
+
+The previous missing button lookup now passes. Visible and accessible save labels matched after rollover. Default and previous destination, retained draft, no implicit selection, explicit reselection, one save, blocked writer and retained candidate passed. Retry preserved exact ID, timestamp, hash and destination across midnight. Parsed mixed-precision search order, ordinal tie and selected capture date/time passed. Deterministic cap refusal left the encrypted snapshot unchanged, the draft and destination editable and no pending retry. Smaller replacement saved once with earlier originals intact. All assertions retained. No local fix or diagnostic diff needed.
+
+SHA-256 Recall.exe 316b57f2966d12970078153596d5012bcca6fe076bfa3d03b04296d231fbc781. TrialTests.exe 7753a1ff0815c03551fec4aa0b11175a6c862f7cf1e256ff2eb9d6c4f3f3c4f0. Private logs and binaries retained. ₹0.
