@@ -8,7 +8,7 @@ const os = require('node:os');
 const old = process.env.BASELINE_APP;
 const targetVersion = process.env.TARGET_SHELL_VERSION || '08';
 const baselineVersion = process.env.BASELINE_SHELL_VERSION || '07';
-assert(['08'].includes(targetVersion));assert(['03','04','05','06','07'].includes(baselineVersion));
+assert(['08'].includes(targetVersion));assert(/^(0[3-7]|08-[a-f0-9]{12})$/.test(baselineVersion));
 assert(old, 'Set BASELINE_APP to app/ at b36c741');
 const corrected = path.join(__dirname, '..', 'dist');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'recall-upgrade-'));
@@ -86,7 +86,7 @@ async function test() {
   await page.evaluate(async()=>{const registration=await navigator.serviceWorker.ready; await registration.update();});
   await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
   assert.equal(await page.evaluate(async name=>await caches.has(name),prefix+baselineVersion),true);
-  assert.equal(await page.evaluate(async name=>(await caches.keys()).some(key=>key.startsWith(name+'-')),prefix+targetVersion),true);
+  assert.equal(await page.evaluate(async names=>(await caches.keys()).some(key=>key!==names.old && key.startsWith(names.next+'-')),{old:prefix+baselineVersion,next:prefix+targetVersion}),true);
   // The old client remains intact until it closes; no forced activation.
   assert.deepEqual(await page.locator('.entry time').allTextContents(),baselineVersion==='03'?['10:00','10:00']:['2020-02-29 10:00','2020-02-28 10:00']);
   // Keep the browser running long enough for normal activation after the final

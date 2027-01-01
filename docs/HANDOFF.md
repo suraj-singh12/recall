@@ -1,5 +1,7 @@
 # Recall — repository handoff
 
+[Browser and Mac saved media review](RCL1_INTEGRATION.md#glance-and-saved-media-review--1-january-2027) passed automated checks. RCL1 remains open for physical, assistive and visual acceptance. RCL2 closed.
+
 [Current browser and Mac qualification](RCL1_INTEGRATION.md) includes the React upgrade and native midnight test. Earlier evidence below applies to its original revision.
 
 [RCL1-01 · Local browser trial](RCL1.md) and [RCL1-02 · Mac trial](RCL1_MAC.md) are integrated on `dev`. Full milestone acceptance remains open.

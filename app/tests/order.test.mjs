@@ -15,6 +15,7 @@ test('search sorts by instant, then ID, even with mixed ISO fractional precision
 });
 test('single-day ordering and labels remain chronological', () => {
   assert.deepEqual(orderEvents([append,root], false),[root,append]);
+  assert.deepEqual(orderEvents([append,before], false),[before,append]);
   assert.equal(captureTime(root,false),'10:00');
   assert.equal(groupTime([root,append],false),'10:00 – 11:00');
   assert.equal(groupTime([append,equal],false),'11:00');

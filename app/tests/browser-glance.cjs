@@ -48,7 +48,26 @@ async function test(){
  if(baseline)return;
  // Real current navigation, search, timeline, compact controls and focused dialogs.
  for(const width of [320,375,414,1200]){
-  await page.setViewportSize({width,height:800});await click('Search');
+  await page.setViewportSize({width,height:800});
+  const photos=page.getByRole('button',{name:'Find photos',exact:true});
+  const voice=page.getByRole('button',{name:'Find voice recordings',exact:true});
+  await photos.press('Enter');
+  assert.equal(await photos.getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('.card strong').innerText(),'sample.png');
+  await page.getByLabel('Find anything').fill('voice.wav');
+  assert.equal(await page.locator('.card').count(),0);
+  await voice.press('Space');
+  assert.equal(await photos.getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('.card strong').innerText(),'voice.wav');
+  await page.locator('.card').press('Enter');
+  await page.getByText('Voice · 5 of 5',{exact:true}).waitFor({timeout:3000});
+  await page.keyboard.press('Escape');
+  await page.locator('#device').selectOption(lib.device);
+  assert.equal(await page.locator('.card').count(),0);
+  await click('Clear');
+  assert.equal(await voice.getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('#device').inputValue(),'');
+  await click('Search');
   assert.equal(await page.locator('aside [data-action=search]').getAttribute('aria-current'),'page');assert.equal(await page.locator('h1').innerText(),'Search');
   await page.getByLabel('Find anything').fill('Second note');await page.getByText('1 memory · 1 capture',{exact:true}).waitFor();await click('Timeline');
   assert.match(await page.locator('.entry small').innerText(),/Note · Device/);assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));await snap('timeline-'+width);

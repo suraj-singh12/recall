@@ -15,3 +15,7 @@ The app stores its encrypted file under ~/Library/Application Support/Recall Mac
 Use Command-F to search, Command-Return to save a capture, Escape to close a detail, Shift-Command-E to export a backup and Shift-Command-L to lock. Today's memories appear directly below New memory. Select the specific row to append. The time links above the cards jump to the first memory in each minute. A count in parentheses groups saves from that same minute.
 
 If a capture exceeds the size limit, edit the text or remove the attachment before trying again. An unknown file type is kept as an ordinary file. Choose Save original to copy it out.
+
+## Find saved media
+
+Choose the waveform for saved voice recordings or the picture for photos. Combine it with a filename or device. Choose the same button again to remove that filter, or Today to reset. Neither shortcut opens the microphone or camera. [Hands-on checks](RCL1_CHECKS.md).
