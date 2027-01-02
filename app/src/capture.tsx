@@ -13,10 +13,36 @@ export type Run = (work: () => Promise<void> | void) => void;
 export type Draft = {
   account: string;
   pending: Pick<CaptureEvent, "id" | "hash">[];
+  review?: { label: string; matched: boolean }[];
   text: string;
   attachments: { file: File; source: string }[];
   voice: File | null;
 };
+// Compare only the authenticated same-account snapshot. The draft slots follow
+// the batch order in save(): nonblank text, selected files, then recording.
+export function reconcileDraft(draft: Draft, library: Library): Draft | null {
+  if (!draft.pending.length) return draft;
+  const saved = new Map(library.events.map(event => [event.id, event.hash]));
+  const review: NonNullable<Draft["review"]> = [];
+  let index = 0;
+  function keep(label: string) {
+    const receipt = draft.pending[index++]!;
+    const hash = saved.get(receipt.id);
+    if (hash === undefined) return true;
+    const matched = hash === receipt.hash;
+    review.push({ label, matched });
+    return !matched;
+  }
+  const text = draft.text.trim() && !keep(draft.text.slice(0, 80)) ? "" : draft.text;
+  const attachments = draft.attachments.filter(({ file }) => keep(file.name));
+  const voice = draft.voice && keep(draft.voice.name) ? draft.voice : null;
+  if (!text.trim() && !attachments.length && !voice) return null;
+  return {
+    account: draft.account, text, attachments, voice, pending: [],
+    review: review.length ? review : draft.review,
+  };
+}
+
 export function Capture({
   pause,
   resumed,
@@ -39,6 +65,8 @@ export function Capture({
   droppedText: string;
 }) {
   const browser = useContext(BrowserContext);
+  const review = resumed?.review;
+  const [reviewed, setReviewed] = useState(!review?.length);
   const [text, setText] = useState(resumed?.text ?? droppedText),
     [target, setTarget] = useState<string | null>(resumed ? null : destination),
     [filter, setFilter] = useState(""),
@@ -58,11 +86,11 @@ export function Capture({
     const files = Array.from(input.current?.files ?? [], file => ({ file, source: "Upload" }));
     if (!text && !files.length && !attachments.length && !voice) return null;
     const pending = attempt.current?.map(({ id, hash }) => ({ id, hash })) ?? [];
-    return { account: lib.account, text, attachments: [...files, ...attachments], voice, pending };
+    return { account: lib.account, text, attachments: [...files, ...attachments], voice, pending, review };
   });
   useEffect(() => {
     alive.current = true;
-    draft.current?.focus();
+    if (!review?.length) draft.current?.focus();
     draft.current?.form?.querySelector("input[name=target]:checked")
       ?.scrollIntoView({ block: "nearest" });
     return () => {
@@ -130,6 +158,7 @@ export function Capture({
     }
   }
   async function save() {
+    if (!reviewed) throw new InputError("Review the previous save first.");
     if (recorder.current) throw new InputError("Stop recording first.");
     if (!attempt.current) {
       const files = [
@@ -233,16 +262,16 @@ export function Capture({
     <form
       id="save"
       onSubmit={submit}
-      onDragOver={(e) => {
+      onDragOver={browser ? (e) => {
         if (e.dataTransfer.types.includes("Files")) e.preventDefault();
-      }}
-      onDrop={(e) => {
+      } : undefined}
+      onDrop={browser ? (e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
         if (frozen || busy) return;
         const files = Array.from(e.dataTransfer.files, (file) => ({ file, source: "File drop" }));
         setAttachments((previous) => [...previous, ...files]);
-      }}
+      } : undefined}
       onPaste={(e) => {
         if (e.clipboardData.files.length && !frozen && !busy) {
           e.preventDefault();
@@ -251,7 +280,25 @@ export function Capture({
         }
       }}
     >
-      {resumed && <p role="status">
+      {review?.length ? (
+        <section aria-labelledby="receipt-title">
+          <h3 id="receipt-title">Review the previous save</h3>
+          <ul>
+            {review.map((item, index) => (
+              <li key={index}>
+                <strong>{item.matched ? "Already saved and excluded" : "Different content saved under this ID"}</strong>
+                {" · "}{item.label}
+              </li>
+            ))}
+          </ul>
+          <p>Only the remaining draft is editable. Choose a destination to save it as new captures.</p>
+          <label className="receipt-check">
+            <input type="checkbox" data-autofocus="true" checked={reviewed}
+              disabled={busy || frozen} onChange={event => setReviewed(event.target.checked)} />
+            I reviewed the remaining draft
+          </label>
+        </section>
+      ) : resumed && <p role="status">
         Draft recovered. Check for a previous save and choose a destination again.
       </p>}
       <fieldset className="destinations">
@@ -312,7 +359,7 @@ export function Capture({
         onChange={(e) => setText(e.target.value)}
       />
       <label className="attachment-field">
-        Add files, drop or paste
+        {browser ? "Add files, drop or paste" : "Add files or paste"}
         <input ref={input} type="file" multiple disabled={frozen || busy} />
       </label>
       <div id="paste" role="status">
@@ -337,7 +384,7 @@ export function Capture({
       >
         {recording ? "Stop recording" : voice ? "Record again" : "Record voice"}
       </Button>
-      <button className="primary" disabled={busy}>
+      <button className="primary" disabled={busy || !reviewed}>
         Save
       </button>
     </form>

@@ -598,3 +598,5 @@ dialog section p { overflow-wrap: anywhere; }
   #save .destinations { gap: 4px; }
   .destination-list { max-height: min(15dvh, 116px); }
 }
+#save .receipt-check { display: flex; align-items: center; gap: 8px; }
+#save .receipt-check input { accent-color: var(--green); }

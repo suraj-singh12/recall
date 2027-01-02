@@ -50,6 +50,13 @@ async function test() {
         async commit(revision, events) {
           if (revision !== active.revision) throw Error("Unexpected revision");
           window.commits++;
+          window.lastBatch = events.map(event => event.name);
+          if (window.scenario === "partial") events = events.slice(0, 2);
+          if (window.scenario === "none") events = [];
+          if (window.scenario === "mismatch") {
+            const different = saved.library.events[0];
+            events = [events[0], { ...events[1], data: different.data, hash: different.hash }];
+          }
           active = {
             library: { ...active.library, events: [...active.library.events, ...events] },
             revision: "next" + window.commits,
@@ -101,7 +108,52 @@ async function test() {
       assert.equal(await page.getByText("Recovered " + reason, { exact: true }).count(), 1);
     }
     assert.equal(await page.evaluate(() => window.commits), 3);
-    await page.evaluate(() => { window.race = false; });
+    // Native IPC is the only native drop path. A DOM drop must not open a draft.
+    const nativeDrop = selector => page.locator(selector).evaluate(element => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(["ignored"], "native-only.bin"));
+      element.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer }));
+    });
+    await nativeDrop("main");
+    assert.equal(await page.locator("dialog").count(), 0);
+    for (const scenario of ["partial", "mismatch", "none"]) {
+      await page.evaluate(value => {
+        window.scenario = value;
+        window.race = value === "mismatch" ? "conflict" : "stale";
+      }, scenario);
+      await click("Capture");
+      await nativeDrop("#save");
+      assert.equal(await page.getByText("native-only.bin").count(), 0);
+      await page.locator("textarea").fill("Draft " + scenario);
+      await page.locator("#save input[type=file]").setInputFiles(["first", "last"].map(name => ({
+        name: name + ".txt", mimeType: "text/plain", buffer: Buffer.from(name + scenario),
+      })));
+      await click("Save");
+      await page.getByText(/review your draft/).waitFor();
+      const count = await page.evaluate(() => window.commits);
+      await page.locator("[type=password]").fill("synthetic-only");
+      await click("Unlock");
+      await page.locator("#save").waitFor();
+      assert.equal(await page.locator("[name=target]:checked").count(), 0);
+      assert.equal(await page.locator("textarea").inputValue(), scenario === "none" ? "Draft none" : "");
+      assert.equal(await page.locator("#paste").getByText("first.txt").count(), scenario === "partial" ? 0 : 1);
+      await page.getByLabel("New memory").check();
+      if (scenario !== "none") {
+        assert.equal(await page.getByText("Already saved and excluded").count(), scenario === "partial" ? 2 : 1);
+        assert.equal(await page.getByText(/Different content saved/).count(), scenario === "mismatch" ? 1 : 0);
+        assert(await page.getByRole("button", { name: "Save", exact: true }).isDisabled());
+        await page.getByRole("checkbox").check();
+      }
+      assert.equal(await page.evaluate(() => window.commits), count);
+      await page.evaluate(() => { window.race = false; window.scenario = null; });
+      await click("Save");
+      await page.getByText("Saved on this device").waitFor();
+      assert.deepEqual(await page.evaluate(() => window.lastBatch),
+        scenario === "none" ? ["capture.txt", "first.txt", "last.txt"] :
+          scenario === "partial" ? ["last.txt"] : ["first.txt", "last.txt"]);
+      assert.equal(await page.evaluate(() => window.commits), count + 1);
+    }
+    console.log("PASS all/partial/mismatch/none, exact matched exclusion, explicit new save and native drop isolation");
     await click("Settings");
     await click("Lock library");
     await page.getByText(/Could not confirm lock/).waitFor();

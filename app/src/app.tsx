@@ -7,7 +7,7 @@ import { Brand } from "./icons";
 import { BrowserContext, Button, Modal } from "./ui";
 import { Feed, Navigation, Toolbar } from "./feed";
 import type { MediaFilter, Mode, View } from "./feed";
-import { Capture, type Draft } from "./capture";
+import { Capture, reconcileDraft, type Draft } from "./capture";
 import { Detail } from "./detail";
 const modes = ["Light", "Dark", "System"] as const;
 type Appearance = (typeof modes)[number];
@@ -333,15 +333,9 @@ export function App({ authority, browser = false }: {
     if (paused) {
       setPaused(null);
       if (paused.account === next.library.account) {
-        const saved = new Map(next.library.events.map(event => [event.id, event.hash]));
-        const found = paused.pending.filter(event => saved.has(event.id));
-        if (found.length && found.length === paused.pending.length &&
-            found.every(event => saved.get(event.id) === event.hash)) {
-          toast("Already saved on this device");
-        } else {
-          setDialog({ kind: "capture", resumed: paused });
-          if (found.length) setFeedback("Conflicting save. Check the existing captures before saving again.");
-        }
+        const resumed = reconcileDraft(paused, next.library);
+        if (resumed) setDialog({ kind: "capture", resumed });
+        else toast("Already saved on this device");
       } else {
         toast("This is a different library. The paused draft was discarded.");
       }
@@ -414,15 +408,15 @@ export function App({ authority, browser = false }: {
     <BrowserContext value={browser}>
       <main
         id="root"
-        onDragOver={(event) => {
+        onDragOver={browser ? (event) => {
           const types = event.dataTransfer.types;
           if (types.includes("Files") || types.includes("text/uri-list") ||
               (types.includes("text/plain") && !(event.target instanceof HTMLInputElement))) {
             event.preventDefault();
             event.dataTransfer.dropEffect = lib && !busy ? "copy" : "none";
           }
-        }}
-        onDrop={(event) => {
+        } : undefined}
+        onDrop={browser ? (event) => {
           const transfer = event.dataTransfer;
           const files = Array.from(transfer.files);
           if (!files.length && event.target instanceof HTMLInputElement) return;
@@ -436,7 +430,7 @@ export function App({ authority, browser = false }: {
             const droppedText = link || transfer.getData("text/plain");
             if (droppedText.trim()) show({ kind: "capture", droppedText });
           }
-        }}
+        } : undefined}
       >
         {startup ? (
           <p className="gate" role="status">
