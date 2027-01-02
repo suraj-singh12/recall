@@ -91,3 +91,7 @@ Maintain the following open issues until each scope is fully proven. Merge revie
 ### Linux desktop #35 · direct authority preview
 
 2 January 2027 UTC · [Qualification](RCL1_LINUX.md#review-checkpoint--35-and-36). Linux source a251bdde9041941b6fa442a5771e3a58f29677c4 against dev 7c1e9ed and isolated #36 sources 820d01ee / a60f5f56. Six Rust tests, IPC fixture, offline contention retry and two-window draft recovery observed. Idle three-process RSS 327270400 bytes misses target. Earlier DEB receipts apply only to their own trees. Await Ultron's independent review on #30/#35 and reviewed shared integration before retiring the transitional adapter. Keep M1 open.
+
+### Linux desktop #35 · reviews 12–13 · 2 January 2027 UTC
+
+[Package and native results](RCL1_LINUX.md#reviews-1213--direct-desktop-integration). Reconciled dev 01aa9597d1e2a0b619a1f6d1292d19b33d76efa2, source f8b03193226b495aadc8c2241be06e79ab3d49fd. Direct shared App only. Eight Rust and two IPC tests passed. Extracted Debian 13 payload verified offline drop, append, focus changes and byte equality. First-run conflict verified in two native windows. The 200 MB target remains missed, including PSS at 10k events. Await independent review on #30 before any integration. No later milestone, system install or physical acceptance claim.
