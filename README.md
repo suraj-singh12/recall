@@ -28,6 +28,10 @@ Open http://127.0.0.1:4173 in a browser. No build or package installation is req
 - On-device extraction, search and evidence-backed patterns. No cloud AI or passive surveillance.
 - ₹0 operating and development-service budget; no purchases or paid subscriptions.
 
+## Start working without a handoff prompt
+
+If you have repository access, start with **[AGENTS.md](AGENTS.md)**. It automatically directs you to the current development branch. Read the [live handoff](https://github.com/suraj-singh12/recall/blob/dev/docs/HANDOFF.md), [tracker](https://github.com/suraj-singh12/recall/blob/dev/docs/STATE.md), [locked roadmap and decisions](https://github.com/suraj-singh12/recall/blob/dev/docs/DECISIONS.md) and [active issues](https://github.com/suraj-singh12/recall/issues). The stable `main` snapshot is not a substitute for current `dev` and live evidence. Every task updates its relevant docs and checkpoints before handoff or review.
+
 ## Start here
 
 | Start here | Purpose |
@@ -45,7 +49,7 @@ Open http://127.0.0.1:4173 in a browser. No build or package installation is req
 | [M0 qualification plan](docs/M0_VALIDATION.md) | First bounded feasibility assignment |
 | [Feasibility evidence](feasibility/README.md) | Initial reproducible synthetic checks |
 
-**Status** · [RCL0 feasibility findings](docs/RCL0_REVIEW.md) accepted on dev with documented deferrals. Synthetic proofs only. No released app or production service.
+**Status** · [RCL0 feasibility findings](docs/RCL0_REVIEW.md) accepted on dev; M1 development and platform qualification remain open. Read [live state](docs/STATE.md) and exact evidence, not this dated design introduction. No released app or production service.
 
 Licensing and redistribution terms have not been selected. Do not assume an open-source license solely because this repository is public.
 
