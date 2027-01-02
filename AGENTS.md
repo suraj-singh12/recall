@@ -1,5 +1,26 @@
 # Recall — standing engineering instructions
 
+## Automatic onboarding — repository access is enough
+
+Every new agent must begin here even when the owner supplies only repository access or a short goal. The default branch `main` is the stable baseline, **not** the current development tracker. First fetch/read current remote `dev` without resetting or overwriting local work:
+
+```sh
+git fetch origin refs/heads/dev:refs/remotes/origin/dev
+git show origin/dev:AGENTS.md
+git show origin/dev:docs/HANDOFF.md
+git show origin/dev:docs/STATE.md
+```
+
+If using the GitHub interface/API instead of a checkout, open [current AGENTS](https://github.com/suraj-singh12/recall/blob/dev/AGENTS.md), [handoff](https://github.com/suraj-singh12/recall/blob/dev/docs/HANDOFF.md) and [live tracker](https://github.com/suraj-singh12/recall/blob/dev/docs/STATE.md). Then read the linked [approved decisions and locked priority](https://github.com/suraj-singh12/recall/blob/dev/docs/DECISIONS.md), [architecture and phase gates](https://github.com/suraj-singh12/recall/blob/dev/docs/ARCHITECTURE.md) and [requirements](https://github.com/suraj-singh12/recall/blob/dev/docs/REQUIREMENTS.md). Reconcile open issues/PRs, current owner-approved scope, active reservations, exact revisions and evidence before acting. Do not replay assignments or assume every historical task is active. Existing owner-approved work may resume within its boundary; no second worker, unapproved phase, spend or release. If the repository or live refs cannot be read, preserve work and report that access blocker instead of inventing state. No chat transcript or special onboarding prompt is necessary.
+
+## Documentation is part of every task
+
+For every assignment, including fixes, tests, review, investigation, interrupted work and blocked attempts:
+
+- At meaningful progress, before stopping or handing off, and before requesting PR review, record the exact task/owner, source and branch/PR, what changed or was checked, commands/environment, evidence and honest passed/failed/not-tested state, actual blockers and the precise next action in the relevant issue and `docs/STATE.md` or its linked task-specific report. A stopped worker must leave a resumable checkpoint.
+- Update affected engineering documentation, decision/requirement records and owner-facing guides **in the same bounded task/PR** when behavior, architecture, commands, instructions or status change. Preserve old evidence as historical. Never let a separate chat be the only record. A no-change check records its finding once, not a redundant bookkeeping commit.
+- Coordinator must reconcile current tracker and affected docs against the actual diff/evidence before merging; return incomplete documentation for correction. Review all affected records again after every accepted main merge. No task is complete until its repository records are accurate. No new competing tracker.
+
 ## Mandatory reading order
 
 Before any task read [README](README.md), [HANDOFF](docs/HANDOFF.md), [STATE](docs/STATE.md), [SOP](docs/SOP.md), [PRODUCT](docs/PRODUCT.md), [REQUIREMENTS](docs/REQUIREMENTS.md), [DECISIONS](docs/DECISIONS.md), [ARCHITECTURE](docs/ARCHITECTURE.md), the [prototype design system](prototype/docs/DESIGN_SYSTEM.md) and [owner guides](user-docs/README.md). Read the relevant qualification plan, initially [M0](docs/M0_VALIDATION.md). Reconcile the latest remote refs, working tree, relevant PRs/issues, recorded evidence and nested instructions. Repository records are the source of truth, not agent chat.
