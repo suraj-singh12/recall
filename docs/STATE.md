@@ -10,7 +10,7 @@
 | Extension | [Readiness card](https://github.com/suraj-singh12/recall/issues/28#issuecomment-8310083645); no new worker assigned. | Single MV3 synthetic durable-retry proof when available; M2 real routes only with authorized encrypted account/native authority. |
 | Android · #31 | [#33 draft](https://github.com/suraj-singh12/recall/pull/33) `4a8db5de3551a9cbc8195e543d718742222084e1`: built APK, 11 JVM tests, lint/signature. | Stable accelerated emulator required; prior AVD failed in OS before install, no repeat TCG boot. Physical mic and assistive-tech separate. |
 | Mac · #30 native adapter | [Attended backup/PNG export and fresh restore](https://github.com/suraj-singh12/recall/issues/30#issuecomment-8309556073); local arm64 M1 app and synthetic checks. | Reconcile shared renderer and native desktop changes; Finder drop/voice/global capture, memory and visual check. No separate renderer or local authority. |
-| Linux · #30 | [Devin sole successor](https://github.com/suraj-singh12/recall/issues/30#issuecomment-8309577296), [installed Debian package receipt](https://github.com/suraj-singh12/recall/issues/30#issuecomment-8309933191), #35 `c992a07d7b67d374a468e3065e58199ae533dd72`. | Continue native offline, shortcut/drop/recovery and memory qualification; 200 MB target not met. Original Linux Cloud assignment retired, do not restart. |
+| Linux · #30 | [Devin sole successor](https://github.com/suraj-singh12/recall/issues/30#issuecomment-8309577296). [Installed X11 receipts](RCL1_LINUX.md#installed-x11-receipt) through `15d9f96f967c61714a8789085f19e8d64780e15e` in [#35](https://github.com/suraj-singh12/recall/pull/35) cover install, shortcuts, drop/persistence, search, backup/restore and narrow layout. | 200 MB gate open. Verify desktop memory on an approved physical target, integrate the reviewed shared drop hook from #29, and qualify Wayland, physical media and accessibility separately. |
 | Windows · #30 desktop | Prior local trial scope retained; no qualification of current integrated shared desktop build. | Compile/package and qualify native Windows on approved machine after shared desktop changes. |
 
 No milestone closure, main promotion, hosting, production accounts, release or spending. Keep frozen prototype tree `8dc2f39b79e1b3735102a3a670bb8fc95a9f7386` and all 14 manifest checks. Historical snapshots below are retained; use latest receipts for changed heads.
@@ -108,3 +108,15 @@ Maintain the following open issues until each scope is fully proven. Merge revie
 
 
 2027-01-02 · Owner authorized partial M1 dev integration and continuing the three platform workstreams, with open issue evidence and no compromise on the prototype. [#26 merged](https://github.com/suraj-singh12/recall/commit/d9aee1a6c06885adec5a44f83a97af556bc3fa51); no app release, hosting, sync or native Linux acceptance claim. Keep the original reference byte-identical.
+
+### Desktop Linux M1 · #30 · 2 January 2027 IST
+
+[Native qualification](RCL1_LINUX.md) and [synthetic user trial](../user-docs/LINUX.md). Branch feature/rcl-c-linux-m1, base 9edaaf6ba5327194048b10a6064d09bdccc59c2f, source 863a7f0d5b441d8939b83e8ca86a6330dac0b113. Debian 13 amd64 Tauri/Rust IPC, one encrypted v1 library, offline extracted package, GTK recovery and byte equality evidence by source. Unsigned candidate only. Above memory target. Shared injection, independent installation and full parity remain open. Resume with #29 adapter coordination through #30 and retain the same PR until reviewed. No M2 gate or release.
+
+### Linux desktop #35 · direct authority preview
+
+2 January 2027 UTC · [Qualification](RCL1_LINUX.md#review-checkpoint--35-and-36). Linux source a251bdde9041941b6fa442a5771e3a58f29677c4 against dev 7c1e9ed and isolated #36 sources 820d01ee / a60f5f56. Six Rust tests, IPC fixture, offline contention retry and two-window draft recovery observed. Idle three-process RSS 327270400 bytes misses target. Earlier DEB receipts apply only to their own trees. Await Ultron's independent review on #30/#35 and reviewed shared integration before retiring the transitional adapter. Keep M1 open.
+
+### Linux desktop #35 · reviews 12–13 · 2 January 2027 UTC
+
+[Package and native results](RCL1_LINUX.md#reviews-1213--direct-desktop-integration). Reconciled dev 01aa9597d1e2a0b619a1f6d1292d19b33d76efa2, source f8b03193226b495aadc8c2241be06e79ab3d49fd. Direct shared App only. Eight Rust and two IPC tests passed. Extracted Debian 13 payload verified offline drop, append, focus changes and byte equality. First-run conflict verified in two native windows. The 200 MB target remains missed, including PSS at 10k events. Await independent review on #30 before any integration. No later milestone, system install or physical acceptance claim.
