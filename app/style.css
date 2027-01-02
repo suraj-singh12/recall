@@ -587,4 +587,16 @@ article .original-download { display:inline-flex; align-items:center; gap:var(--
 
 .secondary.danger { color: var(--error); }
 dialog section p { overflow-wrap: anywhere; }
-#paste .row span { overflow-wrap: anywhere; min-width: 0; }
+#save fieldset, #save > *, #paste .row span { min-width: 0; }
+#paste .row span { overflow-wrap: anywhere; }
+#save .destinations { max-height: none; overflow: visible; }
+.destination-list { max-height: min(19dvh, 164px); overflow: auto; min-width: 0; }
+.destination-list p { font-size: 13px; margin: 4px; }
+@media (max-height: 800px) {
+  #save { gap: 10px; margin: 10px 0 0; }
+  #save textarea { min-height: 72px; }
+  #save .destinations { gap: 4px; }
+  .destination-list { max-height: min(15dvh, 116px); }
+}
+#save .receipt-check { display: flex; align-items: center; gap: 8px; }
+#save .receipt-check input { accent-color: var(--green); }
