@@ -1,6 +1,6 @@
 # Recall — live project tracker
 
-2 January 2027 IST · Web #29. PR #34 integrated at 7c1e9edf118ec84804708d22134eb0d3685750d4. [Shared authority tests](../app/tests/RCL_WEB_AUTHORITY.md) at 7b3ad537fb62145194500992d0afe02827199196 on feature/rcl-c-web-authority. Browser proof and simulated renderer boundary only. Next independent review, #30 native integration and browser capture draft recovery. [Recall handoff exception](https://github.com/suraj-singh12/recall/issues/28#issuecomment-8289463663) for #29–31 only.
+2 January 2027 IST · Web #29. PR #34 integrated at 7c1e9edf118ec84804708d22134eb0d3685750d4. [Shared authority tests](../app/tests/RCL_WEB_AUTHORITY.md) and in-memory draft recovery at 087ae3181fcd2c0d94ae39132b3381ebe941a306 on feature/rcl-c-web-authority. Browser proof and simulated renderer boundary only. Next independent review, #30 native integration and direct capture destinations. [Recall handoff exception](https://github.com/suraj-singh12/recall/issues/28#issuecomment-8289463663) for #29–31 only.
 
 2 January 2027 IST · Web #29 on feature/rcl-c-web-m1, tested source 33c7ab3bfbfbbb02d8168a3f51780600dca509ee after stale-reader correction 04. [R21 local deletion evidence and remaining M1–5 gates](../app/tests/RCL_C_WEB.md). Branch review only. Signed exchange absent at checkpoint. Next review whole-memory scope, then direct Today capture destinations.
 

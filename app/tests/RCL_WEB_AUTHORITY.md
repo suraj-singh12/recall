@@ -35,3 +35,14 @@ c675e1eb851b5e025d5d7e1c399b25436e24464fa5efee19ab391296d469b950  authority.d.mt
 3acf91847fa372a72f4ad6a32669e09649fbbdc604cb8ce4f5b8d2febff8f9fd  dist/assets/index-B8MKqKwZ.css
 1e28d1ea0e33cd53f90c3e3319335e42525e9c429bd3d8eca9eaf9848016d39f  dist/assets/index-DuliM7nC.js
 ```
+
+## Draft recovery · source 087ae3181fcd2c0d94ae39132b3381ebe941a306
+
+Supersedes the build hashes above. Production build and browser.cjs passed with the final stale-commit guard. The earlier Node, boundary, capacity and upgrade results describe the authority checks above. Browser tests simulate another tab changing the vault while a draft targets an existing memory. Stale UI disappears. Wrong passphrase does not expose the draft. Correct same-account unlock recovers text and file selection without selecting a destination. Save refuses until the user chooses again. No disk draft or automatic retry across invalidation. Only completed recordings can be retained. Reload, closing the tab and account replacement discard unsaved input.
+
+```
+b43eed990752798597637f52d2c8efaf6b0958f78526b4fef794def3d2477a15  dist/index.html
+0b314f4aa5559c9731a3745ae62eb115c4361a8f8b0012408db99705de013076  dist/sw.js
+85e32ef6ef9fb2f2ef8cb5b39ecfe713f2152bcf9d110b1ba7f7aebb8ebb5da7  dist/assets/index-DdIE-HTa.css
+cc5c85614b8c7d397c55809e2205ce53c3d425ea7177166a5e7adaa11b0245f9  dist/assets/index-IWO7ERku.js
+```
