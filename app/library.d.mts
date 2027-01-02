@@ -50,6 +50,7 @@ export function append(library: Library, event: CaptureEvent): boolean;
 export function withoutMemory(lib: Library, root: string): Library;
 export function group(event: CaptureEvent): string;
 export function content(event: CaptureEvent): string;
+export function exactQuery(query: string): (event: CaptureEvent, deviceLabel?: string) => boolean;
 export function matches(event: CaptureEvent, query: string): boolean;
 export function decode(data: string): Uint8Array<ArrayBuffer>;
 export function derive(password: string, salt?: string): Promise<Keys>;

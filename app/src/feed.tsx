@@ -1,6 +1,6 @@
 import { Fragment, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { content, day, group, matches } from "../library.mjs";
+import { content, day, group, exactQuery } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
 import { orderEvents, captureTime, groupTime } from "../order.mjs";
 import { Button, useDeviceLabel, Preview } from "./ui";
@@ -35,11 +35,29 @@ function MemoryCard({
   const labels = [...new Set(items.map((e) => e.device))].map((id) =>
     deviceLabel(lib, id),
   );
+  if (searching) {
+    return (
+      <button type="button" className="card result" id={"jump" + index}
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          open();
+        }}>
+        <time><span className="sr">{first.day} </span>{first.time}</time>
+        <span className="entry-preview"><Preview event={first} /></span>
+        <span className="result-copy">
+          <strong>{content(first).slice(0, 120)}</strong>
+          <small>{labels[0]} · {first.kind} · {first.source}</small>
+          {items.length > 1 && <small>{formats(items)} · {labels.length} {labels.length === 1 ? "device" : "devices"}</small>}
+        </span>
+        <Icon name="chev" />
+      </button>
+    );
+  }
   return (
     <button type="button" className="card" id={"jump" + index} onClick={open}>
       <div className="card-heading">
         <strong>{content(first).slice(0, 120)}</strong>
-        <time>{searching ? captureTime(first, true) : groupTime(items, false)}</time>
+        <time>{groupTime(items, false)}</time>
       </div>
       <div className="card-body">
         {(photos.length > 0 || voice) && (
@@ -167,12 +185,13 @@ export function Feed({
   const jumpTo = useRef<JumpToCapture | null>(null);
   const stream = useRef<HTMLDivElement>(null);
   const { events, groups, indices } = useMemo(() => {
+    const match = exactQuery(query);
     const events = orderEvents(
       lib.events.filter(
         (e) =>
           (!media || e.kind === media) &&
           (!device || e.device === device) &&
-          (searching ? matches(e, query) : e.day === date),
+          (searching ? match(e, deviceLabel(lib, e.device)) : e.day === date),
       ),
       searching,
     );
@@ -189,7 +208,7 @@ export function Feed({
       groups,
       indices: new Map(groups.map((g, i) => [group(g[0]!), i])),
     };
-  }, [lib, device, searching, query, date, media]);
+  }, [lib, device, deviceLabel, searching, query, date, media]);
   const periods = useMemo(() => {
     const result = new Map<string, CaptureEvent[]>();
     if (searching) return [];
@@ -327,17 +346,21 @@ export function Feed({
       {!events.length && <p className="empty">{emptyMessage}</p>}
       <div className={scrub ? "day-stream" : undefined} key={scrub ? date + device : mode}>
         {scrub && <HourRail events={events} stream={stream} jumpTo={jumpTo} />}
-        <div ref={stream} className={"cards " + mode}>
+        <div ref={stream} className={"cards " + mode + (searching ? " results" : "")}>
           {mode === "Glance"
             ? groups.map((g, i) => (
-                <MemoryCard
-                  key={group(g[0]!)}
-                  lib={lib}
-                  items={g}
-                  index={i}
-                  searching={searching}
-                  open={() => open(g[0]!)}
-                />
+                <Fragment key={group(g[0]!)}>
+                  {searching && g[0]!.day !== groups[i - 1]?.[0]?.day && (
+                    <h3 className="result-day">{g[0]!.day}</h3>
+                  )}
+                  <MemoryCard
+                    lib={lib}
+                    items={g}
+                    index={i}
+                    searching={searching}
+                    open={() => open(g[0]!)}
+                  />
+                </Fragment>
               ))
             : events.map((e, index) => {
                 const heading = index === 0 || period(events[index - 1]!) !== period(e);

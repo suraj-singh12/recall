@@ -669,3 +669,26 @@ article video { display: block; max-width: 100%; max-height: 36dvh; }
   overflow: auto;
   border-radius: var(--control-radius);
 }
+.cards.results { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.result-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.result-day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.card.result {
+  max-width: none;
+  grid-template-columns: auto 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.result time { align-self: start; font-variant-numeric: tabular-nums; }
+.result .entry-preview, .result .entry-preview img { width: 40px; height: 40px; object-fit: cover; }
+.result-copy { display: grid; gap: 5px; overflow-wrap: anywhere; }
+.result-copy strong { font-size: 15px; }
+@media (max-width: 420px) {
+  .card.result { padding: 10px 8px; gap: 6px; }
+  .result-copy strong { font-size: 14px; }
+}

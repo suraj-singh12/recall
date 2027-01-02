@@ -26,6 +26,10 @@ In **Today**, choose the previous or next day or pick a date. Choose a device to
 
 Open a capture. On a small screen, select an item from the memory list if shown. Choose **Previous** or **Next** to move between captures. Use **Actual size** to inspect a picture and **Fit image** to return. Supported recordings and videos play locally. Text files show up to 64 KiB. **Original details** includes size and SHA-256. **Download original** saves a copy outside the encrypted library, even when a preview is unavailable. Open downloaded files only if you trust their source.
 
+### Search the local web trial
+
+Enter a few clues in **Find anything**. For example, `budget 2026-12-30` finds a capture containing “budget” on that day. You can combine parts of a note, link, filename, type, source, device label, date or time in any order. All terms must match the same capture. Glance shows the newest match in each memory. Timeline lists individual matches. Select a result to open the original. Text inside photos, recordings and attached documents is outside this search.
+
 ### Checking a media filter
 
 In browser Search, the result count starts with “Photos” or “Voice recordings” while that filter is active. Switch between them even if each returns one capture. Clear returns to the unfiltered view.
