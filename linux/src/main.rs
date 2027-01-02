@@ -42,6 +42,7 @@ type Receipt = Result<Option<Envelope>, &'static str>;
 mod platform;
 use platform::transact;
 mod authority;
+mod drop_files;
 type State = std::sync::Mutex<Option<authority::Session>>;
 
 #[derive(Serialize)]
@@ -70,12 +71,16 @@ impl From<&'static str> for AuthorityError {
 async fn authority(
     app: tauri::AppHandle,
     action: authority::Action,
-) -> Result<serde_json::Value, AuthorityError> {
+) -> Result<tauri::ipc::Response, AuthorityError> {
     let dir = app.path().app_data_dir().map_err(|_| FAILURE)?;
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<State>();
         let mut session = state.lock().map_err(|_| FAILURE)?;
-        authority::execute(&dir, &mut session, action)
+        let result = authority::execute(&dir, &mut session, action)?;
+        let json = serde_json::to_string(&result).map_err(|_| FAILURE)?;
+        drop(session);
+        platform::release_unused_pages();
+        Ok::<_, &'static str>(tauri::ipc::Response::new(json))
     })
     .await
     .map_err(|_| FAILURE)?
@@ -92,7 +97,16 @@ fn main() {
                 .build(),
         )
         .manage(State::default())
-        .invoke_handler(tauri::generate_handler![authority])
+        .manage(drop_files::Pending::default())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                if let Some(view) = window.get_webview_window("main") {
+                    window.state::<drop_files::Pending>().offer(paths);
+                    let _ = view.eval("window.dispatchEvent(new Event('recall-drop'))");
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![authority, drop_files::take_drop])
         .run(tauri::generate_context!())
         .expect("Cannot start Recall");
 }

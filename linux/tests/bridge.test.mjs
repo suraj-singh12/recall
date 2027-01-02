@@ -26,3 +26,28 @@ test("native IPC retains the exact retry and never falls back", async () => {
     delete globalThis.window;
   }
 });
+
+test("focus during a write checks the old revision only after the caller accepts the receipt", async () => {
+  const { promise, resolve } = Promise.withResolvers();
+  let revision = before.revision;
+  const focusChecks = [];
+  globalThis.window = { __TAURI__: { core: { invoke(_, {action}) {
+    if (action.op === "commit") return promise;
+    assert.equal(action.op, "current");
+    focusChecks.push(revision);
+    return action.revision === saved.revision;
+  } } } };
+  try {
+    const save = authority.commit(revision, batch).then(next => { revision = next.revision; });
+    const focus = authority.current(revision);
+    await new Promise(done => setTimeout(done, 10));
+    assert.deepEqual(focusChecks, []);
+    resolve(saved);
+    await save;
+    assert.equal(await focus, false);
+    assert.deepEqual(focusChecks, [saved.revision]);
+    assert.equal(await authority.current(revision), true);
+  } finally {
+    delete globalThis.window;
+  }
+});

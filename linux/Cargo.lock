@@ -2204,6 +2204,7 @@ dependencies = [
  "base64 0.22.1",
  "fs2",
  "gtk",
+ "libc",
  "openssl",
  "serde",
  "serde_json",

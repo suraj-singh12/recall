@@ -34,13 +34,13 @@ pub struct Event {
 }
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
-struct Library {
+pub(super) struct Library {
     account: String,
     device: String,
     events: Vec<Event>,
 }
 
-fn digest(bytes: &[u8]) -> String {
+pub(super) fn digest(bytes: &[u8]) -> String {
     sha256(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -182,16 +182,18 @@ impl Session {
             iv: STANDARD.encode(iv),
             cipher: STANDARD.encode(cipher),
         };
-        transact(dir, expected, Some(next.clone()))?;
-        self.saved = next;
+        self.saved = transact(dir, expected, Some(next))?.ok_or(FAILURE)?;
         self.library = library;
         Ok(())
     }
     fn revision(&self) -> String {
         digest(self.saved.cipher.as_bytes())
     }
-    fn snapshot(&self) -> serde_json::Value {
-        serde_json::json!({"revision":self.revision(),"library":self.library})
+    fn snapshot(&self) -> Reply<'_> {
+        Reply::Snapshot {
+            revision: self.revision(),
+            library: &self.library,
+        }
     }
 }
 
@@ -231,15 +233,28 @@ pub enum Action {
     },
 }
 
-pub fn execute(
+// Serialize directly from the committed library. Building a second JSON tree
+// for the renderer duplicates every event and its base64 original.
+#[derive(Serialize)]
+#[serde(untagged)]
+pub(super) enum Reply<'a> {
+    Snapshot {
+        revision: String,
+        library: &'a Library,
+    },
+    Flag(bool),
+    Other(serde_json::Value),
+}
+
+pub fn execute<'a>(
     dir: &Path,
-    state: &mut Option<Session>,
+    state: &'a mut Option<Session>,
     action: Action,
-) -> Result<serde_json::Value> {
+) -> Result<Reply<'a>> {
     use Action::*;
     if matches!(action, Lock) {
         *state = None;
-        return Ok(serde_json::Value::Null);
+        return Ok(Reply::Other(serde_json::Value::Null));
     }
     let disk = transact(dir, None, None)?;
     if state
@@ -250,19 +265,21 @@ pub fn execute(
     }
     let uuid = || Uuid::new_v4().to_string();
     match action {
-        Exists => return Ok(disk.is_some().into()),
+        Exists => return Ok(Reply::Flag(disk.is_some())),
         Current { revision } => {
-            return Ok(state
-                .as_ref()
-                .is_some_and(|s| s.revision() == revision)
-                .into())
+            return Ok(Reply::Flag(
+                state.as_ref().is_some_and(|s| s.revision() == revision),
+            ))
         }
         Unlock { password } => {
             *state = None;
             *state = Some(Session::open(disk.ok_or(STALE)?, password)?)
         }
         Create { password } => {
-            if disk.is_some() || password.encode_utf16().count() < 12 {
+            if disk.is_some() {
+                return Err(STALE);
+            }
+            if password.encode_utf16().count() < 12 {
                 return Err(INVALID);
             }
             let mut salt = [0; 16];
@@ -292,6 +309,7 @@ pub fn execute(
         } => {
             let device = match (disk.as_ref(), state.as_ref(), revision) {
                 (None, None, None) => uuid(),
+                (Some(_), None, None) => return Err(STALE),
                 (Some(_), Some(s), Some(r)) if s.revision() == r && s.library.events.is_empty() => {
                     s.library.device.clone()
                 }
@@ -307,18 +325,23 @@ pub fn execute(
             let session = state
                 .as_mut()
                 .ok_or("Library locked. Unlock before continuing.")?;
-            let mut library = session.library.clone();
             let current = session.revision();
-            match other {
+            let library = match other {
                 Commit { revision, events } => {
+                    let mut library = session.library.clone();
                     if !library.append(events)? {
                         return Ok(session.snapshot());
                     }
                     if revision != current {
                         return Err(STALE);
                     }
+                    library
                 }
-                DeleteMemory { revision, root } if revision == current => library.delete(&root)?,
+                DeleteMemory { revision, root } if revision == current => {
+                    let mut library = session.library.clone();
+                    library.delete(&root)?;
+                    library
+                }
                 ExportBackup { revision } if revision == current => {
                     return platform::export(
                         dir,
@@ -326,19 +349,27 @@ pub fn execute(
                         "Recall.recall",
                         serde_json::to_vec(&session.saved).map_err(|_| INVALID)?,
                     )
+                    .map(Reply::Other)
                 }
                 ExportOriginal { revision, id } if revision == current => {
-                    let e = library.events.iter().find(|e| e.id == id).ok_or(INVALID)?;
+                    let e = session
+                        .library
+                        .events
+                        .iter()
+                        .find(|e| e.id == id)
+                        .ok_or(INVALID)?;
                     return platform::export(
                         dir,
                         &session.saved,
                         &e.name,
                         STANDARD.decode(&e.data).map_err(|_| INVALID)?,
-                    );
+                    )
+                    .map(Reply::Other);
                 }
                 _ => return Err(STALE),
-            }
+            };
             session.save(dir, disk, library)?;
+            return Ok(session.snapshot());
         }
     }
     Ok(state.as_ref().ok_or(STALE)?.snapshot())
@@ -348,6 +379,40 @@ pub fn execute(
 mod tests {
     use super::*;
     use Action::*;
+    fn execute(
+        dir: &Path,
+        state: &mut Option<Session>,
+        action: Action,
+    ) -> Result<serde_json::Value> {
+        serde_json::to_value(super::execute(dir, state, action)?).map_err(|_| FAILURE)
+    }
+    #[test]
+    fn first_run_loser_recovers_without_overwriting() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut second = None;
+        let dir = tmp.path();
+        assert_eq!(execute(dir, &mut second, Exists).unwrap(), false);
+        let create = || Create {
+            password: "synthetic fixture".into(),
+        };
+        execute(dir, &mut None, create()).unwrap();
+        let original = transact(dir, None, None).unwrap().unwrap();
+        assert_eq!(execute(dir, &mut second, create()), Err(STALE));
+        assert_eq!(
+            execute(
+                dir,
+                &mut second,
+                Restore {
+                    revision: None,
+                    backup: original.clone(),
+                    password: "synthetic fixture".into()
+                }
+            ),
+            Err(STALE)
+        );
+        assert_eq!(execute(dir, &mut second, Exists).unwrap(), true);
+        assert_eq!(transact(dir, None, None).unwrap(), Some(original));
+    }
     #[test]
     fn shared_contract() {
         let tmp = tempfile::tempdir().unwrap();

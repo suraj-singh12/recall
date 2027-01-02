@@ -1,5 +1,5 @@
 /** @template T @param {string} op @param {object} [args] @returns {Promise<T>} */
-async function call(op, args = {}) {
+async function invoke(op, args = {}) {
   try {
     return await window.__TAURI__.core.invoke("authority", { action: { op, ...args } });
   } catch (error) {
@@ -9,7 +9,23 @@ async function call(op, args = {}) {
   }
 }
 
-/** @type {import("./authority.mjs").Authority} */
+// A focus check can arrive while the writer is replacing the previous revision.
+// Let React accept the durable snapshot before checking that older revision.
+/** @type {Promise<unknown>} */
+let settled = Promise.resolve();
+/** @template T @param {string} op @param {object} [args] @returns {Promise<T>} */
+async function call(op, args = {}) {
+  if (op === "current") await settled;
+  /** @type {Promise<T>} */
+  const result = invoke(op, args);
+  if (["create", "commit", "restore", "deleteMemory"].includes(op)) {
+    const afterRender = () => new Promise(resolve => setTimeout(() => resolve(undefined), 0));
+    settled = result.then(afterRender, afterRender);
+  }
+  return result;
+}
+
+/** @type {import("../app/authority.mjs").Authority} */
 export const authority = {
   exists: () => call("exists"),
   create: password => call("create", {password}),

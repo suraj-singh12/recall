@@ -5,6 +5,6 @@
   "build": { "frontendDist": "dist" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "title": "Recall", "width": 1080, "height": 760, "dragDropEnabled": false }]
+    "windows": [{ "title": "Recall", "width": 1080, "height": 760, "dragDropEnabled": true }]
   }
 }

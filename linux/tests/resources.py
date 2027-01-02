@@ -26,19 +26,33 @@ def tree(root):
         selected.update(children)
     return {(pid, rows[pid][2]): (rows[pid][1], rows[pid][3]) for pid in selected}
 
+def total_pss(processes):
+    """All or nothing. Never mix RSS and PSS, or omit inaccessible children."""
+    try:
+        total = 0
+        for pid, _ in processes:
+            lines = Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines()
+            total += int(next(line for line in lines if line.startswith("Pss:")).split()[1]) * 1024
+        return total
+    except (OSError, StopIteration):
+        return None
+
 def measure(pid, seconds):
     start = monotonic()
     before = tree(pid)
     elapsed_ticks = 0
     samples = []
+    pss = []
     for _ in range(seconds):
         sleep(1)
         after = tree(pid)
         elapsed_ticks += sum(after[k][0] - before[k][0] for k in before.keys() & after.keys())
         samples.append(sum(rss for _, rss in after.values()) * os.sysconf("SC_PAGE_SIZE"))
+        pss.append(total_pss(after))
         before = after
     elapsed = monotonic() - start
     return dict(duration_s=round(elapsed, 2), processes=len(before),
+                median_pss_bytes=None if None in pss else median(pss),
                 median_rss_bytes=median(samples), max_rss_bytes=max(samples),
                 cpu_percent_one_core=round(100 * elapsed_ticks / os.sysconf("SC_CLK_TCK") / elapsed, 2))
 

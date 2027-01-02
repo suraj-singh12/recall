@@ -189,3 +189,13 @@ mod tests {
             == b"0\n"
     }
 }
+
+// GTK and the IPC worker share the glibc heap. Return free pages after large
+// temporary buffers have been dropped. This does not reclaim live WebKit pages.
+pub(super) fn release_unused_pages() {
+    #[cfg(target_env = "gnu")]
+    // SAFETY: malloc_trim is thread-safe, takes no pointers and accepts zero padding.
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
