@@ -7,7 +7,7 @@ import { Brand } from "./icons";
 import { BrowserContext, Button, Modal } from "./ui";
 import { Feed, Navigation, Toolbar } from "./feed";
 import type { MediaFilter, Mode, View } from "./feed";
-import { Capture, reconcileDraft, type Draft } from "./capture";
+import { Capture, reconcileDraft, type Draft, type NativeDropHash } from "./capture";
 import { Detail } from "./detail";
 const modes = ["Light", "Dark", "System"] as const;
 type Appearance = (typeof modes)[number];
@@ -131,9 +131,10 @@ function Restore({
     </>
   );
 }
-export function App({ authority, browser = false }: {
+export function App({ authority, browser = false, nativeDropHash }: {
   authority: Authority;
   browser?: boolean;
+  nativeDropHash?: NativeDropHash;
 }) {
   const [exists, setExists] = useState(false),
     [snapshot, setSnapshot] = useState<Snapshot>(),
@@ -507,6 +508,7 @@ export function App({ authority, browser = false }: {
         >
           {dialog.kind === "capture" && lib ? (
             <Capture
+              nativeDropHash={browser ? undefined : nativeDropHash}
               pause={pause}
               resumed={dialog.resumed}
               destination={dialog.target ?? ""}

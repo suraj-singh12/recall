@@ -9,13 +9,27 @@ import type {
 } from "../library.mjs";
 import { BrowserContext, Button } from "./ui";
 export type Run = (work: () => Promise<void> | void) => void;
+export type NativeDropHash = (input: HTMLInputElement, index: number) => string | undefined;
+type Attachment = { file: File; source: string; dropHash?: string };
+
+function recordingFile(chunks: Blob[], mime: string) {
+  const type = mime.trim() || chunks.find(chunk => chunk.type)?.type || "application/octet-stream";
+  const extensions = new Map([
+    ["audio/webm", "webm"], ["audio/mp4", "m4a"], ["audio/x-m4a", "m4a"],
+    ["audio/aac", "aac"], ["audio/ogg", "ogg"], ["audio/mpeg", "mp3"],
+    ["audio/wav", "wav"], ["audio/x-wav", "wav"], ["audio/flac", "flac"],
+  ]);
+  const extension = extensions.get(type.split(";")[0]!.trim().toLowerCase()) ?? "bin";
+  return new File(chunks, "voice." + extension, { type });
+}
+
 // Keep only authored input and receipt identifiers, never an old destination or library.
 export type Draft = {
   account: string;
   pending: Pick<CaptureEvent, "id" | "hash">[];
   review?: { label: string; matched: boolean }[];
   text: string;
-  attachments: { file: File; source: string }[];
+  attachments: Attachment[];
   voice: File | null;
 };
 // Compare only the authenticated same-account snapshot. The draft slots follow
@@ -44,6 +58,7 @@ export function reconcileDraft(draft: Draft, library: Library): Draft | null {
 }
 
 export function Capture({
+  nativeDropHash,
   pause,
   resumed,
   lib,
@@ -54,6 +69,7 @@ export function Capture({
   dropped,
   droppedText,
 }: {
+  nativeDropHash?: NativeDropHash;
   pause: Ref<() => Draft | null>;
   resumed: Draft | undefined;
   lib: Library;
@@ -71,7 +87,7 @@ export function Capture({
     [target, setTarget] = useState<string | null>(resumed ? null : destination),
     [filter, setFilter] = useState(""),
     [choiceDay, setChoiceDay] = useState(() => day(new Date())),
-    [attachments, setAttachments] = useState(() =>
+    [attachments, setAttachments] = useState<Attachment[]>(() =>
       resumed?.attachments ?? dropped.map((file) => ({ file, source: "File drop" })),
     ),
     [voice, setVoice] = useState<File | null>(resumed?.voice ?? null),
@@ -82,8 +98,17 @@ export function Capture({
     attempt = useRef<CaptureEvent[] | null>(null),
     recorder = useRef<MediaRecorder | null>(null),
     alive = useRef(true);
+  function selectedFiles(): Attachment[] {
+    const picker = input.current;
+    if (!picker?.files) return [];
+    // Capture the adapter's positional digest before the input is unmounted.
+    // File wrappers may change across a native FileList assignment.
+    return Array.from(picker.files, (file, index) => ({
+      file, source: "Upload", dropHash: nativeDropHash?.(picker, index),
+    }));
+  }
   useImperativeHandle(pause, () => () => {
-    const files = Array.from(input.current?.files ?? [], file => ({ file, source: "Upload" }));
+    const files = selectedFiles();
     if (!text && !files.length && !attachments.length && !voice) return null;
     const pending = attempt.current?.map(({ id, hash }) => ({ id, hash })) ?? [];
     return { account: lib.account, text, attachments: [...files, ...attachments], voice, pending, review };
@@ -142,12 +167,7 @@ export function Capture({
         if (recorder.current !== active || !alive.current) return;
         recorder.current = null;
         setRecording(false);
-        if (chunks.length)
-          setVoice(
-            new File(chunks, "voice.webm", {
-              type: active.mimeType || chunks[0]!.type,
-            }),
-          );
+        if (chunks.length) setVoice(recordingFile(chunks, active.mimeType));
       };
       active.start();
       setRecording(true);
@@ -162,7 +182,7 @@ export function Capture({
     if (recorder.current) throw new InputError("Stop recording first.");
     if (!attempt.current) {
       const files = [
-        ...Array.from(input.current?.files || [], (file) => ({ file, source: "Upload" })),
+        ...selectedFiles(),
         ...attachments,
       ];
       if (!text.trim() && !files.length && !voice)
@@ -203,6 +223,7 @@ export function Capture({
         mime: string,
         source: string,
         kind: Kind,
+        dropHash?: string,
       ) {
         const e = await capture(
           lib,
@@ -214,6 +235,7 @@ export function Capture({
           kind,
           now,
         );
+        if (dropHash === e.hash) e.source = "Drop";
         batch.push(e);
         destination ??= e.id;
       }
@@ -225,13 +247,14 @@ export function Capture({
           text === droppedText ? "Text drop" : browser ? "Browser input" : "Desktop input",
           /^https?:\/\/\S+$/i.test(text) ? "Link" : "Note",
         );
-      for (const { file, source } of files)
+      for (const { file, source, dropHash } of files)
         await add(
           new Uint8Array(await file.arrayBuffer()),
           file.name,
           file.type || "application/octet-stream",
           source,
           /^image\/(png|jpeg|webp|gif)$/.test(file.type) ? "Photo" : "File",
+          dropHash,
         );
       if (voice)
         await add(
