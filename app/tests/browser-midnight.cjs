@@ -123,4 +123,83 @@ async function testCap() {
   assert.deepEqual(decode(after.events[4].data),Uint8Array.of(1,128,255));assert.deepEqual(errors,[]);
   console.log('PASS serialized cap refused before DB put, draft/file editable, smaller re-selection saved exactly once, all prior originals preserved');
 }
-(process.env.CAP_ONLY ? testCap() : test()).catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{await context?.close();server.close();fs.rmSync(temp,{recursive:true,force:true});});
+// Quota override is confined to a fresh temporary Chromium profile and origin.
+// Never crash a shared browser. Only the disposable test page is targeted.
+async function testPressure() {
+  const { decode } = await import('../library.mjs');
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  base = 'http://127.0.0.1:' + server.address().port + '/';
+  const origin = new URL(base).origin;
+  context = await chromium.launchPersistentContext(path.join(temp, 'pressure'), {
+    executablePath: process.env.CHROME, headless: true, acceptDownloads: true,
+  });
+  context.setDefaultTimeout(15000);
+  page = await context.newPage();
+  await page.goto(base);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const session = await context.newCDPSession(page);
+  const MiB = 1024 * 1024;
+  const quota = quotaSize => session.send('Storage.overrideQuotaForOrigin', { origin, quotaSize });
+  await quota(MiB);
+  assert.equal((await session.send('Storage.getUsageAndQuota', { origin })).quota, MiB);
+  for (const field of await page.locator('[type=password]').all()) await field.fill(pass);
+  await click('Create library');
+  await click('Capture');
+  await page.locator('textarea').fill('before pressure');
+  await click('Save');
+  await see('1 memory · 1 capture');
+  const before = await exported();
+  console.log("Initial encrypted backup verified");
+  const stored = () => page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('recall-local');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const get = db.transaction('vault').objectStore('vault').get(1);
+      get.onsuccess = () => resolve(get.result);
+      get.onerror = () => reject(get.error);
+      db.close();
+    };
+  }));
+  const box = await stored();
+  await click('Capture');
+  await page.locator('[name=target]').last().check();
+  const bytes = Buffer.alloc(2 * MiB, 17);
+  await page.locator('input[type=file]').setInputFiles(file('append.bin', bytes));
+  await click('Save');
+  await page.waitForFunction(() => document.querySelector("#feedback")?.textContent || !document.querySelector("dialog"));
+  assert(await page.locator("#save").count(), "quota not enforced on append");
+  await see('Storage unavailable or full. Nothing saved.');
+  assert.deepEqual(await stored(), box);
+  console.log("Quota refusal preserved ciphertext");
+  assert(await page.locator('input[type=file]').isDisabled());
+  assert.equal(await page.locator('[name=target]:checked').inputValue(), before.events[0].id);
+  await quota(32 * MiB);
+  await click('Save');
+  await see('1 memory · 2 captures');
+  // Wait for the new count, since a prior toast might still be on screen.
+  console.log("Retry committed");
+  const crashed = page.waitForEvent('crash');
+  void session.send('Page.crash').catch(() => {});
+  await crashed;
+  console.log("Observed renderer crash");
+  await context.close();
+  context = await chromium.launchPersistentContext(path.join(temp, "pressure"), {
+    executablePath: process.env.CHROME, headless: true, acceptDownloads: true,
+  });
+  context.setDefaultTimeout(15000);
+  await context.setOffline(true);
+  page = await context.newPage();
+  await page.goto(base);
+  await unlock();
+  console.log("Reopened offline");
+  await see('1 memory · 2 captures');
+  const after = await exported();
+  assert.equal(after.events.length, 2);
+  assert.deepEqual(after.events[0], before.events[0]);
+  assert.equal(after.events[1].target, before.events[0].id);
+  assert.equal(after.events[1].name, 'append.bin');
+  assert.deepEqual(Buffer.from(decode(after.events[1].data)), bytes);
+  console.log('PASS origin quota refusal, unchanged encrypted snapshot, single retry, renderer crash, offline recovery and exact append');
+}
+(process.env.PRESSURE_ONLY ? testPressure() : process.env.CAP_ONLY ? testCap() : test()).catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{await context?.close();server.close();fs.rmSync(temp,{recursive:true,force:true});});
