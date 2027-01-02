@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { decode } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
@@ -21,8 +21,8 @@ export function Button({
 export const BrowserContext = createContext(false);
 export function useDeviceLabel() {
   const local = useContext(BrowserContext) ? "This browser" : "This device";
-  return (lib: Library, id: string) =>
-    (id === lib.device ? local : "Device") + " · " + id.slice(0, 6);
+  return useCallback((lib: Library, id: string) =>
+    (id === lib.device ? local : "Device") + " · " + id.slice(0, 6), [local]);
 }
 export function useBlob(event: CaptureEvent, mime: string) {
   const [url, setUrl] = useState("");

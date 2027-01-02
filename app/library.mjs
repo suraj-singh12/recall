@@ -70,12 +70,27 @@ export const content = (e) =>
   ["Note", "Link"].includes(e.kind)
     ? new TextDecoder().decode(decode(e.data))
     : e.name;
-export function matches(e, q) {
-  return [content(e), e.day, e.time, e.kind, e.source, e.device, e.name, e.mime]
-    .join(" ")
-    .normalize()
-    .toLowerCase()
-    .includes(q.trim().normalize().toLowerCase());
+const normalize = (value) => value.normalize().toLowerCase();
+export function exactQuery(query) {
+  const terms = [...new Set(normalize(query).trim().split(/\s+/u).filter(Boolean))];
+  // Terms may span visible fields, but never leak across captures in one memory.
+  return (event, deviceLabel = "") => {
+    if (!terms.length) return true;
+    const metadata = normalize([
+      event.day, event.time, event.kind, event.source, event.device, deviceLabel,
+      event.name, event.mime,
+    ].join(" "));
+    let body;
+    return terms.every(term => {
+      if (metadata.includes(term)) return true;
+      if (event.kind !== "Note" && event.kind !== "Link") return false;
+      body ??= normalize(content(event));
+      return body.includes(term);
+    });
+  };
+}
+export function matches(event, query) {
+  return exactQuery(query)(event);
 }
 async function validate(lib) {
   check(
