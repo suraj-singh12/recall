@@ -20,13 +20,31 @@ Exec=recall-linux
 Icon=recall-linux
 Terminal=false
 Categories=Utility;
+Actions=Capture;
+
+[Desktop Action Capture]
+Name=Capture
+Exec=recall-linux --capture
 DESKTOP
-cat > "$root/DEBIAN/control" <<'CONTROL'
+# Resolve the actual ABI dependencies on the build host (including t64 names).
+# WebKit's JavaScript features also need a floor beyond the linked symbols.
+mkdir "$root/debian"
+touch "$root/debian/control"
+deps=$(cd "$root" && dpkg-shlibdeps -O -xlibwebkit2gtk-4.1-0 usr/bin/recall-linux)
+rm "$root/debian/control"
+rmdir "$root/debian"
+case "$deps" in
+  shlibs:Depends=?*) deps=${deps#shlibs:Depends=} ;;
+  *) exit 1 ;;
+esac
+webkit=$(pkg-config --modversion webkit2gtk-4.1)
+dpkg --compare-versions "$webkit" ge 2.50.4
+cat > "$root/DEBIAN/control" <<CONTROL
 Package: recall-linux
 Version: 0.1.0~m1
 Architecture: amd64
 Maintainer: Recall contributors <noreply@users.noreply.github.com>
-Depends: libc6 (>= 2.41), libgtk-3-0t64, libwebkit2gtk-4.1-0 (>= 2.52), libjavascriptcoregtk-4.1-0, libsoup-3.0-0, libglib2.0-0t64, libgcc-s1, libssl3t64, libdbus-1-3
+Depends: $deps, libwebkit2gtk-4.1-0 (>= $webkit)
 Description: Recall local encrypted library (unsigned M1 test candidate)
 CONTROL
 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- . ../app)

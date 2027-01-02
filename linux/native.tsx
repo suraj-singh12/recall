@@ -26,15 +26,29 @@ const native: Authority = {
 };
 createRoot(document.getElementById("app")!).render(<App authority={native} />);
 
+function openCapture() {
+  if (document.querySelector('[role="dialog"],dialog[open]')) return false;
+  const capture = document.querySelector<HTMLButtonElement>("button.capture-button");
+  if (!capture || capture.disabled) return false;
+  capture.click();
+  return true;
+}
+
 window.addEventListener("keydown", (event) => {
   if (event.ctrlKey && event.shiftKey && event.code === "KeyN" &&
-      !event.repeat && !document.querySelector('[role="dialog"],dialog[open]')) {
-    const capture = document.querySelector<HTMLButtonElement>("button.capture-button");
-    if (capture && !capture.disabled) {
-      event.preventDefault();
-      capture.click();
-    }
-  }
+      !event.repeat && openCapture()) event.preventDefault();
+});
+
+// A cold launch must wait for explicit authentication. A recovered draft
+// or another open dialog takes priority over the requested new capture.
+const afterUnlock = new MutationObserver(() => {
+  if (!document.querySelector("button.capture-button")) return;
+  afterUnlock.disconnect();
+  openCapture();
+});
+window.addEventListener("recall-capture", () => {
+  if (document.querySelector("button.capture-button")) openCapture();
+  else afterUnlock.observe(document.getElementById("app")!, {childList: true, subtree: true});
 });
 
 // Tauri holds the dropped paths. Only an open, editable capture can claim

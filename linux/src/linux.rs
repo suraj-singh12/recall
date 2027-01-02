@@ -3,6 +3,65 @@ use super::*;
 use std::io::{Read, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use tempfile::NamedTempFile;
+// On GPU-less X11, compositing otherwise loads a second software renderer.
+// Respect explicit WebKit configuration and leave hardware desktops alone.
+pub(super) fn configure_graphics() {
+    if !Path::new("/dev/dri").exists()
+        && std::env::var_os("DISPLAY").is_some()
+        && std::env::var_os("WAYLAND_DISPLAY").is_none()
+        && std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none()
+        && std::env::var_os("WEBKIT_FORCE_COMPOSITING_MODE").is_none()
+    {
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    }
+}
+
+pub(super) fn run(builder: tauri::Builder<tauri::Wry>) {
+    use gtk::{gio, prelude::*};
+
+    let capture = std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--capture");
+    let builder = if capture {
+        builder.on_page_load(|view, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                let _ = view.eval("window.dispatchEvent(new Event('recall-capture'))");
+            }
+        })
+    } else {
+        builder
+    };
+    let app = builder
+        .build(tauri::generate_context!())
+        .expect("Cannot start Recall");
+
+    // A desktop-defined shortcut targets the first running window via the
+    // session bus. No keyboard grab, background listener or file arguments.
+    let shortcut = gio::Application::new(
+        Some("org.recall.linux.Capture"),
+        gio::ApplicationFlags::empty(),
+    );
+    if shortcut.register(None::<&gio::Cancellable>).is_ok() {
+        if capture && shortcut.is_remote() {
+            shortcut.activate();
+            if let Some(bus) = shortcut.dbus_connection() {
+                let _ = bus.flush_sync(None::<&gio::Cancellable>);
+            }
+            return;
+        }
+        let handle = app.handle().clone();
+        shortcut.connect_activate(move |_| {
+            if let Some(view) = handle.get_webview_window("main") {
+                let _ = view.unminimize();
+                let _ = view.show();
+                let _ = view.set_focus();
+                let _ = view.eval("window.dispatchEvent(new Event('recall-capture'))");
+            }
+        });
+    }
+    app.run(|_, _| {});
+}
+
 pub(super) fn transact(dir: &Path, expected: Option<Envelope>, next: Option<Envelope>) -> Receipt {
     fs::DirBuilder::new()
         .recursive(true)

@@ -89,7 +89,10 @@ async fn authority(
 }
 
 fn main() {
-    tauri::Builder::default()
+    #[cfg(target_os = "linux")]
+    platform::configure_graphics();
+
+    let builder = tauri::Builder::default()
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("local-navigation")
                 .on_navigation(|_, url| {
@@ -107,7 +110,11 @@ fn main() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![authority, drop_files::take_drop])
+        .invoke_handler(tauri::generate_handler![authority, drop_files::take_drop]);
+    #[cfg(target_os = "linux")]
+    platform::run(builder);
+    #[cfg(not(target_os = "linux"))]
+    builder
         .run(tauri::generate_context!())
         .expect("Cannot start Recall");
 }
