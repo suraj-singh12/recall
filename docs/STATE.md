@@ -1,5 +1,20 @@
 # Recall — live project tracker
 
+## Current checkpoint · 2 January 2027 · M1 open
+
+**Priority:** Website → Extension → Android → Mac → Linux → Windows. See [locked roadmap decision D34](DECISIONS.md#d34--platform-priority-and-execution-lock--2-january-2027), [phase gates](ARCHITECTURE.md#8-execution-path), and [#28 blueprint/coordination](https://github.com/suraj-singh12/recall/issues/28). Re-read latest `dev` and live issue receipts; the following is the last verified checkpoint, not a claim of continued worker execution.
+
+| Stream / owner | Verified checkpoint | Next / gap |
+|---|---|---|
+| Web/common React renderer · #29 | [#41 merged](https://github.com/suraj-singh12/recall/issues/29#issuecomment-8310127451) at `03bc1a6d651518127f4b36e1c69214db7c371e6a`; 11/11 Node tests, build and digests independently verified; worker Chromium evidence. Local capture, recovery, timeline, originals and exact search integrated. | Shared capture provenance and actual voice MIME filename, then capacity/retry, upgrade and remaining M1 comparison. No deployment. |
+| Extension | [Readiness card](https://github.com/suraj-singh12/recall/issues/28#issuecomment-8310083645); no new worker assigned. | Single MV3 synthetic durable-retry proof when available; M2 real routes only with authorized encrypted account/native authority. |
+| Android · #31 | [#33 draft](https://github.com/suraj-singh12/recall/pull/33) `4a8db5de3551a9cbc8195e543d718742222084e1`: built APK, 11 JVM tests, lint/signature. | Stable accelerated emulator required; prior AVD failed in OS before install, no repeat TCG boot. Physical mic and assistive-tech separate. |
+| Mac · #30 native adapter | [Attended backup/PNG export and fresh restore](https://github.com/suraj-singh12/recall/issues/30#issuecomment-8309556073); local arm64 M1 app and synthetic checks. | Reconcile shared renderer and native desktop changes; Finder drop/voice/global capture, memory and visual check. No separate renderer or local authority. |
+| Linux · #30 | [Devin sole successor](https://github.com/suraj-singh12/recall/issues/30#issuecomment-8309577296), [installed Debian package receipt](https://github.com/suraj-singh12/recall/issues/30#issuecomment-8309933191), #35 `c992a07d7b67d374a468e3065e58199ae533dd72`. | Continue native offline, shortcut/drop/recovery and memory qualification; 200 MB target not met. Original Linux Cloud assignment retired, do not restart. |
+| Windows · #30 desktop | Prior local trial scope retained; no qualification of current integrated shared desktop build. | Compile/package and qualify native Windows on approved machine after shared desktop changes. |
+
+No milestone closure, main promotion, hosting, production accounts, release or spending. Keep frozen prototype tree `8dc2f39b79e1b3735102a3a670bb8fc95a9f7386` and all 14 manifest checks. Historical snapshots below are retained; use latest receipts for changed heads.
+
 2 January 2027 IST · #29. Ultron integrated #40 at 1db48d28042afc6798fc4aa82d2f766e9f6c8c06. [R05 local keyword and metadata search](../app/tests/RCL_WEB_SEARCH.md) tested at 533e6c7398a42a111ab03092b3610fb56cd26e19 on feature/rcl-c-web-search. Awaiting independent review and clarification of metadata typo recovery timing. M1 stays open.
 
 2 January 2027 IST · #29. Ultron integrated #39 at 57ad7464df744ae2224598fcf67c2b9506964899. [R04 local originals and timeline return](../app/tests/RCL_WEB_ORIGINALS.md) tested at ac81d9e539adea2e9590327b5cc90f6bfc8deea9 on feature/rcl-c-web-originals. Chromium passed. WebKit unavailable. M1 stays open pending independent review and remaining gaps.
