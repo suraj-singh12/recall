@@ -27,6 +27,8 @@ Installed memory receipt on `c992a07`: 10,000 synthetic mixed note, link and ima
 
 All 10,000 originals and the six added events survived reopen. A blank 1080×760 WebKitGTK window on this host used 329.21 MB RSS and 143.04 MB PSS. The 200 MB target remains open. Reproduce the controlled workload on an approved physical Linux desktop with its supported WebKitGTK runtime and record both RSS and PSS before further runtime tuning.
 
+The later installed `15d9f96` build was sampled twice with the same 10k synthetic seed and six-write harness. Its process-tree median RSS/PSS MB was locked 374.26/136.12 and 373.67/135.80, unlocked 413.75/165.91 and 412.70/165.17, after two writes 436.42/187.52 and 436.13/187.70, after six writes 448.66/200.04 and 448.06/199.63. Both runs reopened with 10,006 records. RSS remained near the earlier reading while PSS differed by roughly 50 MB. Shared-page attribution on this VM therefore limits cross-run PSS comparisons. The first six-write result is above 200 MB PSS and both RSS results exceed it.
+
 ## Reproduce
 
 Use Rust 1.101, Cargo 1.101, Node 24.22.3, npm, build-essential, pkg-config, libssl-dev, libgtk-3-dev, libwebkit2gtk-4.1-dev, dpkg-dev and a graphical session. From the repository root run
