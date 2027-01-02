@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { content, decode, group } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
-import { Button, deviceLabel, Preview, useBlob } from "./ui";
+import { Button, useDeviceLabel, Preview, useBlob } from "./ui";
 import { Icon } from "./icons";
 const compact = matchMedia("(max-width: 740px)");
 function subscribe(callback: () => void) {
@@ -29,6 +29,7 @@ export function Detail({
   remove: (root: string) => void;
   close: () => void;
 }) {
+  const deviceLabel = useDeviceLabel();
   const e = items[index]!;
   const [confirming, setConfirming] = useState(false);
   const returning = useRef(false);
@@ -66,7 +67,7 @@ export function Detail({
         <p>{e.day} · {content(e).slice(0, 64)}</p>
         <p>
           Permanently remove {count === 1 ? "1 capture" : `all ${count} captures`}
-          {" "}and attached files from this browser profile, including anything
+          {" "}and attached files from this local library, including anything
           hidden by filters. You can’t undo this. Other devices and previously
           exported backups keep their copies.
         </p>

@@ -78,13 +78,16 @@ export function matches(e, q) {
     .includes(q.trim().normalize().toLowerCase());
 }
 async function validate(lib) {
-  const copy = { ...lib, events: [] };
   check(
     typeof lib.account === "string" &&
       typeof lib.device === "string" &&
       Array.isArray(lib.events),
   );
-  for (const e of lib.events) {
+  await validateBatch({ ...lib, events: [] }, lib.events);
+}
+export async function validateBatch(prior, events) {
+  const copy = { ...prior, events: [...prior.events] };
+  for (const e of events) {
     check(
       [
         "id",

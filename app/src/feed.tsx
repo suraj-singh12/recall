@@ -3,7 +3,7 @@ import type { RefObject } from "react";
 import { content, day, group, matches } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
 import { orderEvents, captureTime, groupTime } from "../order.mjs";
-import { Button, deviceLabel, Preview } from "./ui";
+import { Button, useDeviceLabel, Preview } from "./ui";
 import { Icon, Brand } from "./icons";
 export type MediaFilter = "Voice" | "Photo" | "";
 export type View = "today" | "search";
@@ -28,6 +28,7 @@ function MemoryCard({
   searching: boolean;
   open: () => void;
 }) {
+  const deviceLabel = useDeviceLabel();
   const first = items[0]!;
   const photos = items.filter((e) => e.kind === "Photo").slice(0, 2);
   const voice = items.some((e) => e.kind === "Voice");
@@ -93,6 +94,7 @@ export function Feed({
   clear: () => void;
   open: (event: CaptureEvent) => void;
 }) {
+  const deviceLabel = useDeviceLabel();
   const { events, groups, indices } = useMemo(() => {
     const events = orderEvents(
       lib.events.filter(
