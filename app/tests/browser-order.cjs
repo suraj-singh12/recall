@@ -1,5 +1,6 @@
 // Synthetic multi-day regression via the actual browser UI and exported v1 format.
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
+const useWebKit = process.env.WEBKIT === '1';
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
@@ -34,11 +35,14 @@ async function test() {
       "Note", new Date(2020, 1, 27, hour, 30));
     append(lib, saved);
   }
+  const late = lib.events.at(-1);
+  append(lib, await capture(secondary, late.id, new TextEncoder().encode("late addition"),
+    "late.txt", "text/plain", "Synthetic", "Note", new Date(2020, 1, 27, 23, 45)));
   const box = await seal(lib, await derive(pass));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
-  context = await chromium.launchPersistentContext(path.join(temp,'profile'), {
-    executablePath: process.env.CHROME, headless: true, viewport: {width: 1200,height:800},
+  context = await (useWebKit ? webkit : chromium).launchPersistentContext(path.join(temp,'profile'), {
+    executablePath: useWebKit ? undefined : process.env.CHROME, headless: true, viewport: {width: 1200,height:800},
     acceptDownloads: true,
   });
   const page = await context.newPage();
@@ -99,6 +103,29 @@ async function test() {
   await slider.press("End");
   const stream = page.locator(".day-stream .Timeline");
   assert(await stream.evaluate(el => el.scrollTop > 0));
+  const row = stream.locator(".entry").filter({ hasText: "hour 23" });
+  for (const width of [1200, 375]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const action of ["Back", "Close"]) {
+      await row.evaluate(el => el.scrollIntoView({block: "center"}));
+      const position = () => stream.evaluate(el => [el.scrollTop, window.scrollY]);
+      const before = await position();
+      assert(before[0] > 0);
+      // Also exercise browsers that do not focus clicked buttons by default.
+      if (!useWebKit && action === "Close") {
+        await page.locator("#device").evaluate(el => el.focus({preventScroll:true}));
+        await row.evaluate(el => el.addEventListener("mousedown", e => e.preventDefault(), {once:true}));
+      }
+      await row.click();
+      await click("Next");
+      await page.locator("article").getByText("late addition", {exact:true}).waitFor();
+      await click(action);
+      await page.locator("dialog").waitFor({state:"detached"});
+      assert(await row.evaluate(el => el === document.activeElement), `return to clicked entry at ${width} via ${action}`);
+      assert.deepEqual(await position(), before);
+    }
+  }
+  console.log("PASS direct late entry, switch capture, Back/Close focus and scroll");
   await slider.press("Home");
   assert.equal(await stream.evaluate(el => el.scrollTop), 0);
   await page.locator("#device").selectOption(secondary.device);

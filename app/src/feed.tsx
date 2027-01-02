@@ -348,7 +348,11 @@ export function Feed({
                       type="button"
                       className="entry"
                       id={"jump" + index}
-                      onClick={() => open(e)}
+                      onClick={(event) => {
+                        // A pointer click may leave focus on the previous control.
+                        event.currentTarget.focus({ preventScroll: true });
+                        open(e);
+                      }}
                     >
                       <time>{captureTime(e, searching)}</time>
                       <div className="entry-preview">

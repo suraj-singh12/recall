@@ -22,6 +22,10 @@ In the demo all content, transport states and account switching are synthetic si
 
 In **Today**, choose the previous or next day or pick a date. Choose a device to narrow both the summary and the list. Select a time range to jump to its first memory in **Glance** or its first capture in **Timeline**. In Timeline, drag the slider or choose a marked hour. With the keyboard, adjust the hour with the arrow keys and press Enter to focus the first capture at or after that hour, or the last capture if none is later. Open it and press Escape to return.
 
+### View an original in the local web trial
+
+Open a capture. On a small screen, select an item from the memory list if shown. Choose **Previous** or **Next** to move between captures. Use **Actual size** to inspect a picture and **Fit image** to return. Supported recordings and videos play locally. Text files show up to 64 KiB. **Original details** includes size and SHA-256. **Download original** saves a copy outside the encrypted library, even when a preview is unavailable. Open downloaded files only if you trust their source.
+
 ### Checking a media filter
 
 In browser Search, the result count starts with “Photos” or “Voice recordings” while that filter is active. Switch between them even if each returns one capture. Clear returns to the unfiltered view.
