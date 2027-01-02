@@ -6,6 +6,8 @@ Use a disposable emulator with synthetic material. The debug trial keeps a singl
 
 From another app, choose **Share → Recall**. Review the text, link or file list and the destination on this device. Or open **+** in Recall, enter a thought or link and optionally choose **Attach files**. Leave **New memory** selected or choose a memory directly from today's list. If your selected memory becomes yesterday's before saving, choose a current destination again; your draft and attachments are kept. Tap **Save memory** once. A batch belongs to one memory. Close with **×** or Back to discard the draft.
 
+For a voice note choose **Record voice**. Microphone access is optional. After granting permission, tap **Record voice** again to start. Up to eight attachments share a 4 MiB limit, including voice, with 2 MiB per attachment. **Stop** attaches the clip to this draft and **Discard** drops it. Recording stops when you leave the foreground or reach 60 seconds. Use **Remove voice recording** to start over. Tap **Save memory** to keep the original WAV locally. If Android denies access, type or attach an audio file instead.
+
 Wait for **Saved locally**. If **Retry save** appears, it reuses the prepared events. For a revoked file grant, cancel and share again from the source. After a forced shutdown, check Today before starting another share. Drafts are temporary and a new share is a separate capture.
 
 ## Find and review
@@ -15,6 +17,10 @@ Wait for **Saved locally**. If **Retry save** appears, it reuses the prepared ev
 **Save original** writes a readable copy outside the encrypted library to the location you choose. For a protected copy of the library use **Settings → Backup and restore** instead.
 
 With a keyboard use Ctrl+N to capture, Ctrl+F to focus search, Tab to move, Enter to activate a focused button and Escape to go back.
+
+## Delete a memory
+
+Open a capture and choose **Delete memory…**. Check the original title, date and total count. **Delete memory** removes the whole memory from this device, including captures hidden by filters. Cancel to keep it. The action cannot be undone. Existing backups and copies on other devices are unaffected.
 
 ## Backup and recovery
 

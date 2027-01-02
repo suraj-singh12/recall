@@ -13,6 +13,13 @@ import android.view.ViewGroup.LayoutParams.*
 import android.widget.*
 
 open class Controls : Activity() {
+    internal open val activeRecording: VoiceCapture? get() = null
+
+    override fun onPause() {
+        activeRecording?.stop()
+        super.onPause()
+    }
+
     protected val dark get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     private fun color(light: String, night: String) = Color.parseColor(if (dark) night else light)
     protected val ink get() = color("#202B29", "#E9EBED")

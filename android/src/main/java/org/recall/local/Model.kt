@@ -72,6 +72,15 @@ data class Library(val account: String = uuid(), val device: String = uuid(), va
     fun canCaptureTo(target: String?, day: String): Boolean =
         target == null || captureRoots(day).any { it.id == target }
 
+    fun currentOriginal(selected: Event): ByteArray? =
+        events.firstOrNull { it == selected }?.let { decode(it.data) }
+
+    fun deleteMemory(root: String, confirmed: List<Event>): Library {
+        val current = events.filter { it.group == root }
+        require(current.any { it.id == root && it.target == null } && current == confirmed)
+        return copy(events = events.filterNot { it.group == root })
+    }
+
     fun append(batch: List<Event>, local: Boolean = true): Library {
         val indexed = events.associateByTo(linkedMapOf()) { it.id }
         for (event in batch) {

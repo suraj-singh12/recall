@@ -11,6 +11,9 @@ class Store(private val app: Context) {
 
     fun commit(attempt: List<Event>) = transact { it.append(attempt) }
 
+    fun deleteMemory(root: String, confirmed: List<Event>, afterWrite: () -> Unit = {}) =
+        transact(afterWrite) { it.deleteMemory(root, confirmed) }
+
     fun restore(box: ByteArray, password: CharArray, afterWrite: () -> Unit = {}): Library {
         val candidate = Exchange.open(box, password)
         return transact(afterWrite) { current ->
