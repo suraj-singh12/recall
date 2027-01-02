@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { content, day, group, matches } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
@@ -67,6 +67,75 @@ function MemoryCard({
     </button>
   );
 }
+const period = (event: CaptureEvent) =>
+  event.time < "12:00" ? "Morning" : event.time < "18:00" ? "Afternoon" : "Evening";
+
+const hourLabel = (hour: number) => String(hour).padStart(2, "0") + ":00";
+
+type JumpToCapture = (event: CaptureEvent) => void;
+
+function HourRail({ events, stream, jumpTo }: {
+  jumpTo: RefObject<JumpToCapture | null>;
+  events: CaptureEvent[];
+  stream: RefObject<HTMLDivElement | null>;
+}) {
+  const [hour, setHour] = useState(() => Number(events[0]!.time.slice(0, 2)));
+  useImperativeHandle(jumpTo, () => event => {
+    setHour(Number(event.time.slice(0, 2)));
+    move(events.indexOf(event), true);
+  });
+  function jump(value: number, focus = false) {
+    setHour(value);
+    const index = events.findIndex(event => event.time >= hourLabel(value));
+    move(index, focus);
+  }
+  function move(index: number, focus: boolean) {
+    const list = stream.current;
+    if (!list) return;
+    const target = list.querySelectorAll(".entry")[index < 0 ? events.length - 1 : index];
+    if (!(target instanceof HTMLButtonElement)) return;
+    const start = target.previousElementSibling?.tagName === "H3"
+      ? target.previousElementSibling : target;
+    list.scrollTop += start.getBoundingClientRect().top - list.getBoundingClientRect().top - 4;
+    if (focus) target.focus();
+  }
+  return (
+    <section className="hour-rail" aria-label="Timeline scrubber">
+      <output htmlFor="scrub-hour">{hourLabel(hour)}</output>
+      <div className="hour-track">
+        <input
+          id="scrub-hour"
+          type="range"
+          min="0"
+          max="23"
+          step="1"
+          aria-label="Scrub through hours of day"
+          aria-valuetext={hourLabel(hour)}
+          value={hour}
+          onChange={event => jump(event.currentTarget.valueAsNumber)}
+          onKeyDown={event => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              jump(hour, true);
+            }
+          }}
+        />
+        <div className="hour-ticks">
+          {[0, 6, 12, 18, 23].map(value => (
+            <Button
+              key={value}
+              aria-label={`Jump to ${hourLabel(value)}`}
+              onClick={() => jump(value, true)}
+            >
+              {hourLabel(value)}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Feed({
   lib,
   searching,
@@ -95,6 +164,8 @@ export function Feed({
   open: (event: CaptureEvent) => void;
 }) {
   const deviceLabel = useDeviceLabel();
+  const jumpTo = useRef<JumpToCapture | null>(null);
+  const stream = useRef<HTMLDivElement>(null);
   const { events, groups, indices } = useMemo(() => {
     const events = orderEvents(
       lib.events.filter(
@@ -119,6 +190,18 @@ export function Feed({
       indices: new Map(groups.map((g, i) => [group(g[0]!), i])),
     };
   }, [lib, device, searching, query, date, media]);
+  const periods = useMemo(() => {
+    const result = new Map<string, CaptureEvent[]>();
+    if (searching) return [];
+    for (const event of events) {
+      const label = period(event);
+      const items = result.get(label);
+      if (items) items.push(event);
+      else result.set(label, [event]);
+    }
+    return [...result];
+  }, [events, searching]);
+  const scrub = !searching && mode === "Timeline" && events.length > 0;
   const today = day(new Date());
   // A media switch may leave both counts unchanged. Announce scope and
   // counts in one text update without echoing the query or filenames.
@@ -194,18 +277,22 @@ export function Feed({
           </div>
         )}
       </div>
-      {groups.length > 0 && (
-        <section className="summary" aria-label="Time rail">
-          {groups.map((g, i) => (
-            <button
-              key={group(g[0]!)}
-              type="button"
-              aria-label={`Jump to ${groupTime(g, searching)} ${content(g[0]!).slice(0, 32)}, ${formats(g)}`}
-              onClick={() => document.getElementById("jump" + i)?.focus()}
+      {periods.length > 0 && (
+        <section className="summary" aria-label="Day summary">
+          {periods.map(([label, items]) => (
+            <Button
+              key={label}
+              aria-label={`Jump to ${label} captures, ${groupTime(items, false)}, ${formats(items)}`}
+              onClick={() => {
+                const first = items[0]!;
+                if (scrub) return jumpTo.current?.(first);
+                const position = indices.get(group(first));
+                document.getElementById("jump" + position)?.focus();
+              }}
             >
-              <time>{groupTime(g, searching)}</time>
-              {formats(g)}
-            </button>
+              <time>{groupTime(items, false)}</time>
+              {formats(items)}
+            </Button>
           ))}
         </section>
       )}
@@ -238,40 +325,45 @@ export function Feed({
         </div>
       </div>
       {!events.length && <p className="empty">{emptyMessage}</p>}
-      <div className={"cards " + mode}>
-        {mode === "Glance"
-          ? groups.map((g, i) => (
-              <MemoryCard
-                key={group(g[0]!)}
-                lib={lib}
-                items={g}
-                index={i}
-                searching={searching}
-                open={() => open(g[0]!)}
-              />
-            ))
-          : events.map((e) => {
-              const index = indices.get(group(e))!;
-              return (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="entry"
-                  id={groups[index]?.[0] === e ? "jump" + index : undefined}
-                  onClick={() => open(e)}
-                >
-                  <time>{captureTime(e, searching)}</time>
-                  <div className="entry-preview">
-                    <Preview event={e} />
-                  </div>
-                  <div className="entry-copy">
-                    <span>{content(e).slice(0, 100)}</span>
-                    <small>{e.kind + " · " + deviceLabel(lib, e.device)}</small>
-                  </div>
-                  <Icon name="chev" />
-                </button>
-              );
-            })}
+      <div className={scrub ? "day-stream" : undefined} key={scrub ? date + device : mode}>
+        {scrub && <HourRail events={events} stream={stream} jumpTo={jumpTo} />}
+        <div ref={stream} className={"cards " + mode}>
+          {mode === "Glance"
+            ? groups.map((g, i) => (
+                <MemoryCard
+                  key={group(g[0]!)}
+                  lib={lib}
+                  items={g}
+                  index={i}
+                  searching={searching}
+                  open={() => open(g[0]!)}
+                />
+              ))
+            : events.map((e, index) => {
+                const heading = index === 0 || period(events[index - 1]!) !== period(e);
+                return (
+                  <Fragment key={e.id}>
+                    {scrub && heading && <h3 className="time-period">{period(e)}</h3>}
+                    <button
+                      type="button"
+                      className="entry"
+                      id={"jump" + index}
+                      onClick={() => open(e)}
+                    >
+                      <time>{captureTime(e, searching)}</time>
+                      <div className="entry-preview">
+                        <Preview event={e} />
+                      </div>
+                      <div className="entry-copy">
+                        <span>{content(e).slice(0, 100)}</span>
+                        <small>{e.kind + " · " + deviceLabel(lib, e.device)}</small>
+                      </div>
+                      <Icon name="chev" />
+                    </button>
+                  </Fragment>
+                );
+              })}
+        </div>
       </div>
     </div>
   );

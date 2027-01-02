@@ -600,3 +600,58 @@ dialog section p { overflow-wrap: anywhere; }
 }
 #save .receipt-check { display: flex; align-items: center; gap: 8px; }
 #save .receipt-check input { accent-color: var(--green); }
+.day-stream {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: start;
+  gap: var(--space-4);
+}
+.day-stream .Timeline {
+  grid-area: 1 / 1;
+  max-height: min(520px, 64dvh);
+  overflow: auto;
+  padding: 4px;
+}
+.hour-rail {
+  grid-column: 2;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+.hour-track {
+  display: flex;
+  height: min(280px, 48dvh);
+  margin-top: var(--space-2);
+}
+.hour-track input {
+  writing-mode: vertical-lr;
+  direction: ltr;
+  width: 32px;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+.hour-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hour-ticks button {
+  justify-content: center;
+  min-height: 32px;
+  min-width: 44px;
+  color: var(--muted);
+  padding: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 740px) {
+  .day-stream { display: block; }
+  .hour-rail { text-align: left; font-size: 12px; margin-bottom: 8px; }
+  .hour-track { display: block; height: auto; margin: 0; }
+  .hour-track input { writing-mode: horizontal-tb; width: 100%; height: 30px; }
+  .hour-ticks { flex-direction: row; }
+}
+.time-period { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; }
