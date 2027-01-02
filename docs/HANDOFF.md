@@ -1,5 +1,7 @@
 # Recall — repository handoff
 
+2 January 2027 · [First-run create/restore conflict correction](../app/tests/RCL_WEB_AUTHORITY.md#first-run-stale-tab-correction) is a separately tested candidate from dev `0c0575d` on `fix/first-run-stale-tab`; await independent coordinator review. It offers Unlock after another tab wins initialization, without replacing that library. Existing platform assignments and release gates are unchanged.
+
 1 January 2027 · [Draft PR 26](https://github.com/suraj-singh12/recall/pull/26) on dev base 6e2fbfd. [Browser review](RCL1_INTEGRATION.md#compact-memory-review) and [Mac review](RCL1_MAC.md#pr-26-local-comparison) passed the documented local checks on 3cb5cda. Review the candidate independently, check the revised browser shell in Edge and finish the [native platform comparisons](RCL1_MAC.md#platform-review-plan). Reuse earlier picker, Windows tray and Explorer evidence within its tested scope. Live screen reader trials excluded. RCL1 remains open and RCL2 closed.
 
 [Current browser and Mac qualification](RCL1_INTEGRATION.md) includes the React upgrade and native midnight test. Earlier evidence below applies to its original revision.
