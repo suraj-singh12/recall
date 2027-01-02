@@ -30,4 +30,4 @@ Open a memory and select a capture. Choose **Delete memory**. Check the date and
 
 Drop files, selected text or a link onto the unlocked workspace to open Capture. Review the draft before choosing **Save**. Select **New memory** or one of today’s memories. With more than eight choices you can search by the displayed time or title. Changing the filter clears an existing selection. You can also open a capture from today and choose **Add to memory**.
 
-If another tab changes your library during a save, unlock the same library. Recall checks whether the entire batch was already saved. If a draft reappears, check for any partial save and remove duplicates before choosing a destination again.
+If another tab changes your library during a save, unlock the same library. Recall checks each item. If the whole batch was saved, the draft closes. Otherwise, Recall excludes confirmed items from the draft and flags any items with different saved content. Review the list if shown, edit the remaining draft, confirm your review and choose a destination before saving again.

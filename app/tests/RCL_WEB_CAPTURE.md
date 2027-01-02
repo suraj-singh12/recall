@@ -27,3 +27,16 @@ eaf8ecd07e86db1341c9598bdc4af14644d79f426cae70ca9c2ec08cc1ce12a7  dist/index.htm
 65489644378f20a20a75235a8db8c39513164d44d70cc5f17b0635da6814adc1  dist/assets/index-C2SPYUGh.css
 c6a1ab0ae28b75943130cddaba55e19113690352d38d8846739beb0e62d7d262  dist/assets/index-DbiXRWRq.js
 ```
+
+## Review 20
+
+Tested source 3246b5deb2b7edd0728e0c2da439a6d39c96ff90 supersedes the initial build above. On same-library unlock, matching IDs and hashes are excluded from retry. The form lists matches and ID conflicts and requires acknowledgement of that list plus an explicit destination. Missing items remain editable. No automatic replay.
+
+Production build and typecheck passed. Chromium 156 passed browser-authority.cjs (injected complete, partial, conflicting and absent receipts, browser drops ignored by the injected renderer) and browser.cjs (including offline drops, direct append, retry and restore). Native one-shot intake remains with #35 and was not exercised here. All 14 frozen hashes passed.
+
+```
+2a91a6b9956a38581435a4e6fc9b67d330eadb44f4849606ab724c713239e842  dist/index.html
+9513269d869c9fa4fc002a46accb5ad7dc0c4b9ed35003b68849279cc3c2ad8e  dist/sw.js
+d0d7852065cbe210260604d99f82a3c16e6d4b5fa580a5ff07220ab3bd17e7b9  dist/assets/index-BXq1JIGT.css
+bc6a3d1e6ec212bb1fc5285f9ea5606276c99e679071633d583b04bc243d74e2  dist/assets/index-CbcgysNe.js
+```

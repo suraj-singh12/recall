@@ -1,5 +1,7 @@
 # Recall — live project tracker
 
+2 January 2027 IST · #29 PR #38 review 20 correction at 3246b5deb2b7edd0728e0c2da439a6d39c96ff90. [Receipt reconciliation and browser drop isolation](../app/tests/RCL_WEB_CAPTURE.md#review-20). Awaiting independent review before R03.
+
 2 January 2027 IST · #29 on feature/rcl-c-web-capture after #36 and #37. [Direct capture and receipt checks](../app/tests/RCL_WEB_CAPTURE.md) at 4a210823c98862818cb843d40d286172fa2225ef. Independent review pending. Next R03 day summary and rail, then R04 original previews on updated dev. M1 stays open.
 
 2 January 2027 IST · #29 narrow first-run stale-tab fix on `fix/first-run-stale-tab`, tested source `77aba47ed2398fee8ed3f5f51545da5297d81d9a`, base dev `0c0575d5faaa58b42763a7bc6afb675846d1ac87`. [Create/restore conflict evidence](../app/tests/RCL_WEB_AUTHORITY.md#first-run-stale-tab-correction) includes real two-tab Chromium, unchanged winning ciphertext, storage-abort retry and 10/10 Node checks. Candidate for independent dev review; no merge or milestone acceptance. #29 remains open; direct capture/drop and native work stay with existing owners.
