@@ -1,33 +1,21 @@
+import { feedbackFor, InputError } from "./feedback";
 import { useEffect, useRef, useState } from "react";
-import {
-  day,
-  derive,
-  empty,
-  group,
-  limit,
-  open,
-  seal,
-  store,
-} from "../library.mjs";
-import type {
-  CaptureEvent,
-  Envelope,
-  Keys,
-  Library,
-  Store,
-} from "../library.mjs";
+import { day, group, limit } from "../library.mjs";
+import type { CaptureEvent, Envelope } from "../library.mjs";
+import type { Authority, Snapshot } from "../authority.mjs";
 import { Brand } from "./icons";
-import { Button, Modal } from "./ui";
+import { BrowserContext, Button, Modal } from "./ui";
 import { Feed, Navigation, Toolbar } from "./feed";
 import type { MediaFilter, Mode, View } from "./feed";
-import { Capture } from "./capture";
+import { Capture, type Draft } from "./capture";
 import { Detail } from "./detail";
 const modes = ["Light", "Dark", "System"] as const;
 type Appearance = (typeof modes)[number];
 const preference = "recall.appearance";
 const today = () => day(new Date());
 type Dialog =
-  | { kind: "capture" | "settings" | "restore" }
+  | { kind: "settings" | "restore" }
+  | { kind: "capture"; resumed?: Draft }
   | { kind: "detail"; items: CaptureEvent[]; index: number; overview: boolean };
 function initialAppearance(): Appearance {
   try {
@@ -39,12 +27,14 @@ function initialAppearance(): Appearance {
   return "System";
 }
 function Gate({
+  paused,
   box,
   busy,
   unlock,
   restore,
 }: {
-  box: Envelope | undefined;
+  paused: boolean;
+  box: boolean;
   busy: boolean;
   unlock: (pass: string, confirm: string) => void;
   restore: () => void;
@@ -56,10 +46,17 @@ function Gate({
     <section className="gate">
       <Brand />
       <h1>{box ? "Unlock your library" : "Create a local library"}</h1>
-      <p>
-        Only in this browser profile. Keep your passphrase and an encrypted
-        backup. Clearing site data can erase everything here.
-      </p>
+      {paused ? (
+        <p role="status">
+          Library changed in another tab. Unlock this library to review your draft.
+          Reloading or closing this tab discards it. Unfinished recordings cannot be recovered.
+        </p>
+      ) : (
+        <p>
+          Only on this device. Keep your passphrase and an encrypted
+          backup. Clearing local data can erase everything here.
+        </p>
+      )}
       <form
         id="unlock"
         onSubmit={(e) => {
@@ -134,11 +131,12 @@ function Restore({
     </>
   );
 }
-export function App() {
-  const [db, setDb] = useState<Store>(),
-    [box, setBox] = useState<Envelope>(),
-    [lib, setLib] = useState<Library>(),
-    [keys, setKeys] = useState<Keys>(),
+export function App({ authority, browser = false }: {
+  authority: Authority;
+  browser?: boolean;
+}) {
+  const [exists, setExists] = useState(false),
+    [snapshot, setSnapshot] = useState<Snapshot>(),
     [startup, setStartup] = useState("Opening local library…"),
     [dialog, setDialog] = useState<Dialog | null>(null),
     [feedback, setFeedback] = useState(""),
@@ -151,34 +149,31 @@ export function App() {
     [section, setSection] = useState<View>("today"),
     [mode, setMode] = useState<Mode>("Glance"),
     [device, setDevice] = useState("");
+  const lib = snapshot?.library;
+  const revision = useRef<string | undefined>(undefined);
+  const invalid = useRef(false);
+  const pause = useRef<(() => Draft | null) | null>(null);
+  const [paused, setPaused] = useState<Draft | null>(null);
   const running = useRef(false),
     searchInput = useRef<HTMLInputElement>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    store()
-      .then(async (transact) => {
-        const saved = await transact();
+    authority.exists()
+      .then((present) => {
         if (alive) {
-          setDb(() => transact);
-          setBox(saved);
+          setExists(present);
           setStartup("");
         }
       })
       .catch(() => {
-        if (alive)
-          setStartup("Local storage unavailable. Check site permissions.");
+        if (alive) setStartup("Local storage unavailable. Check site permissions.");
       });
     return () => {
       alive = false;
+      clearTimeout(timer.current);
     };
-  }, []);
-  useEffect(() => {
-    navigator.serviceWorker
-      ?.register("./sw.js")
-      .catch(() => setNotice("Offline reopening unavailable."));
-    return () => clearTimeout(timer.current);
-  }, []);
+  }, [authority]);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -203,8 +198,28 @@ export function App() {
     setFeedback("");
     Promise.resolve()
       .then(work)
-      .catch((e: unknown) => {
-        const message = e instanceof Error ? e.message : String(e);
+      .catch(async (e: unknown) => {
+        if (e && typeof e === "object" && "code" in e &&
+            (e.code === "stale" || e.code === "locked")) {
+          if (e.code === "stale" && !exists && !snapshot) {
+            try {
+              const present = await authority.exists();
+              setExists(present);
+              setDialog(null);
+              toast(present
+                ? "A library was created in another tab. Unlock it to continue. Nothing was replaced."
+                : "Library changed. Try again.");
+            } catch {
+              const message = feedbackFor({ code: "storage" });
+              if (dialog) setFeedback(message);
+              else toast(message);
+            }
+            return;
+          }
+          invalidate(feedbackFor(e));
+          return;
+        }
+        const message = feedbackFor(e);
         if (dialog) setFeedback(message);
         else toast(message);
       })
@@ -232,61 +247,108 @@ export function App() {
     setDevice("");
     setSection("today");
   }
+  function accept(next: Snapshot) {
+    if (invalid.current) return;
+    revision.current = next.revision;
+    setSnapshot(next);
+    setExists(true);
+  }
+  async function lock(resume = false) {
+    revision.current = undefined;
+    setDialog(null);
+    setSnapshot(undefined);
+    setFeedback("");
+    setNotice("");
+    resetView();
+    try {
+      await authority.lock();
+      if (resume) setStartup("");
+    } catch {
+      invalid.current = true;
+      setStartup("Could not confirm lock. Close and reopen Recall.");
+    }
+  }
+  function invalidate(message: string) {
+    if (invalid.current) return;
+    invalid.current = true;
+    const draft = pause.current?.() ?? null;
+    setPaused(draft);
+    setStartup(message);
+    void lock(!!draft);
+  }
+  useEffect(() => {
+    if (!snapshot) return;
+    const expected = snapshot.revision;
+    const check = async () => {
+      try {
+        const valid = await authority.current(expected);
+        if (revision.current === expected && !valid)
+          invalidate("Library changed in another tab. Reload to unlock the latest version.");
+      } catch {
+        if (revision.current === expected)
+          invalidate("Cannot verify local storage. Reload before continuing.");
+      }
+    };
+    const unsubscribe = authority.subscribe?.(check);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    document.addEventListener("visibilitychange", check);
+    void check();
+    return () => {
+      unsubscribe?.();
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [authority, snapshot]);
   async function unlock(password: string, confirm: string) {
-    if (!db) return;
-    if (box) {
-      const result = await open(box, password);
-      setLib(result.lib);
-      setKeys(result.keys);
-    } else {
-      if (password !== confirm) throw Error("Passphrases do not match.");
-      const fresh = empty(),
-        secret = await derive(password);
-      const saved = await db(undefined, await seal(fresh, secret));
-      setBox(saved);
-      setLib(fresh);
-      setKeys(secret);
+    if (!exists && password !== confirm) throw new InputError("Passphrases do not match.");
+    if (paused) invalid.current = false;
+    const next = await (exists ? authority.unlock(password) : authority.create(password));
+    accept(next);
+    if (paused) {
+      setPaused(null);
+      if (paused.account === next.library.account) {
+        setDialog({ kind: "capture", resumed: paused });
+      } else {
+        toast("This is a different library. The paused draft was discarded.");
+      }
     }
   }
   async function recover(file: File, password: string) {
-    if (!db) return;
-    if (lib?.events.length) throw Error("Use a fresh profile to restore.");
-    if (file.size > limit * 1.35) throw Error("Backup too large.");
+    if (lib?.events.length) throw new InputError("Use a fresh profile to restore.");
+    if (file.size > limit * 1.35) throw new InputError("Backup too large.");
     let next: Envelope;
     try {
       next = JSON.parse(await file.text()) as Envelope;
     } catch {
-      throw Error("Invalid backup. Nothing changed.");
+      throw new InputError("Invalid backup. Nothing changed.");
     }
-    const state = await open(next, password);
-    state.lib.device = lib?.device ?? crypto.randomUUID();
-    const saved = await db(box, await seal(state.lib, state.keys));
-    setBox(saved);
-    setLib(state.lib);
-    setKeys(state.keys);
+    accept(await authority.restore(snapshot?.revision ?? null, next, password));
     setDialog(null);
     resetView();
     toast("Restored on this device");
   }
-  async function commit(next: Library, sealed: Envelope, first: CaptureEvent) {
-    if (!db) throw Error("Local storage unavailable.");
-    const saved = await db(box, sealed);
-    setBox(saved);
-    setLib(next);
-    resetView(first.day);
+  async function commit(events: CaptureEvent[]) {
+    if (!snapshot) throw new InputError("Unlock your library first.");
+    const next = await authority.commit(snapshot.revision, events);
+    if (revision.current !== snapshot.revision) return;
+    accept(next);
+    resetView(events[0]!.day);
     setDialog(null);
     toast("Saved on this device");
   }
-  function exportBackup() {
-    if (!box) return;
-    const uri = URL.createObjectURL(
-      new Blob([JSON.stringify(box)], { type: "application/octet-stream" }),
-    );
-    const a = document.createElement("a");
-    a.href = uri;
-    a.download = "Recall-" + today() + ".recall";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(uri), 1000);
+  async function download(event?: CaptureEvent) {
+    if (!snapshot) return;
+    if (!(await authority.current(snapshot.revision).catch(() => false))) {
+      invalidate("Library changed in another tab. Reload to unlock the latest version.");
+      return;
+    }
+    const result = event
+      ? await authority.exportOriginal(snapshot.revision, event.id)
+      : await authority.exportBackup(snapshot.revision);
+    if (result === "saved") toast("Export saved");
+    if (result === "cancelled") toast("Export cancelled");
   }
   function updateTheme(next: Appearance) {
     setAppearance(next);
@@ -318,7 +380,7 @@ export function App() {
           ? "Memory"
           : "Settings";
   return (
-    <>
+    <BrowserContext value={browser}>
       <main id="root">
         {startup ? (
           <p className="gate" role="status">
@@ -376,7 +438,9 @@ export function App() {
           </>
         ) : (
           <Gate
-            box={box}
+            key={exists ? "unlock" : "create"}
+            paused={!!paused}
+            box={exists}
             busy={busy}
             unlock={(p, c) => run(() => unlock(p, c))}
             restore={() => show({ kind: "restore" })}
@@ -391,10 +455,11 @@ export function App() {
           close={close}
           wide={dialog.kind === "detail"}
         >
-          {dialog.kind === "capture" && lib && keys ? (
+          {dialog.kind === "capture" && lib ? (
             <Capture
+              pause={pause}
+              resumed={dialog.resumed}
               lib={lib}
-              keys={keys}
               busy={busy}
               run={run}
               commit={commit}
@@ -407,7 +472,18 @@ export function App() {
           ) : dialog.kind === "detail" && lib ? (
             <Detail
               lib={lib}
+              download={(event) => run(() => download(event))}
               items={dialog.items}
+              busy={busy}
+              remove={(root) => run(async () => {
+                if (!snapshot) return;
+                const next = await authority.deleteMemory(snapshot.revision, root);
+                accept(next);
+                if (!next.library.events.some((item) => item.device === device)) setDevice("");
+                setDialog(null);
+                toast("Memory deleted from this local library");
+                requestAnimationFrame(() => searchInput.current?.focus());
+              })}
               overview={dialog.overview}
               index={dialog.index}
               setIndex={(index) => setDialog({ ...dialog, index })}
@@ -437,15 +513,16 @@ export function App() {
                 <h3>Data &amp; privacy</h3>
                 <p>
                   {lib.events.length}{" "}
-                  {lib.events.length === 1 ? "capture" : "captures"} in this
-                  browser. Export regularly; clearing browser data can erase
+                  {lib.events.length === 1 ? "capture" : "captures"} on this
+                  device. Export regularly. Clearing local data can erase
                   your library.
                 </p>
                 <div className="settings-actions">
                   <Button
                     icon="file"
                     className="secondary"
-                    onClick={exportBackup}
+                    disabled={busy}
+                    onClick={() => run(() => download())}
                   >
                     Export encrypted backup
                   </Button>
@@ -459,14 +536,10 @@ export function App() {
                     </Button>
                   )}
                   <Button
+                    disabled={busy}
                     icon="lock"
                     className="secondary"
-                    onClick={() => {
-                      setDialog(null);
-                      setLib(undefined);
-                      setKeys(undefined);
-                      resetView();
-                    }}
+                    onClick={() => run(lock)}
                   >
                     Lock library
                   </Button>
@@ -479,6 +552,6 @@ export function App() {
       <div id="notice" role="status">
         {notice}
       </div>
-    </>
+    </BrowserContext>
   );
 }

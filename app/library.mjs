@@ -61,6 +61,11 @@ export function append(lib, event) {
   return true;
 }
 export const group = (event) => event.target ?? event.id;
+// Remove the root and all its children together, regardless of view filters.
+export function withoutMemory(lib, root) {
+  check(lib.events.some((e) => e.id === root && e.target === null));
+  return { ...lib, events: lib.events.filter((e) => group(e) !== root) };
+}
 export const content = (e) =>
   ["Note", "Link"].includes(e.kind)
     ? new TextDecoder().decode(decode(e.data))
@@ -73,13 +78,16 @@ export function matches(e, q) {
     .includes(q.trim().normalize().toLowerCase());
 }
 async function validate(lib) {
-  const copy = { ...lib, events: [] };
   check(
     typeof lib.account === "string" &&
       typeof lib.device === "string" &&
       Array.isArray(lib.events),
   );
-  for (const e of lib.events) {
+  await validateBatch({ ...lib, events: [] }, lib.events);
+}
+export async function validateBatch(prior, events) {
+  const copy = { ...prior, events: [...prior.events] };
+  for (const e of events) {
     check(
       [
         "id",
