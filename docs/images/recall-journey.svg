@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="410" viewBox="0 0 1120 410" role="img" aria-labelledby="title desc">
+<title id="title">A day, remembered</title><desc id="desc">Three illustrated stages show deliberate capture of a link, note and image, a chronological memory timeline, and search returning the original.</desc>
+<rect width="1120" height="410" rx="26" fill="#eaf0ed"/>
+<g font-family="Arial,Helvetica,sans-serif">
+<g transform="translate(36 32)" fill="none" stroke="#246650" stroke-width="2.8"><circle cx="15" cy="15" r="12"/><circle cx="15" cy="15" r="6"/><path d="M15 3v6m12 6h-6"/></g>
+<text x="78" y="54" fill="#246650" font-size="21" font-weight="bold">RECALL</text>
+<text x="36" y="100" fill="#202729" font-size="36" font-weight="bold">A day, remembered.</text>
+<text x="1084" y="54" text-anchor="end" fill="#59676a" font-size="15" letter-spacing="1.1">ILLUSTRATED WORKFLOW</text>
+<g transform="translate(36 124)">
+<rect width="324" height="225" rx="16" fill="#fff" stroke="#dce2e2"/>
+<text x="22" y="32" fill="#246650" font-size="14" font-weight="bold">01 / SAVE</text>
+<text x="22" y="64" font-size="24" fill="#202729" font-weight="bold">One thought, one tap.</text>
+<g font-size="16" fill="#202729">
+<rect x="22" y="82" width="280" height="39" rx="9" fill="#f2f5f3"/><circle cx="42" cy="101.5" r="10" fill="#e1ebe6"/><path d="M38 103l8-5m-8 0v5h5" fill="none" stroke="#246650" stroke-width="1.7"/><text x="60" y="107">A reading link</text><text x="286" y="107" text-anchor="end" font-size="13" fill="#59676a">09:12</text>
+<rect x="22" y="130" width="280" height="39" rx="9" fill="#f2f5f3"/><path d="M35 139h14v20H35zM38 145h8m-8 4h8m-8 4h5" stroke="#246650" stroke-width="1.5" fill="none"/><text x="60" y="155">A quick note</text><text x="286" y="155" text-anchor="end" font-size="13" fill="#59676a">09:14</text>
+<rect x="22" y="178" width="280" height="27" rx="8" fill="#246650"/><text x="162" y="196" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">Save to today</text>
+</g></g>
+<g stroke="#799486" fill="none" stroke-width="2.1"><path d="M366 236h17m-6-6 6 6-6 6M718 236h17m-6-6 6 6-6 6"/></g>
+<g transform="translate(388 124)">
+<rect width="324" height="225" rx="16" fill="#fff" stroke="#dce2e2"/>
+<text x="22" y="32" fill="#246650" font-size="14" font-weight="bold">02 / RETURN</text>
+<text x="22" y="64" font-size="24" fill="#202729" font-weight="bold">Your day, in order.</text>
+<path d="M34 86v111" stroke="#c8d8cf" stroke-width="2.5"/>
+<circle cx="34" cy="101" r="5" fill="#246650"/><circle cx="34" cy="157" r="5" fill="#246650"/>
+<g fill="#59676a" font-size="13"><text x="48" y="94">09:12 · 2 captures</text><text x="48" y="150">14:30 · 1 photo</text></g>
+<text x="48" y="118" fill="#202729" font-size="17" font-weight="bold">Reading and ideas</text><text x="48" y="174" fill="#202729" font-size="17" font-weight="bold">Afternoon walk</text>
+<rect x="48" y="183" width="52" height="22" rx="6" fill="#e1ebe6"/><text x="74" y="198" fill="#246650" font-size="12" text-anchor="middle">Photo</text>
+</g>
+<g transform="translate(740 124)">
+<rect width="344" height="225" rx="16" fill="#fff" stroke="#dce2e2"/>
+<text x="22" y="32" fill="#246650" font-size="14" font-weight="bold">03 / FIND</text>
+<text x="22" y="64" font-size="24" fill="#202729" font-weight="bold">Back to the original.</text>
+<rect x="22" y="82" width="300" height="38" rx="9" fill="#f2f5f3" stroke="#dce2e2"/><circle cx="41" cy="100" r="6" stroke="#59676a" fill="none" stroke-width="1.7"/><path d="m45 105 5 5" stroke="#59676a" stroke-width="1.7"/><text x="60" y="107" fill="#202729" font-size="16">reading</text>
+<text x="22" y="145" fill="#59676a" font-size="13">TODAY · 09:12</text>
+<text x="22" y="170" fill="#202729" font-size="18" font-weight="bold">Reading and ideas</text>
+<text x="22" y="199" fill="#246650" font-size="15" font-weight="bold">Open saved link or note →</text>
+</g>
+<text x="36" y="381" fill="#59676a" font-size="15">Intentional capture. Daily context. Original evidence.</text>
+</g></svg>
