@@ -1,5 +1,7 @@
 # Recall — live project tracker
 
+2 January 2027 IST · #29. Ultron integrated #40 at 1db48d28042afc6798fc4aa82d2f766e9f6c8c06. [R05 local keyword and metadata search](../app/tests/RCL_WEB_SEARCH.md) tested at 533e6c7398a42a111ab03092b3610fb56cd26e19 on feature/rcl-c-web-search. Awaiting independent review and clarification of metadata typo recovery timing. M1 stays open.
+
 2 January 2027 IST · #29. Ultron integrated #39 at 57ad7464df744ae2224598fcf67c2b9506964899. [R04 local originals and timeline return](../app/tests/RCL_WEB_ORIGINALS.md) tested at ac81d9e539adea2e9590327b5cc90f6bfc8deea9 on feature/rcl-c-web-originals. Chromium passed. WebKit unavailable. M1 stays open pending independent review and remaining gaps.
 
 2 January 2027 IST · #29. Ultron integrated #38 at f35e0422c2fb1de5a758a4d9ff22004cca85ebfc. [R03 single-day navigation](../app/tests/RCL_WEB_DAY.md) tested at 66c63b72775660e9f8e6d4fe94bd985bb232d220 on feature/rcl-c-web-day. Independent review pending before R04. M1 stays open.

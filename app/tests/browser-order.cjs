@@ -56,15 +56,39 @@ async function test() {
   await click('Restore');
   await page.getByLabel('Find anything').fill('order');
   await page.getByText('2 memories · 3 captures',{exact:true}).waitFor();
+  const search = page.getByLabel("Find anything");
+  await search.fill("Synthetic 2020-02-29 11:00 order");
+  await page.getByText("1 memory · 1 capture", { exact: true }).waitFor();
+  await page.locator(".card").click();
+  assert.equal(await page.locator("article p").first().textContent(), "order newest append");
+  await page.keyboard.press("Escape");
+  await search.fill("Device 2020-02-27 hour 23:30");
+  await page.getByText("1 memory · 1 capture", {exact:true}).waitFor();
+  for (const width of [320,375,414,1200]) {
+    await page.setViewportSize({width,height:700});
+    assert.match(await page.locator(".card").innerText(), /hour 23/);
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    if (process.env.SHOTS) await page.screenshot({path:path.join(process.env.SHOTS, "query-" + width + ".png")});
+  }
+  await page.locator("#device").selectOption(lib.device);
+  await page.locator(".empty").waitFor();
+  await page.locator("#device").selectOption("");
+  await search.fill("root append");
+  await page.locator(".empty").waitFor();
+  await search.fill("order");
+  await page.getByText("2 memories · 3 captures", { exact: true }).waitFor();
   // Both modes should start with the most recent matching capture; date labels distinguish identical times.
   const actual = {cards: await page.locator('.card strong').allTextContents(), label: await page.locator('.card').first().innerText()};
+  assert.deepEqual(await page.locator(".result-day").allTextContents(), ["2020-02-29", "2020-02-28"]);
+  assert.match(actual.label, /11:00/);
+  assert.match(actual.label, /Synthetic/);
   await click('Timeline');
   assert.equal(await page.getByRole("slider").count(), 0);
   actual.timeline = await page.locator('.entry span').allTextContents();
   actual.times = await page.locator('.entry time').allTextContents();
   console.log(JSON.stringify(actual));
   assert.deepEqual(actual.cards, ['order newest append','order older']);
-  assert.match(actual.label, /2020-02-29 11:00/);
+  assert.deepEqual(await page.locator(".result-day").allTextContents(), []);
   assert.deepEqual(actual.timeline, ['order newest append','order new root','order older']);
   assert.deepEqual(actual.times, ['2020-02-29 11:00','2020-02-29 10:00','2020-02-28 10:00']);
   for (const width of [320,375,414,1200]) {
@@ -157,6 +181,10 @@ async function test() {
   await page.getByLabel('Find anything').fill('order');
   await page.getByText('2 memories · 3 captures',{exact:true}).waitFor();
   assert.deepEqual(await page.locator('.card strong').allTextContents(), ['order newest append','order older']);
+  await search.fill("NOTE.txt  NEWEST  2020-02-29");
+  await page.getByText("1 memory · 1 capture", {exact:true}).waitFor();
+  await page.locator(".card").press("Enter");
+  assert.equal(await page.locator("article p").first().textContent(), "order newest append");
   assert.deepEqual(errors, []);
   console.log('PASS cross-day search Glance/Timeline, date labels, Today ascending, responsive widths, detail keyboard, encrypted restore, offline reopen');
 }

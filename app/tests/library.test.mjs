@@ -89,3 +89,12 @@ test("memory deletion preserves unrelated originals and old backup", async () =>
   assert.deepEqual((await open(backup, "synthetic")).lib, l);
   assert.deepEqual(withoutMemory(next, keep.id).events, []);
 });
+
+test("exact tokens combine source, day, time and text within one capture", async () => {
+  const item = await make(empty());
+  assert(matches(item, `  input  ${item.day} 東京 CAFE\u0301  ${item.time} `));
+  assert(matches(item, "text/plain note.txt"));
+  assert(!matches(item, "東京 missing"));
+  assert(!matches(item, "2026-02-31"));
+  assert(matches(item, " "));
+});
