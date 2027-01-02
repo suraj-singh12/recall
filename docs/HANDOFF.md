@@ -1,6 +1,10 @@
 # Recall — repository handoff
 
-2 January 2027 · [First-run create/restore conflict correction](../app/tests/RCL_WEB_AUTHORITY.md#first-run-stale-tab-correction) is a separately tested candidate from dev `0c0575d` on `fix/first-run-stale-tab`; await independent coordinator review. It offers Unlock after another tab wins initialization, without replacing that library. Existing platform assignments and release gates are unchanged.
+## Current entry point · 2 January 2027
+
+Start with [STATE](STATE.md), the [locked decision and priority order](DECISIONS.md#d34--platform-priority-and-execution-lock--2-january-2027), [architecture/phase plan](ARCHITECTURE.md#8-execution-path) and [R01–R22](REQUIREMENTS.md). Then check the latest [integration issue #28](https://github.com/suraj-singh12/recall/issues/28) and assigned issues [#29 shared renderer/web](https://github.com/suraj-singh12/recall/issues/29), [#30 desktop](https://github.com/suraj-singh12/recall/issues/30), [#31 Android](https://github.com/suraj-singh12/recall/issues/31). These contain exact branch/PR heads, worker ACKs, corrections, review results and remaining acceptance. New coordinator must re-read live refs before taking ownership; do not replay historical assignments or create competing implementations. D34 is locked; M1 remains open. The dated entries below are historical, not active work requests.
+
+2 January 2027 · [First-run create/restore conflict correction](../app/tests/RCL_WEB_AUTHORITY.md#first-run-stale-tab-correction) was independently reviewed and [merged as #37](https://github.com/suraj-singh12/recall/pull/37). It offers Unlock after another tab wins initialization, without replacing that library. Existing platform assignments and release gates are unchanged.
 
 1 January 2027 · [Draft PR 26](https://github.com/suraj-singh12/recall/pull/26) on dev base 6e2fbfd. [Browser review](RCL1_INTEGRATION.md#compact-memory-review) and [Mac review](RCL1_MAC.md#pr-26-local-comparison) passed the documented local checks on 3cb5cda. Review the candidate independently, check the revised browser shell in Edge and finish the [native platform comparisons](RCL1_MAC.md#platform-review-plan). Reuse earlier picker, Windows tray and Explorer evidence within its tested scope. Live screen reader trials excluded. RCL1 remains open and RCL2 closed.
 
