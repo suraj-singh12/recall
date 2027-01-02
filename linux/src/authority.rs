@@ -132,22 +132,49 @@ fn derive(password: String, salt: &[u8]) -> Result<Key> {
     Ok(key)
 }
 
+// Keep the key and authenticated envelope identity between commands. The
+// renderer owns the view. Rust needs plaintext only during a transaction.
 pub struct Session {
     key: Key,
-    saved: Envelope,
-    library: Library,
+    salt: String,
+    iv: String,
+    revision: String,
+    empty_device: Option<String>,
 }
 impl Session {
-    fn open(saved: Envelope, password: String) -> Result<Self> {
+    fn open(saved: Envelope, password: String) -> Result<(Self, Library)> {
         saved.validate()?;
+        let salt = STANDARD.decode(&saved.salt).map_err(|_| INVALID)?;
+        let mut session = Self {
+            key: derive(password, &salt)?,
+            salt: saved.salt.clone(),
+            iv: saved.iv.clone(),
+            revision: digest(saved.cipher.as_bytes()),
+            empty_device: None,
+        };
+        let library = session.read(&saved)?;
+        library.validate()?;
+        session.empty_device = library.events.is_empty().then(|| library.device.clone());
+        Ok((session, library))
+    }
+
+    fn matches(&self, saved: &Envelope) -> bool {
+        saved.version == 1
+            && self.salt == saved.salt
+            && self.iv == saved.iv
+            && self.revision == digest(saved.cipher.as_bytes())
+    }
+
+    // The envelope has passed validate() and either matches the previously
+    // verified revision or is about to undergo full library validation in open().
+    fn read(&self, saved: &Envelope) -> Result<Library> {
         let decode = |s: &str| STANDARD.decode(s).map_err(|_| INVALID);
-        let key = derive(password, &decode(&saved.salt)?)?;
         let cipher = decode(&saved.cipher)?;
         let (data, tag) = cipher.split_at(cipher.len() - 16);
         let bytes = Zeroizing::new(
             decrypt_aead(
                 Cipher::aes_256_gcm(),
-                &*key,
+                &*self.key,
                 Some(&decode(&saved.iv)?),
                 AAD,
                 data,
@@ -155,16 +182,10 @@ impl Session {
             )
             .map_err(|_| "Wrong passphrase or damaged backup. Nothing changed.")?,
         );
-        let library: Library = serde_json::from_slice(&bytes).map_err(|_| INVALID)?;
-        library.validate()?;
-        Ok(Self {
-            key,
-            saved,
-            library,
-        })
+        serde_json::from_slice(&bytes).map_err(|_| INVALID)
     }
-    fn persist(&mut self, dir: &Path, expected: Option<Envelope>) -> Result<()> {
-        let bytes = Zeroizing::new(serde_json::to_vec(&self.library).map_err(|_| INVALID)?);
+    fn persist(&mut self, dir: &Path, expected: Option<Envelope>, library: &Library) -> Result<()> {
+        let bytes = Zeroizing::new(serde_json::to_vec(library).map_err(|_| INVALID)?);
         if bytes.len() > 32 * 1024 * 1024 {
             return Err("Library full. Export a backup.");
         }
@@ -184,21 +205,21 @@ impl Session {
         cipher.extend_from_slice(&tag);
         let next = Envelope {
             version: 1,
-            salt: self.saved.salt.clone(),
+            salt: self.salt.clone(),
             iv: STANDARD.encode(iv),
             cipher: STANDARD.encode(&cipher),
         };
         drop(cipher);
-        self.saved = transact(dir, expected, Some(next))?.ok_or(FAILURE)?;
+        let saved = transact(dir, expected, Some(next))?.ok_or(FAILURE)?;
+        self.iv = saved.iv;
+        self.revision = digest(saved.cipher.as_bytes());
+        self.empty_device = library.events.is_empty().then(|| library.device.clone());
         Ok(())
     }
-    fn revision(&self) -> String {
-        digest(self.saved.cipher.as_bytes())
-    }
-    fn snapshot(&self) -> Reply<'_> {
+    fn snapshot(&self, library: Library) -> Reply {
         Reply::Snapshot {
-            revision: self.revision(),
-            library: &self.library,
+            revision: self.revision.clone(),
+            library,
         }
     }
 }
@@ -245,24 +266,20 @@ pub enum Action {
 // for the renderer duplicates every event and its base64 original.
 #[derive(Serialize)]
 #[serde(untagged)]
-pub(super) enum Reply<'a> {
+pub(super) enum Reply {
     Snapshot {
         revision: String,
-        library: &'a Library,
+        library: Library,
     },
     Appended {
         revision: String,
-        appended: &'a [Event],
+        appended: Vec<Event>,
     },
     Flag(bool),
     Other(serde_json::Value),
 }
 
-pub fn execute<'a>(
-    dir: &Path,
-    state: &'a mut Option<Session>,
-    action: Action,
-) -> Result<Reply<'a>> {
+pub fn execute(dir: &Path, state: &mut Option<Session>, action: Action) -> Result<Reply> {
     use Action::*;
     if matches!(action, Lock) {
         *state = None;
@@ -271,21 +288,21 @@ pub fn execute<'a>(
     let disk = transact(dir, None, None)?;
     if state
         .as_ref()
-        .is_some_and(|s| Some(&s.saved) != disk.as_ref())
+        .is_some_and(|s| !disk.as_ref().is_some_and(|saved| s.matches(saved)))
     {
         *state = None
     }
     let uuid = || Uuid::new_v4().to_string();
-    match action {
+    let (session, library) = match action {
         Exists => return Ok(Reply::Flag(disk.is_some())),
         Current { revision } => {
             return Ok(Reply::Flag(
-                state.as_ref().is_some_and(|s| s.revision() == revision),
+                state.as_ref().is_some_and(|s| s.revision == revision),
             ))
         }
         Unlock { password } => {
             *state = None;
-            *state = Some(Session::open(disk.ok_or(STALE)?, password)?)
+            Session::open(disk.ok_or(STALE)?, password)?
         }
         Create { password } => {
             if disk.is_some() {
@@ -303,112 +320,95 @@ pub fn execute<'a>(
             };
             let mut session = Session {
                 key: derive(password, &salt)?,
-                library,
-                saved: Envelope {
-                    version: 1,
-                    salt: STANDARD.encode(salt),
-                    iv: String::new(),
-                    cipher: String::new(),
-                },
+                salt: STANDARD.encode(salt),
+                iv: String::new(),
+                revision: String::new(),
+                empty_device: None,
             };
-            session.persist(dir, None)?;
-            *state = Some(session)
+            session.persist(dir, None, &library)?;
+            (session, library)
         }
         Restore {
             revision,
             backup,
             password,
         } => {
+            let refusal = "Restore requires an empty unlocked library or a fresh device.";
             let device = match (disk.as_ref(), state.as_ref(), revision) {
                 (None, None, None) => uuid(),
                 (Some(_), None, None) => return Err(STALE),
-                (Some(_), Some(s), Some(r)) if s.revision() == r && s.library.events.is_empty() => {
-                    s.library.device.clone()
+                (Some(_), Some(s), Some(r)) if s.revision == r => {
+                    s.empty_device.clone().ok_or(refusal)?
                 }
-                _ => return Err("Restore requires an empty unlocked library or a fresh device."),
+                _ => return Err(refusal),
             };
-            let mut session = Session::open(backup, password)?;
-            session.library.device = device;
-            session.persist(dir, disk)?;
-            *state = Some(session)
+            let (mut session, mut library) = Session::open(backup, password)?;
+            library.device = device;
+            session.persist(dir, disk, &library)?;
+            (session, library)
         }
         other => {
             let session = state
                 .as_mut()
                 .ok_or("Library locked. Unlock before continuing.")?;
-            let current = session.revision();
-            let library = match other {
+            let saved = disk.ok_or(STALE)?;
+            let current = &session.revision;
+            return match other {
                 Commit {
                     revision,
                     events,
                     delta,
                 } => {
-                    // The session mutex hides tentative appends. Revert even a partially
-                    // validated batch if validation, revision checking or persistence fails.
-                    let start = session.library.events.len();
-                    let result = session.library.append(events).and_then(|changed| {
-                        if changed {
-                            if revision != current {
-                                return Err(STALE);
-                            }
-                            session.persist(dir, disk)?;
+                    let mut library = session.read(&saved)?;
+                    let start = library.events.len();
+                    let same_base = revision == *current;
+                    if library.append(events)? {
+                        if !same_base {
+                            return Err(STALE);
                         }
-                        Ok(())
-                    });
-                    if let Err(error) = result {
-                        session.library.events.truncate(start);
-                        return Err(error);
+                        session.persist(dir, Some(saved), &library)?;
                     }
-                    // A retry can arrive with a lost acknowledgement and an old base.
-                    // Only the full snapshot is authoritative for that caller.
-                    if delta && revision == current {
+                    // A lost acknowledgement may be retried against an old base.
+                    // That caller needs the complete committed view.
+                    if delta && same_base {
                         return Ok(Reply::Appended {
-                            revision: session.revision(),
-                            appended: &session.library.events[start..],
+                            revision: session.revision.clone(),
+                            appended: library.events.split_off(start),
                         });
                     }
-                    return Ok(session.snapshot());
+                    Ok(session.snapshot(library))
                 }
-                DeleteMemory { revision, root } if revision == current => {
-                    let mut library = session.library.clone();
+                DeleteMemory { revision, root } if revision == *current => {
+                    let mut library = session.read(&saved)?;
                     library.delete(&root)?;
-                    library
+                    session.persist(dir, Some(saved), &library)?;
+                    Ok(session.snapshot(library))
                 }
-                ExportBackup { revision } if revision == current => {
-                    return platform::export(
+                ExportBackup { revision } if revision == *current => platform::export(
+                    dir,
+                    &saved,
+                    "Recall.recall",
+                    serde_json::to_vec(&saved).map_err(|_| INVALID)?,
+                )
+                .map(Reply::Other),
+                ExportOriginal { revision, id } if revision == *current => {
+                    let library = session.read(&saved)?;
+                    let e = library.events.iter().find(|e| e.id == id).ok_or(INVALID)?;
+                    platform::export(
                         dir,
-                        &session.saved,
-                        "Recall.recall",
-                        serde_json::to_vec(&session.saved).map_err(|_| INVALID)?,
-                    )
-                    .map(Reply::Other)
-                }
-                ExportOriginal { revision, id } if revision == current => {
-                    let e = session
-                        .library
-                        .events
-                        .iter()
-                        .find(|e| e.id == id)
-                        .ok_or(INVALID)?;
-                    return platform::export(
-                        dir,
-                        &session.saved,
+                        &saved,
                         &e.name,
                         STANDARD.decode(&e.data).map_err(|_| INVALID)?,
                     )
-                    .map(Reply::Other);
+                    .map(Reply::Other)
                 }
-                _ => return Err(STALE),
+                _ => Err(STALE),
             };
-            let prior = std::mem::replace(&mut session.library, library);
-            if let Err(error) = session.persist(dir, disk) {
-                session.library = prior;
-                return Err(error);
-            }
-            return Ok(session.snapshot());
         }
-    }
-    Ok(state.as_ref().ok_or(STALE)?.snapshot())
+    };
+    let reply = session.snapshot(library);
+    *state = Some(session);
+    Ok(reply)
 }
 
 #[cfg(test)]
@@ -509,7 +509,7 @@ mod tests {
             events: partial,
         })
         .is_err());
-        // Check the in-memory view before any lock or reload can hide a leaked append.
+        // A partial batch must never reach the next authenticated snapshot.
         assert_eq!(run(commit(batch.clone())).unwrap(), saved);
         batch[0].name = "collision".into();
         assert!(run(commit(batch.clone())).is_err());

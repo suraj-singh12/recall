@@ -78,6 +78,7 @@ async fn authority(
         let mut session = state.lock().map_err(|_| FAILURE)?;
         let result = authority::execute(&dir, &mut session, action)?;
         let json = serde_json::to_string(&result).map_err(|_| FAILURE)?;
+        drop(result);
         drop(session);
         platform::release_unused_pages();
         Ok::<_, &'static str>(tauri::ipc::Response::new(json))
