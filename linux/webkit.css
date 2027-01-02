@@ -5,3 +5,10 @@
   .date-controls input { width: 128px; }
   .date-controls input::-webkit-datetime-edit { display: inline-flex; }
 }
+
+/* GTK reserves extra space for the select arrow. Wrap the view switch
+   when both controls cannot fit at their intrinsic widths. */
+@media (max-width: 420px) {
+  .feed-controls { flex-wrap: wrap; }
+  .feed-controls > select { max-width: 100%; }
+}
