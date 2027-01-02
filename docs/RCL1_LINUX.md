@@ -46,3 +46,23 @@ The native Vite entry uses the pinned React source. The temporary Linux-only tra
 | R14, R18–19 M4 and R20–22 through M5 | Continuation, insights, Patterns and cross-cutting qualification remain gated. |
 
 Next replace the provisional transform with #29's injected renderer. Verify current revision on focus and exports, same synthetic vectors and actual drop/permission handling on that exact tree. Resolve the resource gap before resident adoption. No shared source changes or platform migrations here. Authenticated handoff per [#28](https://github.com/suraj-singh12/recall/issues/28#issuecomment-8289463663) requires independent coordinator review.
+
+## Review checkpoint · #35 and #36
+
+The feature was originally pinned at 9edaaf6. The review base is now dev 7c1e9edf118ec84804708d22134eb0d3685750d4. Head 58d3018f1103d77d5573f7a56d004b7c06e0c698 on that combined tree (ce3d7d13fb475d5b17ae83fdd32f5959cf35ff59) built unsigned Debian SHA-256 2350758d1dc9d37fd6492bdefaf210d222f72abc734b2c234ba0653761a12359. Six Rust tests passed, including denied directory access as an ordinary user and injected failure between file sync and rename with byte-preserving retry. Combined debug GUI cancellation retained the encrypted bytes. Confirmation removed only the chosen root and descendants. This package predates direct injection.
+
+Linux source a251bdde9041941b6fa442a5771e3a58f29677c4 (tree 78339df716790a7cfc664a389f355abf4de0c3ef) selects native.tsx when the canonical authority declaration is present at build time. The legacy transform remains only for the pre-injection dev renderer. There is no runtime fallback. The build checks the module graph and scans chunks for browser persistence and PBKDF2. No app files are edited. Current dev renderer build passed. For a separate integration preview, populate an empty directory with linux/ from this source and app/ from the exact shared revision using git archive. Install the locked app dependencies and run in linux/
+
+```sh
+../app/node_modules/.bin/tsc -p tsconfig.native.json
+node renderer.mjs
+node --test tests/bridge.test.mjs
+cargo build --locked --release
+python3 tests/resources.py PID --seconds 15
+```
+
+Supply the running process ID for PID. The sampler sums RSS including shared pages and uses deltas of user and kernel ticks for surviving processes. CPU is relative to one core. A process starting or exiting between samples may be missed.
+
+- #36 820d01eea9a34c54346621080249b9c87f278cc1. Direct App injection, type check and optimized build passed. Binary SHA-256 22b0c3563e4329e9cec9f98b106799284544ad47bf924cdfe7d5d8e13bf0956e. With IP sockets blocked, unlocked the synthetic v1 backup, navigated to yesterday and used Ctrl+Shift+N. An exclusive flock on writer.lock kept the draft visible and library byte-identical. Releasing it and retrying added exactly one note. Shared reader retained the PNG bytes. Idle with three captures visible over 15.23 seconds yielded three processes, median and maximum RSS 327270400 bytes and CPU 0.07% of one core. Memory target missed.
+- #36 a60f5f56b10acf6cdbe33ccf4453ce4619f9b04f. Same interface. Separate type check, build and offline debug window. A second native writer saved while a draft was open. Returning focus invalidated the stale view. Wrong password disclosed no draft. Correct unlock recovered text and required a new target. Saving without one showed validation. Choosing the other writer's new memory appended one item. Shared reader found six captures in total and exact PNG bytes. No final package parity claim.
+- Next remove the temporary path after reviewed shared integration. Coordinate drop, draft attachment provenance and focus with #29. The synthetic GTK drag trial did not show an attachment. Determine how to meet the idle memory gate before any resident shell. Keep OS installation, physical media permissions and full v6.3 acceptance open.

@@ -81,3 +81,7 @@ Maintain the following open issues until each scope is fully proven. Merge revie
 ### Desktop Linux M1 · #30 · 2 January 2027 IST
 
 [Native qualification](RCL1_LINUX.md) and [synthetic user trial](../user-docs/LINUX.md). Branch feature/rcl-c-linux-m1, base 9edaaf6ba5327194048b10a6064d09bdccc59c2f, source 863a7f0d5b441d8939b83e8ca86a6330dac0b113. Debian 13 amd64 Tauri/Rust IPC, one encrypted v1 library, offline extracted package, GTK recovery and byte equality evidence by source. Unsigned candidate only. Above memory target. Shared injection, independent installation and full parity remain open. Resume with #29 adapter coordination through #30 and retain the same PR until reviewed. No M2 gate or release.
+
+### Linux desktop #35 · direct authority preview
+
+2 January 2027 UTC · [Qualification](RCL1_LINUX.md#review-checkpoint--35-and-36). Linux source a251bdde9041941b6fa442a5771e3a58f29677c4 against dev 7c1e9ed and isolated #36 sources 820d01ee / a60f5f56. Six Rust tests, IPC fixture, offline contention retry and two-window draft recovery observed. Idle three-process RSS 327270400 bytes misses target. Earlier DEB receipts apply only to their own trees. Await Ultron's independent review on #30/#35 and reviewed shared integration before retiring the transitional adapter. Keep M1 open.
