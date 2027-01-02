@@ -1,5 +1,13 @@
 # Recall — live project tracker
 
+2 January 2027 IST · #29. Ultron integrated #39 at 57ad7464df744ae2224598fcf67c2b9506964899. [R04 local originals and timeline return](../app/tests/RCL_WEB_ORIGINALS.md) tested at ac81d9e539adea2e9590327b5cc90f6bfc8deea9 on feature/rcl-c-web-originals. Chromium passed. WebKit unavailable. M1 stays open pending independent review and remaining gaps.
+
+2 January 2027 IST · #29. Ultron integrated #38 at f35e0422c2fb1de5a758a4d9ff22004cca85ebfc. [R03 single-day navigation](../app/tests/RCL_WEB_DAY.md) tested at 66c63b72775660e9f8e6d4fe94bd985bb232d220 on feature/rcl-c-web-day. Independent review pending before R04. M1 stays open.
+
+2 January 2027 IST · #29 PR #38 review 20 correction at 3246b5deb2b7edd0728e0c2da439a6d39c96ff90. [Receipt reconciliation and browser drop isolation](../app/tests/RCL_WEB_CAPTURE.md#review-20). Awaiting independent review before R03.
+
+2 January 2027 IST · #29 on feature/rcl-c-web-capture after #36 and #37. [Direct capture and receipt checks](../app/tests/RCL_WEB_CAPTURE.md) at 4a210823c98862818cb843d40d286172fa2225ef. Independent review pending. Next R03 day summary and rail, then R04 original previews on updated dev. M1 stays open.
+
 2 January 2027 IST · #29 narrow first-run stale-tab fix on `fix/first-run-stale-tab`, tested source `77aba47ed2398fee8ed3f5f51545da5297d81d9a`, base dev `0c0575d5faaa58b42763a7bc6afb675846d1ac87`. [Create/restore conflict evidence](../app/tests/RCL_WEB_AUTHORITY.md#first-run-stale-tab-correction) includes real two-tab Chromium, unchanged winning ciphertext, storage-abort retry and 10/10 Node checks. Candidate for independent dev review; no merge or milestone acceptance. #29 remains open; direct capture/drop and native work stay with existing owners.
 
 2 January 2027 IST · Web #29. PR #34 integrated at 7c1e9edf118ec84804708d22134eb0d3685750d4. [Shared authority tests](../app/tests/RCL_WEB_AUTHORITY.md) and in-memory draft recovery at 087ae3181fcd2c0d94ae39132b3381ebe941a306 on feature/rcl-c-web-authority. Browser proof and simulated renderer boundary only. Next independent review, #30 native integration and direct capture destinations. [Recall handoff exception](https://github.com/suraj-singh12/recall/issues/28#issuecomment-8289463663) for #29–31 only.

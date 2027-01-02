@@ -7,7 +7,7 @@ import { Brand } from "./icons";
 import { BrowserContext, Button, Modal } from "./ui";
 import { Feed, Navigation, Toolbar } from "./feed";
 import type { MediaFilter, Mode, View } from "./feed";
-import { Capture, type Draft } from "./capture";
+import { Capture, reconcileDraft, type Draft } from "./capture";
 import { Detail } from "./detail";
 const modes = ["Light", "Dark", "System"] as const;
 type Appearance = (typeof modes)[number];
@@ -15,7 +15,7 @@ const preference = "recall.appearance";
 const today = () => day(new Date());
 type Dialog =
   | { kind: "settings" | "restore" }
-  | { kind: "capture"; resumed?: Draft }
+  | { kind: "capture"; target?: string; files?: File[]; droppedText?: string; resumed?: Draft }
   | { kind: "detail"; items: CaptureEvent[]; index: number; overview: boolean };
 function initialAppearance(): Appearance {
   try {
@@ -154,6 +154,8 @@ export function App({ authority, browser = false }: {
   const invalid = useRef(false);
   const pause = useRef<(() => Draft | null) | null>(null);
   const [paused, setPaused] = useState<Draft | null>(null);
+  const writing = useRef(false);
+  const [checkEpoch, setCheckEpoch] = useState(0);
   const running = useRef(false),
     searchInput = useRef<HTMLInputElement>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -199,6 +201,11 @@ export function App({ authority, browser = false }: {
     Promise.resolve()
       .then(work)
       .catch(async (e: unknown) => {
+        if (dialog?.kind === "capture" && e && typeof e === "object" &&
+            "code" in e && e.code === "conflict") {
+          invalidate(feedbackFor(e));
+          return;
+        }
         if (e && typeof e === "object" && "code" in e &&
             (e.code === "stale" || e.code === "locked")) {
           if (e.code === "stale" && !exists && !snapshot) {
@@ -253,6 +260,22 @@ export function App({ authority, browser = false }: {
     setSnapshot(next);
     setExists(true);
   }
+  // Focus or a native notification may arrive after the durable write but
+  // before its receipt. Recheck against the returned revision, even on failure.
+  async function mutate(work: () => Promise<Snapshot>) {
+    const expected = snapshot?.revision;
+    if (invalid.current || revision.current !== expected)
+      throw new InputError("Unlock the current library before saving.");
+    writing.current = true;
+    try {
+      const next = await work();
+      accept(next);
+      return next;
+    } finally {
+      writing.current = false;
+      setCheckEpoch(value => value + 1);
+    }
+  }
   async function lock(resume = false) {
     revision.current = undefined;
     setDialog(null);
@@ -280,12 +303,13 @@ export function App({ authority, browser = false }: {
     if (!snapshot) return;
     const expected = snapshot.revision;
     const check = async () => {
+      if (writing.current) return;
       try {
         const valid = await authority.current(expected);
-        if (revision.current === expected && !valid)
+        if (!writing.current && revision.current === expected && !valid)
           invalidate("Library changed in another tab. Reload to unlock the latest version.");
       } catch {
-        if (revision.current === expected)
+        if (!writing.current && revision.current === expected)
           invalidate("Cannot verify local storage. Reload before continuing.");
       }
     };
@@ -300,7 +324,7 @@ export function App({ authority, browser = false }: {
       window.removeEventListener("pageshow", check);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [authority, snapshot]);
+  }, [authority, snapshot, checkEpoch]);
   async function unlock(password: string, confirm: string) {
     if (!exists && password !== confirm) throw new InputError("Passphrases do not match.");
     if (paused) invalid.current = false;
@@ -309,7 +333,9 @@ export function App({ authority, browser = false }: {
     if (paused) {
       setPaused(null);
       if (paused.account === next.library.account) {
-        setDialog({ kind: "capture", resumed: paused });
+        const resumed = reconcileDraft(paused, next.library);
+        if (resumed) setDialog({ kind: "capture", resumed });
+        else toast("Already saved on this device");
       } else {
         toast("This is a different library. The paused draft was discarded.");
       }
@@ -324,16 +350,15 @@ export function App({ authority, browser = false }: {
     } catch {
       throw new InputError("Invalid backup. Nothing changed.");
     }
-    accept(await authority.restore(snapshot?.revision ?? null, next, password));
+    if (snapshot) await mutate(() => authority.restore(snapshot.revision, next, password));
+    else accept(await authority.restore(null, next, password));
     setDialog(null);
     resetView();
     toast("Restored on this device");
   }
   async function commit(events: CaptureEvent[]) {
     if (!snapshot) throw new InputError("Unlock your library first.");
-    const next = await authority.commit(snapshot.revision, events);
-    if (revision.current !== snapshot.revision) return;
-    accept(next);
+    await mutate(() => authority.commit(snapshot.revision, events));
     resetView(events[0]!.day);
     setDialog(null);
     toast("Saved on this device");
@@ -381,7 +406,32 @@ export function App({ authority, browser = false }: {
           : "Settings";
   return (
     <BrowserContext value={browser}>
-      <main id="root">
+      <main
+        id="root"
+        onDragOver={browser ? (event) => {
+          const types = event.dataTransfer.types;
+          if (types.includes("Files") || types.includes("text/uri-list") ||
+              (types.includes("text/plain") && !(event.target instanceof HTMLInputElement))) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = lib && !busy ? "copy" : "none";
+          }
+        } : undefined}
+        onDrop={browser ? (event) => {
+          const transfer = event.dataTransfer;
+          const files = Array.from(transfer.files);
+          if (!files.length && event.target instanceof HTMLInputElement) return;
+          event.preventDefault();
+          if (!lib || dialog || busy) return;
+          if (files.length) {
+            show({ kind: "capture", files });
+          } else {
+            const link = transfer.getData("text/uri-list").split(/\r?\n/)
+              .find(line => /^https?:\/\//i.test(line));
+            const droppedText = link || transfer.getData("text/plain");
+            if (droppedText.trim()) show({ kind: "capture", droppedText });
+          }
+        } : undefined}
+      >
         {startup ? (
           <p className="gate" role="status">
             {startup}
@@ -459,6 +509,9 @@ export function App({ authority, browser = false }: {
             <Capture
               pause={pause}
               resumed={dialog.resumed}
+              destination={dialog.target ?? ""}
+              dropped={dialog.files ?? []}
+              droppedText={dialog.droppedText ?? ""}
               lib={lib}
               busy={busy}
               run={run}
@@ -471,14 +524,14 @@ export function App({ authority, browser = false }: {
             />
           ) : dialog.kind === "detail" && lib ? (
             <Detail
+              appendTo={(target) => show({ kind: "capture", target })}
               lib={lib}
               download={(event) => run(() => download(event))}
               items={dialog.items}
               busy={busy}
               remove={(root) => run(async () => {
                 if (!snapshot) return;
-                const next = await authority.deleteMemory(snapshot.revision, root);
-                accept(next);
+                const next = await mutate(() => authority.deleteMemory(snapshot.revision, root));
                 if (!next.library.events.some((item) => item.device === device)) setDevice("");
                 setDialog(null);
                 toast("Memory deleted from this local library");
