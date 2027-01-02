@@ -34,9 +34,10 @@ export function browserAuthority(storage: Promise<Store> = store()): Authority {
     if (revision !== session.box.iv) throw stale();
     return session;
   }
-  async function matches(box: Envelope) {
+  async function matches(box: Envelope | undefined) {
     const db = await storage;
     const stored = await db();
+    if (!box) return !stored;
     return stored?.iv === box.iv && stored.salt === box.salt &&
       stored.version === box.version && stored.cipher === box.cipher;
   }
@@ -68,7 +69,8 @@ export function browserAuthority(storage: Promise<Store> = store()): Authority {
     try {
       await db(previous?.box, box);
     } catch {
-      if (previous && !(await matches(previous.box))) throw stale();
+      // An expected-empty profile can race too. An unreadable store proves no conflict.
+      if (!(await matches(previous?.box).catch(() => true))) throw stale();
       throw failure("storage", "Storage unavailable or full. Nothing saved.");
     }
     // Notification is advisory. A completed transaction is already durable.

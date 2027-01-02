@@ -198,9 +198,24 @@ export function App({ authority, browser = false }: {
     setFeedback("");
     Promise.resolve()
       .then(work)
-      .catch((e: unknown) => {
+      .catch(async (e: unknown) => {
         if (e && typeof e === "object" && "code" in e &&
             (e.code === "stale" || e.code === "locked")) {
+          if (e.code === "stale" && !exists && !snapshot) {
+            try {
+              const present = await authority.exists();
+              setExists(present);
+              setDialog(null);
+              toast(present
+                ? "A library was created in another tab. Unlock it to continue. Nothing was replaced."
+                : "Library changed. Try again.");
+            } catch {
+              const message = feedbackFor({ code: "storage" });
+              if (dialog) setFeedback(message);
+              else toast(message);
+            }
+            return;
+          }
           invalidate(feedbackFor(e));
           return;
         }
@@ -423,6 +438,7 @@ export function App({ authority, browser = false }: {
           </>
         ) : (
           <Gate
+            key={exists ? "unlock" : "create"}
             paused={!!paused}
             box={exists}
             busy={busy}
