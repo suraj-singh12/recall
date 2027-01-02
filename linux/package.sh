@@ -3,6 +3,9 @@ set -eu
 umask 022
 cd "$(dirname "$0")"
 test "$(dpkg --print-architecture)" = amd64
+if test -f ../app/authority.d.mts; then
+    ../app/node_modules/.bin/tsc -p tsconfig.native.json
+fi
 node renderer.mjs
 cargo build --locked --release
 root=$(mktemp -d)

@@ -1,5 +1,5 @@
 import { build } from "../app/node_modules/vite/dist/node/index.js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve("../app");
@@ -68,17 +68,26 @@ function adapt(code, id) {
     "forget(); run(() => authority.lock()); }}");
 }
 
+const injected = existsSync(resolve(root, "authority.d.mts"));
 await build({
   root, configFile: false, base: "./",
-  resolve: {alias: {"recall-authority": resolve("bridge.mjs")}},
+  resolve: {alias: injected ? {
+    "/src/main.tsx": resolve("native.tsx"),
+    "react-dom": resolve(root, "node_modules/react-dom"),
+    "react": resolve(root, "node_modules/react"),
+  } : {"recall-authority": resolve("bridge.mjs")}},
   esbuild: { jsx: "automatic" },
   build: { outDir: resolve("dist"), emptyOutDir: true, target: "es2024" },
   plugins: [{
-    name: "recall-native", enforce: "pre", transform: adapt,
+    name: "recall-native", enforce: "pre", transform: injected ? undefined : adapt,
     transformIndexHtml(html) {
       return swap(html, "connect-src 'self'", "connect-src 'self' ipc: http://ipc.localhost");
     },
     generateBundle(_, bundle) {
+      const ids = [...this.getModuleIds()];
+      if (injected && (!ids.includes(resolve("native.tsx")) ||
+          ids.some(id => /\/src\/(browser-authority\.ts|main\.tsx)$/.test(id))))
+        throw Error("Wrong desktop entrypoint");
       for (const asset of Object.values(bundle))
         if (asset.type === "chunk" && /indexedDB|serviceWorker|PBKDF2/.test(asset.code))
           throw Error("Browser storage leaked into native build");
