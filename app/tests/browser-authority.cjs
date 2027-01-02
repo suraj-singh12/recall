@@ -38,17 +38,38 @@ async function test() {
       const { App } = await import("/src/app.tsx");
       const { createElement, createRoot } = await import("/fixture-runtime.js");
       const { saved } = await import("/tests/authority-fixtures.mjs");
+      let active = saved;
+      let signal;
+      window.race = false;
+      window.commits = 0;
       const authority = {
+        subscribe(callback) {
+          signal = callback;
+          return () => { signal = undefined; };
+        },
+        async commit(revision, events) {
+          if (revision !== active.revision) throw Error("Unexpected revision");
+          window.commits++;
+          active = {
+            library: { ...active.library, events: [...active.library.events, ...events] },
+            revision: "next" + window.commits,
+          };
+          signal?.();
+          window.dispatchEvent(new Event("focus"));
+          await new Promise(resolve => setTimeout(resolve, 60));
+          if (window.race) throw Object.assign(Error("Lost receipt"), { code: window.race });
+          return active;
+        },
         exists: async () => true,
-        unlock: async () => saved,
-        current: async revision => revision === saved.revision,
+        unlock: async () => active,
+        current: async revision => revision === active.revision,
         exportBackup: async revision => {
           window.calls.push(["export", revision]);
           if (window.calls.length > 1)
             throw Object.assign(Error("private details"), { code: "busy" });
           return "cancelled";
         },
-        lock: async () => { throw Error("Synthetic failure"); },
+        lock: async () => { if (!window.race) throw Error("Synthetic failure"); },
       };
       createRoot(document.querySelector("#app")).render(createElement(App, { authority }));
     });
@@ -61,6 +82,27 @@ async function test() {
     await click("Export encrypted backup");
     await page.getByText("Library busy. Try again shortly.").waitFor();
     assert.equal(await page.getByText("private details").count(), 0);
+    await click("Close");
+    await click("Capture");
+    await page.locator("textarea").fill("Focus before receipt");
+    await click("Save");
+    await page.getByText("Saved on this device").waitFor();
+    await page.getByText("Focus before receipt", { exact: true }).first().waitFor();
+    for (const reason of ["stale", "conflict"]) {
+      await page.evaluate(reason => { window.race = reason; }, reason);
+      await click("Capture");
+      await page.locator("textarea").fill("Recovered " + reason);
+      await click("Save");
+      await page.getByText(/review your draft/).waitFor();
+      await page.locator("[type=password]").fill("synthetic-only");
+      await click("Unlock");
+      await page.getByText("Already saved on this device").waitFor();
+      assert.equal(await page.locator("dialog").count(), 0);
+      assert.equal(await page.getByText("Recovered " + reason, { exact: true }).count(), 1);
+    }
+    assert.equal(await page.evaluate(() => window.commits), 3);
+    await page.evaluate(() => { window.race = false; });
+    await click("Settings");
     await click("Lock library");
     await page.getByText(/Could not confirm lock/).waitFor();
     assert.equal(await page.locator("dialog, .workspace").count(), 0);

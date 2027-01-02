@@ -1,5 +1,5 @@
 import { InputError } from "./feedback";
-import { useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { FormEvent, Ref } from "react";
 import { capture, content, day, limit } from "../library.mjs";
 import type {
@@ -9,9 +9,10 @@ import type {
 } from "../library.mjs";
 import { BrowserContext, Button } from "./ui";
 export type Run = (work: () => Promise<void> | void) => void;
-// Never retain a library, memory target or previous event IDs in a paused draft.
+// Keep only authored input and receipt identifiers, never an old destination or library.
 export type Draft = {
   account: string;
+  pending: Pick<CaptureEvent, "id" | "hash">[];
   text: string;
   attachments: { file: File; source: string }[];
   voice: File | null;
@@ -23,6 +24,9 @@ export function Capture({
   busy,
   run,
   commit,
+  destination,
+  dropped,
+  droppedText,
 }: {
   pause: Ref<() => Draft | null>;
   resumed: Draft | undefined;
@@ -30,28 +34,37 @@ export function Capture({
   busy: boolean;
   run: Run;
   commit: (events: CaptureEvent[]) => Promise<void>;
+  destination: string;
+  dropped: File[];
+  droppedText: string;
 }) {
   const browser = useContext(BrowserContext);
-  const [text, setText] = useState(resumed?.text ?? ""),
-    [target, setTarget] = useState<string | null>(resumed ? null : ""),
+  const [text, setText] = useState(resumed?.text ?? droppedText),
+    [target, setTarget] = useState<string | null>(resumed ? null : destination),
+    [filter, setFilter] = useState(""),
     [choiceDay, setChoiceDay] = useState(() => day(new Date())),
     [attachments, setAttachments] = useState(() =>
-      resumed?.attachments ?? [],
+      resumed?.attachments ?? dropped.map((file) => ({ file, source: "File drop" })),
     ),
     [voice, setVoice] = useState<File | null>(resumed?.voice ?? null),
     [recording, setRecording] = useState(false),
     [frozen, setFrozen] = useState(false);
   const input = useRef<HTMLInputElement>(null),
+    draft = useRef<HTMLTextAreaElement>(null),
     attempt = useRef<CaptureEvent[] | null>(null),
     recorder = useRef<MediaRecorder | null>(null),
     alive = useRef(true);
   useImperativeHandle(pause, () => () => {
     const files = Array.from(input.current?.files ?? [], file => ({ file, source: "Upload" }));
     if (!text && !files.length && !attachments.length && !voice) return null;
-    return { account: lib.account, text, attachments: [...files, ...attachments], voice };
+    const pending = attempt.current?.map(({ id, hash }) => ({ id, hash })) ?? [];
+    return { account: lib.account, text, attachments: [...files, ...attachments], voice, pending };
   });
   useEffect(() => {
     alive.current = true;
+    draft.current?.focus();
+    draft.current?.form?.querySelector("input[name=target]:checked")
+      ?.scrollIntoView({ block: "nearest" });
     return () => {
       alive.current = false;
       const active = recorder.current;
@@ -62,8 +75,13 @@ export function Capture({
       }
     };
   }, []);
-  const choices = lib.events.filter(
-    (e) => e.day === choiceDay && e.target === null,
+  const choices = useMemo(() => lib.events
+    .filter(e => e.day === choiceDay && e.target === null)
+    .map(e => ({ id: e.id, label: e.time + " · " + content(e).slice(0, 50) })),
+    [lib, choiceDay],
+  );
+  const visible = choices.filter(choice =>
+    choice.label.normalize().toLowerCase().includes(filter.trim().normalize().toLowerCase()),
   );
   async function record() {
     const existing = recorder.current;
@@ -120,8 +138,11 @@ export function Capture({
       ];
       if (!text.trim() && !files.length && !voice)
         throw new InputError("Add a capture first.");
+      const textBytes = new TextEncoder().encode(text);
+      if (textBytes.length > 8388608)
+        throw new InputError("Choose text up to 8 MiB.");
       if (
-        files.reduce((n, { file }) => n + file.size, voice?.size ?? 0) + text.length >
+        files.reduce((n, { file }) => n + file.size, voice?.size ?? 0) + textBytes.length >
           limit ||
         files.some(({ file }) => !file.size || file.size > 8388608) ||
         (voice?.size ?? 0) > 8388608
@@ -139,6 +160,7 @@ export function Capture({
             e.id === destination && e.target === null && e.day === captureDay,
         )
       ) {
+        setFilter("");
         setChoiceDay(captureDay);
         setTarget(null);
         throw new InputError(
@@ -168,10 +190,10 @@ export function Capture({
       }
       if (text.trim())
         await add(
-          new TextEncoder().encode(text),
+          textBytes,
           "capture.txt",
           "text/plain",
-          browser ? "Browser input" : "Desktop input",
+          text === droppedText ? "Text drop" : browser ? "Browser input" : "Desktop input",
           /^https?:\/\/\S+$/i.test(text) ? "Link" : "Note",
         );
       for (const { file, source } of files)
@@ -211,6 +233,16 @@ export function Capture({
     <form
       id="save"
       onSubmit={submit}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        if (frozen || busy) return;
+        const files = Array.from(e.dataTransfer.files, (file) => ({ file, source: "File drop" }));
+        setAttachments((previous) => [...previous, ...files]);
+      }}
       onPaste={(e) => {
         if (e.clipboardData.files.length && !frozen && !busy) {
           e.preventDefault();
@@ -222,7 +254,56 @@ export function Capture({
       {resumed && <p role="status">
         Draft recovered. Check for a previous save and choose a destination again.
       </p>}
+      <fieldset className="destinations">
+        <legend>Save to</legend>
+        <label>
+          <input
+            type="radio"
+            name="target"
+            value=""
+            checked={target === ""}
+            onChange={() => setTarget("")}
+            disabled={frozen || busy}
+          />{" "}
+          New memory
+        </label>
+        {choices.length > 8 ? (
+          <input
+            type="search"
+            aria-label="Find today’s memory"
+            placeholder="Find today’s memory…"
+            value={filter}
+            disabled={frozen || busy}
+            onKeyDown={event => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
+            onChange={event => {
+              setFilter(event.target.value);
+              if (target) setTarget(null);
+            }}
+          />
+        ) : choices.length ? <small>Today’s memories</small> : null}
+        {choices.length > 0 && <div className="destination-list">
+          {!visible.length && (
+            <p role="status">No matching memories. New memory is still available.</p>
+          )}
+          {visible.map((e) => (
+            <label key={e.id}>
+              <input
+                type="radio"
+                name="target"
+                value={e.id}
+                checked={target === e.id}
+                onChange={() => setTarget(e.id)}
+                disabled={frozen || busy}
+              />{" "}
+              {e.label}
+            </label>
+          ))}
+        </div>}
+      </fieldset>
       <textarea
+        ref={draft}
         data-autofocus="true"
         aria-label="Thought or link"
         placeholder="Write a thought or paste a link…"
@@ -231,7 +312,7 @@ export function Capture({
         onChange={(e) => setText(e.target.value)}
       />
       <label className="attachment-field">
-        Add files or photos
+        Add files, drop or paste
         <input ref={input} type="file" multiple disabled={frozen || busy} />
       </label>
       <div id="paste" role="status">
@@ -256,33 +337,6 @@ export function Capture({
       >
         {recording ? "Stop recording" : voice ? "Record again" : "Record voice"}
       </Button>
-      <fieldset>
-        <legend>Save to</legend>
-        <label>
-          <input
-            type="radio"
-            name="target"
-            value=""
-            checked={target === ""}
-            onChange={() => setTarget("")}
-            disabled={frozen || busy}
-          />{" "}
-          New memory
-        </label>
-        {choices.map((e) => (
-          <label key={e.id}>
-            <input
-              type="radio"
-              name="target"
-              value={e.id}
-              checked={target === e.id}
-              onChange={() => setTarget(e.id)}
-              disabled={frozen || busy}
-            />{" "}
-            {e.time + " · " + content(e).slice(0, 50)}
-          </label>
-        ))}
-      </fieldset>
       <button className="primary" disabled={busy}>
         Save
       </button>

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { content, decode, group } from "../library.mjs";
+import { content, day, decode, group } from "../library.mjs";
 import type { CaptureEvent, Library } from "../library.mjs";
 import { Button, useDeviceLabel, Preview, useBlob } from "./ui";
 import { Icon } from "./icons";
@@ -18,6 +18,7 @@ export function Detail({
   busy,
   remove,
   download,
+  appendTo,
 }: {
   lib: Library;
   items: CaptureEvent[];
@@ -26,6 +27,7 @@ export function Detail({
   setIndex: (index: number) => void;
   busy: boolean;
   download: (event: CaptureEvent) => void;
+  appendTo: (root: string) => void;
   remove: (root: string) => void;
   close: () => void;
 }) {
@@ -145,6 +147,11 @@ export function Detail({
           >
             <Icon name="file" /> Download original
           </Button>
+          {e.day === day(new Date()) && (
+            <Button className="secondary" icon="plus" onClick={() => appendTo(group(e))}>
+              Add to memory
+            </Button>
+          )}
           <Button className="secondary danger" onClick={() => setConfirming(true)}>
             Delete memory
           </Button>
