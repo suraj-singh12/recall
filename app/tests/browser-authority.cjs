@@ -45,12 +45,17 @@ async function test() {
       const authority = {
         subscribe(callback) {
           signal = callback;
+          window.changeRevision = () => {
+            active = { ...active, revision: "before-first-save" };
+            signal();
+          };
           return () => { signal = undefined; };
         },
         async commit(revision, events) {
           if (revision !== active.revision) throw Error("Unexpected revision");
           window.commits++;
           window.lastBatch = events.map(event => event.name);
+          window.sources = events.map(event => event.source);
           if (window.scenario === "partial") events = events.slice(0, 2);
           if (window.scenario === "none") events = [];
           if (window.scenario === "mismatch") {
@@ -76,9 +81,12 @@ async function test() {
             throw Object.assign(Error("private details"), { code: "busy" });
           return "cancelled";
         },
-        lock: async () => { if (!window.race) throw Error("Synthetic failure"); },
+        lock: async () => { if (window.failLock) throw Error("Synthetic failure"); },
       };
-      createRoot(document.querySelector("#app")).render(createElement(App, { authority }));
+      createRoot(document.querySelector("#app")).render(createElement(App, {
+        authority,
+        nativeDropHash: (input, index) => window.dropped?.get(input)?.get(index),
+      }));
     });
     const click = name => page.getByRole("button", { name, exact: true }).click();
     await page.locator("[type=password]").fill("synthetic-only");
@@ -128,8 +136,16 @@ async function test() {
       await page.locator("#save input[type=file]").setInputFiles(["first", "last"].map(name => ({
         name: name + ".txt", mimeType: "text/plain", buffer: Buffer.from(name + scenario),
       })));
+      await page.locator("#save input[type=file]").evaluate(async input => {
+        const { digest } = await import("/library.mjs");
+        const expected = await digest(new Uint8Array(await input.files[1].arrayBuffer()));
+        // Stale digest at index zero must not relabel a picked file.
+        window.dropped = new WeakMap([[input, new Map([[0, expected], [1, expected]])]]);
+      });
       await click("Save");
       await page.getByText(/review your draft/).waitFor();
+      assert.deepEqual(await page.evaluate(() => window.sources), ["Desktop input", "Upload", "Drop"]);
+      await page.evaluate(() => { window.dropped = undefined; });
       const count = await page.evaluate(() => window.commits);
       await page.locator("[type=password]").fill("synthetic-only");
       await click("Unlock");
@@ -151,10 +167,36 @@ async function test() {
       assert.deepEqual(await page.evaluate(() => window.lastBatch),
         scenario === "none" ? ["capture.txt", "first.txt", "last.txt"] :
           scenario === "partial" ? ["last.txt"] : ["first.txt", "last.txt"]);
+      assert.deepEqual(await page.evaluate(() => window.sources),
+        scenario === "none" ? ["Desktop input", "Upload", "Drop"] :
+          scenario === "partial" ? ["Drop"] : ["Upload", "Drop"]);
       assert.equal(await page.evaluate(() => window.commits), count + 1);
     }
+    // Pause before a commit exists. The original picker is gone on unlock.
+    await click("Capture");
+    const picker = page.locator("#save input[type=file]");
+    await picker.setInputFiles(["picker", "drop"].map(data => ({
+      name: "same.txt", mimeType: "text/plain", buffer: Buffer.from(data),
+    })));
+    await picker.evaluate(async input => {
+      const { digest } = await import("/library.mjs");
+      const expected = await digest(new Uint8Array(await input.files[1].arrayBuffer()));
+      window.dropped = new WeakMap([[input, new Map([[1, expected]])]]);
+      window.changeRevision();
+    });
+    await page.getByText(/review your draft/).waitFor();
+    await page.evaluate(() => { window.dropped = undefined; });
+    await page.locator("[type=password]").fill("synthetic-only");
+    await click("Unlock");
+    await page.getByLabel("New memory").check();
+    await click("Save");
+    await page.getByText("Saved on this device").waitFor();
+    assert.deepEqual(await page.evaluate(() => window.lastBatch), ["same.txt", "same.txt"]);
+    assert.deepEqual(await page.evaluate(() => window.sources), ["Upload", "Drop"]);
+    console.log("PASS mixed same-name picker and drop provenance before first save and after partial recovery");
     console.log("PASS all/partial/mismatch/none, exact matched exclusion, explicit new save and native drop isolation");
     await click("Settings");
+    await page.evaluate(() => { window.failLock = true; });
     await click("Lock library");
     await page.getByText(/Could not confirm lock/).waitFor();
     assert.equal(await page.locator("dialog, .workspace").count(), 0);

@@ -555,7 +555,81 @@ async function test() {
   assert.deepEqual(errors, []);
   console.log("PASS wrong password, tamper refusal, restored reopen");
 }
-test()
+// Real encoder, synthetic audio. A second tab invalidates the recorded draft.
+async function testRecorder() {
+  const webkit = process.env.WEBKIT === "1";
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  base = "http://127.0.0.1:" + server.address().port + "/";
+  ctx = await (webkit ? require("playwright").webkit : chromium).launchPersistentContext(
+    path.join(temp, "recorder"), {
+      executablePath: webkit ? undefined : process.env.CHROME, acceptDownloads: true,
+    });
+  ctx.setDefaultTimeout(12000);
+  page = await ctx.newPage();
+  await page.goto(base);
+  for (const input of await page.locator("[type=password]").all()) await input.fill(pass);
+  await click("Create library");
+  await click("Capture");
+  await page.evaluate(mimeType => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const audio = new AudioContext();
+      const tone = audio.createOscillator();
+      const dest = audio.createMediaStreamDestination();
+      tone.connect(dest);
+      tone.start();
+      await audio.resume();
+      return dest.stream;
+    };
+    window.parts = [];
+    window.MediaRecorder = class extends MediaRecorder {
+      constructor(stream) {
+        super(stream, mimeType ? { mimeType } : {});
+        this.addEventListener("dataavailable", event => {
+          if (event.data.size) window.parts.push(event.data);
+        });
+        this.addEventListener("stop", () => { window.mime = this.mimeType || window.parts[0].type; });
+      }
+    };
+  }, process.env.RECORDER_TYPE || "");
+  await click("Record voice");
+  await see("Stop recording");
+  await page.waitForTimeout(700);
+  await click("Stop recording");
+  await see("Record again");
+  const mime = await page.evaluate(() => window.mime);
+  const expected = webkit || process.env.RECORDER_TYPE?.startsWith("audio/mp4") ? "mp4" : "webm";
+  assert.equal(mime.split(";")[0].toLowerCase(), "audio/" + expected);
+  const name = expected === "mp4" ? "voice.m4a" : "voice.webm";
+  const bytes = await page.evaluate(async () => Array.from(new Uint8Array(await new Blob(window.parts).arrayBuffer())));
+  assert(bytes.length > 20);
+  const other = await ctx.newPage();
+  await other.goto(base);
+  await other.locator("[type=password]").fill(pass);
+  for (const action of ["Unlock", "Capture"]) await other.getByRole("button", {name: action, exact:true}).click();
+  await other.locator("textarea").fill("second tab");
+  await other.getByRole("button", {name:"Save", exact:true}).click();
+  await page.getByText(/review your draft/).waitFor();
+  await other.close();
+  await page.locator("[type=password]").fill(pass);
+  await click("Unlock");
+  await see("Record again");
+  await page.getByLabel("New memory").check();
+  await click("Save");
+  await see("2 memories · 2 captures");
+  await page.reload();
+  await page.locator("[type=password]").fill(pass);
+  await click("Unlock");
+  await page.getByLabel("Find anything").fill(name);
+  await page.locator(".card").click();
+  await page.locator("article").getByText(name, { exact: true }).waitFor();
+  const download = page.waitForEvent("download");
+  await click("Download original");
+  const file = await download;
+  assert.equal(file.suggestedFilename(), name);
+  assert.deepEqual(fs.readFileSync(await file.path()), Buffer.from(bytes));
+  console.log("PASS", webkit ? "WebKit" : "Chromium", mime, name, "stale draft, reload and byte-exact download");
+}
+(process.env.RECORDER_ONLY ? testRecorder() : test())
   .catch(async (err) => {
     console.error(
       err,

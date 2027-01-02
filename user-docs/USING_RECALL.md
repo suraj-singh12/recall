@@ -24,7 +24,7 @@ In **Today**, choose the previous or next day or pick a date. Choose a device to
 
 ### View an original in the local web trial
 
-Open a capture. On a small screen, select an item from the memory list if shown. Choose **Previous** or **Next** to move between captures. Use **Actual size** to inspect a picture and **Fit image** to return. Supported recordings and videos play locally. Text files show up to 64 KiB. **Original details** includes size and SHA-256. **Download original** saves a copy outside the encrypted library, even when a preview is unavailable. Open downloaded files only if you trust their source.
+Open a capture. On a small screen, select an item from the memory list if shown. Choose **Previous** or **Next** to move between captures. Use **Actual size** to inspect a picture and **Fit image** to return. Supported recordings and videos play locally. New recordings use the format your browser creates, such as voice.webm or voice.m4a. Downloading preserves the recorded bytes. Text files show up to 64 KiB. **Original details** includes size and SHA-256. **Download original** saves a copy outside the encrypted library, even when a preview is unavailable. Open downloaded files only if you trust their source.
 
 ### Search the local web trial
 
