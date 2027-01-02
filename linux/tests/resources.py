@@ -26,14 +26,14 @@ def tree(root):
         selected.update(children)
     return {(pid, rows[pid][2]): (rows[pid][1], rows[pid][3]) for pid in selected}
 
-def total_pss(processes):
+def read_pss(processes):
     """All or nothing. Never mix RSS and PSS, or omit inaccessible children."""
     try:
-        total = 0
+        values = {}
         for pid, _ in processes:
             lines = Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines()
-            total += int(next(line for line in lines if line.startswith("Pss:")).split()[1]) * 1024
-        return total
+            values[pid] = int(next(line for line in lines if line.startswith("Pss:")).split()[1]) * 1024
+        return values
     except (OSError, StopIteration):
         return None
 
@@ -43,15 +43,35 @@ def measure(pid, seconds):
     elapsed_ticks = 0
     samples = []
     pss = []
+    breakdown = {}
     for _ in range(seconds):
         sleep(1)
         after = tree(pid)
         elapsed_ticks += sum(after[k][0] - before[k][0] for k in before.keys() & after.keys())
         samples.append(sum(rss for _, rss in after.values()) * os.sysconf("SC_PAGE_SIZE"))
-        pss.append(total_pss(after))
+        proportional = read_pss(after)
+        pss.append(sum(proportional.values()) if proportional else None)
+        for key, (_, pages) in after.items():
+            child, started = key
+            if key not in breakdown:
+                try:
+                    name = Path(f"/proc/{child}/comm").read_text().strip()
+                except OSError:
+                    name = "exited"
+                breakdown[key] = dict(pid=child, start_ticks=started, name=name, rss=[], pss=[])
+            row = breakdown[key]
+            row["rss"].append(pages * os.sysconf("SC_PAGE_SIZE"))
+            if proportional:
+                row["pss"].append(proportional[child])
         before = after
     elapsed = monotonic() - start
-    return dict(duration_s=round(elapsed, 2), processes=len(before),
+    for row in breakdown.values():
+        rss = row.pop("rss")
+        proportional = row.pop("pss")
+        row["samples"] = len(rss)
+        row["median_rss_bytes"] = median(rss)
+        row["median_pss_bytes"] = median(proportional) if len(proportional) == len(rss) else None
+    return dict(per_process=list(breakdown.values()), duration_s=round(elapsed, 2), processes=len(before),
                 median_pss_bytes=None if None in pss else median(pss),
                 median_rss_bytes=median(samples), max_rss_bytes=max(samples),
                 cpu_percent_one_core=round(100 * elapsed_ticks / os.sysconf("SC_CLK_TCK") / elapsed, 2))

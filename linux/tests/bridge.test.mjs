@@ -51,3 +51,30 @@ test("focus during a write checks the old revision only after the caller accepts
     delete globalThis.window;
   }
 });
+
+test("native append reuses React events only for the acknowledged base", async () => {
+  const calls = [];
+  globalThis.window = { __TAURI__: { core: { invoke(_, {action}) {
+    calls.push(action);
+    if (action.op === "unlock") return { ...saved, library: { ...saved.library, events: [batch[0]] } };
+    if (action.op === "lock") return;
+    if (action.delta) return { revision: "r3", appended: [batch[1]] };
+    return saved;
+  } } } };
+  try {
+    const base = await authority.unlock("fixture");
+    const next = await authority.commit(base.revision, batch);
+    assert.equal(next.revision, "r3");
+    assert.equal(next.library.events[0], base.library.events[0]);
+    assert.deepEqual(next.library.events, batch);
+    assert.deepEqual(base.library.events, [batch[0]]);
+    assert.equal(calls[1].delta, true);
+    await authority.commit(saved.revision, batch);
+    assert.equal(calls[2].delta, undefined);
+    await authority.lock();
+    await authority.commit(saved.revision, batch);
+    assert.equal(calls[4].delta, undefined);
+  } finally {
+    delete globalThis.window;
+  }
+});

@@ -41,7 +41,12 @@ pub(super) struct Library {
 }
 
 pub(super) fn digest(bytes: &[u8]) -> String {
-    sha256(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    use std::fmt::Write;
+    let mut hex = String::with_capacity(64);
+    for byte in sha256(bytes) {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+    hex
 }
 
 impl Library {
@@ -158,8 +163,8 @@ impl Session {
             library,
         })
     }
-    fn save(&mut self, dir: &Path, expected: Option<Envelope>, library: Library) -> Result<()> {
-        let bytes = Zeroizing::new(serde_json::to_vec(&library).map_err(|_| INVALID)?);
+    fn persist(&mut self, dir: &Path, expected: Option<Envelope>) -> Result<()> {
+        let bytes = Zeroizing::new(serde_json::to_vec(&self.library).map_err(|_| INVALID)?);
         if bytes.len() > 32 * 1024 * 1024 {
             return Err("Library full. Export a backup.");
         }
@@ -175,15 +180,16 @@ impl Session {
             &mut tag,
         )
         .map_err(|_| FAILURE)?;
+        drop(bytes);
         cipher.extend_from_slice(&tag);
         let next = Envelope {
             version: 1,
             salt: self.saved.salt.clone(),
             iv: STANDARD.encode(iv),
-            cipher: STANDARD.encode(cipher),
+            cipher: STANDARD.encode(&cipher),
         };
+        drop(cipher);
         self.saved = transact(dir, expected, Some(next))?.ok_or(FAILURE)?;
-        self.library = library;
         Ok(())
     }
     fn revision(&self) -> String {
@@ -212,6 +218,8 @@ pub enum Action {
         revision: String,
     },
     Commit {
+        #[serde(default)]
+        delta: bool,
         revision: String,
         events: Vec<Event>,
     },
@@ -241,6 +249,10 @@ pub(super) enum Reply<'a> {
     Snapshot {
         revision: String,
         library: &'a Library,
+    },
+    Appended {
+        revision: String,
+        appended: &'a [Event],
     },
     Flag(bool),
     Other(serde_json::Value),
@@ -291,7 +303,7 @@ pub fn execute<'a>(
             };
             let mut session = Session {
                 key: derive(password, &salt)?,
-                library: library.clone(),
+                library,
                 saved: Envelope {
                     version: 1,
                     salt: STANDARD.encode(salt),
@@ -299,7 +311,7 @@ pub fn execute<'a>(
                     cipher: String::new(),
                 },
             };
-            session.save(dir, None, library)?;
+            session.persist(dir, None)?;
             *state = Some(session)
         }
         Restore {
@@ -316,9 +328,8 @@ pub fn execute<'a>(
                 _ => return Err("Restore requires an empty unlocked library or a fresh device."),
             };
             let mut session = Session::open(backup, password)?;
-            let mut library = session.library.clone();
-            library.device = device;
-            session.save(dir, disk, library)?;
+            session.library.device = device;
+            session.persist(dir, disk)?;
             *state = Some(session)
         }
         other => {
@@ -327,15 +338,36 @@ pub fn execute<'a>(
                 .ok_or("Library locked. Unlock before continuing.")?;
             let current = session.revision();
             let library = match other {
-                Commit { revision, events } => {
-                    let mut library = session.library.clone();
-                    if !library.append(events)? {
-                        return Ok(session.snapshot());
+                Commit {
+                    revision,
+                    events,
+                    delta,
+                } => {
+                    // The session mutex hides tentative appends. Revert even a partially
+                    // validated batch if validation, revision checking or persistence fails.
+                    let start = session.library.events.len();
+                    let result = session.library.append(events).and_then(|changed| {
+                        if changed {
+                            if revision != current {
+                                return Err(STALE);
+                            }
+                            session.persist(dir, disk)?;
+                        }
+                        Ok(())
+                    });
+                    if let Err(error) = result {
+                        session.library.events.truncate(start);
+                        return Err(error);
                     }
-                    if revision != current {
-                        return Err(STALE);
+                    // A retry can arrive with a lost acknowledgement and an old base.
+                    // Only the full snapshot is authoritative for that caller.
+                    if delta && revision == current {
+                        return Ok(Reply::Appended {
+                            revision: session.revision(),
+                            appended: &session.library.events[start..],
+                        });
                     }
-                    library
+                    return Ok(session.snapshot());
                 }
                 DeleteMemory { revision, root } if revision == current => {
                     let mut library = session.library.clone();
@@ -368,7 +400,11 @@ pub fn execute<'a>(
                 }
                 _ => return Err(STALE),
             };
-            session.save(dir, disk, library)?;
+            let prior = std::mem::replace(&mut session.library, library);
+            if let Err(error) = session.persist(dir, disk) {
+                session.library = prior;
+                return Err(error);
+            }
             return Ok(session.snapshot());
         }
     }
@@ -431,10 +467,15 @@ mod tests {
             e.device = first["library"]["device"].as_str().unwrap().to_string();
         }
         let commit = |events| Commit {
+            delta: true,
             revision: initial.clone(),
             events,
         };
+        let receipt = run(commit(batch.clone())).unwrap();
+        assert_eq!(receipt["appended"], serde_json::to_value(&batch).unwrap());
+        assert!(receipt.get("library").is_none());
         let saved = run(commit(batch.clone())).unwrap();
+        assert_eq!(receipt["revision"], saved["revision"]);
         let rev = saved["revision"].as_str().unwrap().to_owned();
         assert_eq!(saved, run(commit(batch.clone())).unwrap());
         let backup = transact(&dir, None, None).unwrap().unwrap();
@@ -459,12 +500,24 @@ mod tests {
             password: password(),
         };
         assert!(run(restore(Some(rev.clone()))).is_err());
+        let mut partial = batch.clone();
+        partial[0].id = "tentative".into();
+        partial[1].name = "collision".into();
+        assert!(run(Commit {
+            delta: true,
+            revision: rev.clone(),
+            events: partial,
+        })
+        .is_err());
+        // Check the in-memory view before any lock or reload can hide a leaked append.
+        assert_eq!(run(commit(batch.clone())).unwrap(), saved);
         batch[0].name = "collision".into();
         assert!(run(commit(batch.clone())).is_err());
         batch[0].id = "new".into();
         assert!(run(commit(batch.clone())).is_err());
         batch[0].hash.clear();
         assert!(run(Commit {
+            delta: false,
             revision: rev.clone(),
             events: batch
         })

@@ -25,16 +25,44 @@ async function call(op, args = {}) {
   return result;
 }
 
+/** @typedef {import("../app/authority.mjs").Snapshot} Snapshot */
+/** @typedef {import("../app/library.mjs").CaptureEvent} CaptureEvent */
+
+// Reuse only the snapshot still owned by React. Locking or dropping the view
+// must never leave another strong reference to the decrypted library here.
+/** @type {WeakRef<Snapshot> | undefined} */
+let previous;
+
+/** @param {Snapshot} snapshot */
+function remember(snapshot) {
+  previous = new WeakRef(snapshot);
+  return snapshot;
+}
+
 /** @type {import("../app/authority.mjs").Authority} */
 export const authority = {
   exists: () => call("exists"),
-  create: password => call("create", {password}),
-  unlock: password => call("unlock", {password}),
-  lock: () => call("lock"),
+  create: async password => remember(await call("create", {password})),
+  unlock: async password => remember(await call("unlock", {password})),
+  lock() {
+    previous = undefined;
+    return call("lock");
+  },
   current: revision => call("current", {revision}),
-  commit: (revision, events) => call("commit", {revision, events}),
-  deleteMemory: (revision, root) => call("deleteMemory", {revision, root}),
+  async commit(revision, events) {
+    const base = previous?.deref();
+    if (!base || base.revision !== revision)
+      return remember(await call("commit", {revision, events}));
+    /** @type {Snapshot | { revision: string, appended: CaptureEvent[] }} */
+    const receipt = await call("commit", {revision, events, delta: true});
+    if ("library" in receipt) return remember(receipt);
+    return remember({
+      revision: receipt.revision,
+      library: {...base.library, events: base.library.events.concat(receipt.appended)},
+    });
+  },
+  deleteMemory: async (revision, root) => remember(await call("deleteMemory", {revision, root})),
   exportBackup: revision => call("exportBackup", {revision}),
   exportOriginal: (revision, id) => call("exportOriginal", {revision, id}),
-  restore: (revision, backup, password) => call("restore", {revision, backup, password}),
+  restore: async (revision, backup, password) => remember(await call("restore", {revision, backup, password})),
 };
