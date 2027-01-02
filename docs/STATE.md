@@ -1,5 +1,7 @@
 # Recall — live project tracker
 
+2 January 2027 IST · #29. Ultron integrated #38 at f35e0422c2fb1de5a758a4d9ff22004cca85ebfc. [R03 single-day navigation](../app/tests/RCL_WEB_DAY.md) tested at 66c63b72775660e9f8e6d4fe94bd985bb232d220 on feature/rcl-c-web-day. Independent review pending before R04. M1 stays open.
+
 2 January 2027 IST · #29 PR #38 review 20 correction at 3246b5deb2b7edd0728e0c2da439a6d39c96ff90. [Receipt reconciliation and browser drop isolation](../app/tests/RCL_WEB_CAPTURE.md#review-20). Awaiting independent review before R03.
 
 2 January 2027 IST · #29 on feature/rcl-c-web-capture after #36 and #37. [Direct capture and receipt checks](../app/tests/RCL_WEB_CAPTURE.md) at 4a210823c98862818cb843d40d286172fa2225ef. Independent review pending. Next R03 day summary and rail, then R04 original previews on updated dev. M1 stays open.

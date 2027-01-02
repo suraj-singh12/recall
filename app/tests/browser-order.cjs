@@ -27,6 +27,13 @@ async function test() {
     event.at = stamp.toISOString(); event.day = day(stamp); event.time = stamp.toTimeString().slice(0,5);
     append(lib, event);
   }
+  const secondary = { ...lib, device: crypto.randomUUID() };
+  for (let hour = 0; hour < 24; hour++) {
+    const saved = await capture(hour % 2 ? secondary : lib, null,
+      new TextEncoder().encode("hour " + hour), "hour.txt", "text/plain", "Synthetic",
+      "Note", new Date(2020, 1, 27, hour, 30));
+    append(lib, saved);
+  }
   const box = await seal(lib, await derive(pass));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -48,6 +55,7 @@ async function test() {
   // Both modes should start with the most recent matching capture; date labels distinguish identical times.
   const actual = {cards: await page.locator('.card strong').allTextContents(), label: await page.locator('.card').first().innerText()};
   await click('Timeline');
+  assert.equal(await page.getByRole("slider").count(), 0);
   actual.timeline = await page.locator('.entry span').allTextContents();
   actual.times = await page.locator('.entry time').allTextContents();
   console.log(JSON.stringify(actual));
@@ -66,6 +74,45 @@ async function test() {
   await page.getByLabel('Pick date').fill('2020-02-29');
   assert.deepEqual(await page.locator('.entry span').allTextContents(), ['order new root','order newest append']);
   assert.deepEqual(await page.locator('.entry time').allTextContents(), ['10:00','11:00']);
+  const slider = page.getByRole("slider", { name: "Scrub through hours of day" });
+  for (const width of [320, 375, 414, 1200]) {
+    await page.setViewportSize({ width, height: 700 });
+    await slider.press("Home");
+    assert.equal(await slider.getAttribute("aria-valuetext"), "00:00");
+    await slider.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.querySelector("time")?.textContent), "10:00");
+    await slider.press("End");
+    await slider.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.querySelector("time")?.textContent), "11:00");
+    await click("Jump to 06:00");
+    assert.equal(await page.evaluate(() => document.activeElement.querySelector("time")?.textContent), "10:00");
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "rail-" + width + ".png") });
+  }
+  await click("Previous day");
+  assert.equal(await slider.getAttribute("aria-valuetext"), "10:00");
+  await click("Previous day");
+  assert.deepEqual(await page.locator(".time-period").allTextContents(), ["Morning", "Afternoon", "Evening"]);
+  await page.getByRole("button", { name: /Jump to Afternoon captures/ }).click();
+  assert.equal(await page.evaluate(() => document.activeElement.querySelector("time")?.textContent), "12:30");
+  assert.equal(await slider.getAttribute("aria-valuetext"), "12:00");
+  await slider.press("End");
+  const stream = page.locator(".day-stream .Timeline");
+  assert(await stream.evaluate(el => el.scrollTop > 0));
+  await slider.press("Home");
+  assert.equal(await stream.evaluate(el => el.scrollTop), 0);
+  await page.locator("#device").selectOption(secondary.device);
+  assert.equal(await slider.getAttribute("aria-valuetext"), "01:00");
+  await click("Jump to 12:00");
+  assert.equal(await page.evaluate(() => document.activeElement.querySelector("time")?.textContent), "13:30");
+  const scrollTop = await stream.evaluate(el => el.scrollTop);
+  await page.keyboard.press("Enter");
+  await page.locator("article").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await stream.evaluate(el => el.scrollTop), scrollTop);
+  await page.locator("#device").selectOption("");
+  await click("Next day");
+  await click("Next day");
   // Cancelling a new draft must neither save it nor affect the existing library.
   await click('Capture');
   await page.locator('textarea').fill('order cancelled draft');

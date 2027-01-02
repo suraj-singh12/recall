@@ -18,6 +18,10 @@ To explore it, start the [local prototype](COMMANDS.md#try-the-design), then try
 
 In the demo all content, transport states and account switching are synthetic simulations. Changing devices is a screen preview, not a live connection. The voice samples are bundled demonstration clips. For technical delivery status see [live state](../docs/STATE.md).
 
+### Browse a day in the local web trial
+
+In **Today**, choose the previous or next day or pick a date. Choose a device to narrow both the summary and the list. Select a time range to jump to its first memory in **Glance** or its first capture in **Timeline**. In Timeline, drag the slider or choose a marked hour. With the keyboard, adjust the hour with the arrow keys and press Enter to focus the first capture at or after that hour, or the last capture if none is later. Open it and press Escape to return.
+
 ### Checking a media filter
 
 In browser Search, the result count starts with “Photos” or “Voice recordings” while that filter is active. Switch between them even if each returns one capture. Clear returns to the unfiltered view.
