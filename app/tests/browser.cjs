@@ -324,6 +324,10 @@ async function test() {
   await click("Save");
   await see("3 memories · 7 captures");
   await page.locator(".card").last().click();
+  await page.getByText(/Preview unavailable/).waitFor();
+  await click("Next");
+  assert.equal(await page.locator(".file-text").textContent(), "東京");
+  await click("Previous");
   const bin = page.waitForEvent("download");
   await page.getByText("Download original").click();
   assert.deepEqual(
@@ -499,6 +503,55 @@ async function test() {
   await click("Save");
   await see("9 memories · 15 captures");
   console.log("PASS bounded Today destination search, empty and explicit reselection");
+  await click("Capture");
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 48;
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+    const recorded = new Promise(resolve => recorder.ondataavailable = event => resolve(event.data));
+    recorder.start();
+    canvas.getContext("2d").fillRect(0, 0, 64, 48);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    recorder.stop();
+    const blob = await recorded;
+    stream.getTracks().forEach(track => track.stop());
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  });
+  await page.locator("input[type=file]").setInputFiles([
+    { name: "clip.webm", mimeType: "video/webm", buffer: Buffer.from(bytes) },
+    { name: "inert.html", mimeType: "text/html", buffer: Buffer.from("<b>Untrusted</b>") },
+    { name: "large.txt", mimeType: "text/plain", buffer: Buffer.from("A".repeat(65535) + "東京") },
+    { name: "bad.txt", mimeType: "text/plain", buffer: Buffer.from([0xff, 0xfe]) },
+  ]);
+  await click("Save");
+  await page.locator(".card").filter({ hasText: "clip.webm" }).click();
+  await page.locator(".items button").first().click();
+  await page.waitForFunction(() => document.querySelector("video")?.videoWidth === 64);
+  await click("Next");
+  await page.getByText(/Preview unavailable/).waitFor();
+  assert.equal(await page.locator("article b, article iframe, article video").count(), 0);
+  await click("Next");
+  await page.getByText(/Showing the first 64 KiB/).waitFor();
+  assert.equal(await page.locator(".file-text").textContent(), "A".repeat(65535));
+  assert(await page.locator("dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
+  await click("Next");
+  await page.getByText(/Preview unavailable/).waitFor();
+  assert.equal(await page.locator(".file-text").count(), 0);
+  console.log("PASS offline video metadata, inactive HTML, bounded UTF-8 preview and binary fallback");
+  await click("Memory");
+  await click("Back");
+  await page.getByLabel("Find anything").fill("clip.webm");
+  await see("1 memory · 1 capture");
+  await page.locator(".card").press("Enter");
+  await page.waitForFunction(() => document.querySelector("video")?.videoWidth === 64);
+  const clip = page.waitForEvent("download");
+  await click("Download original");
+  assert.deepEqual(fs.readFileSync(await (await clip).path()), Buffer.from(bytes));
+  await page.keyboard.press("Escape");
+  assert(await page.locator(".card").evaluate(el => el === document.activeElement));
+  console.log("PASS offline upload, filename search, mobile original bytes and focus");
   assert.deepEqual(errors, []);
   console.log("PASS wrong password, tamper refusal, restored reopen");
 }

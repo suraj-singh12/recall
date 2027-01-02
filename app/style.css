@@ -655,3 +655,17 @@ dialog section p { overflow-wrap: anywhere; }
   .hour-ticks { flex-direction: row; }
 }
 .time-period { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; }
+.photo-view { margin: 0; }
+.photo-view > div { max-height: 36dvh; overflow: auto; }
+.photo-view img { display: block; }
+.photo-view .actual-size img { max-width: none; max-height: none; }
+.photo-view button { margin-top: 8px; }
+article video { display: block; max-width: 100%; max-height: 36dvh; }
+.file-text {
+  max-height: 36dvh;
+  padding: 12px;
+  background: var(--field);
+  white-space: pre-wrap;
+  overflow: auto;
+  border-radius: var(--control-radius);
+}
