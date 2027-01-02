@@ -1,6 +1,31 @@
 # Linux M1 native qualification · #30
 
-This is a draft engineering candidate for Debian 13 amd64. Current base 01aa9597d1e2a0b619a1f6d1292d19b33d76efa2. See the reviews 12–13 section for current package evidence. See [test instructions](../user-docs/LINUX.md). No signed handoff, merge, release or other OS claim.
+This is an unsigned amd64 engineering candidate. See the [installed X11 receipt](#installed-x11-receipt) and [test instructions](../user-docs/LINUX.md). Earlier Debian 13 checks used an extracted package.
+
+## Installed X11 receipt
+
+Ubuntu 22.04.5 amd64, WebKitGTK 2.50.4, synthetic data, isolated X11 and D-Bus. Exact packaging and workflow receipts are in [PR #35](https://github.com/suraj-singh12/recall/pull/35) and [issue #30](https://github.com/suraj-singh12/recall/issues/30).
+
+| Source | Package SHA-256 | Installed executable SHA-256 |
+|---|---|---|
+| `c992a07d7b67d374a468e3065e58199ae533dd72` | `b146cde5dfc33ed57bdb4ea716f1c4fced95aadba3c68bb0471f60076ce3d8de` | `3d0b284fff41e6a8025af62a6910a531813affd77aedd4958a94381f0de11a3a` |
+| `96d75acb037252f37b73c9eb8d9de548ecaf2781` | `818d97d9fe4d086c357c7caf6038c434b9b2c4288f95c34a8d72eecf5ed0dd0d` | `65c44141a84c54132c458e4de7b27c5e639582c89f8234379030e84d630dbbf5` |
+| `15d9f96f967c61714a8789085f19e8d64780e15e` | `5fb38b6634aefa3c562bec227b0298d5a740bb645a6fe5b8af2778b05d573f37` | `31a894aef8de2529725c494f6c061f4eafe25ce6063c74719cb687ca89ae035a` |
+
+Installed `c992a07` passed the desktop entry, focused Ctrl+Shift+N and an external GTK drop into Capture. Installed `96d75ac` reopened that library and verified persisted search, original export, encrypted backup, wrong-phrase refusal with no library created, and fresh restore with the same events and originals and a new device ID. The PNG from the GTK drop and both native copies had SHA-256 `d73a780d83e261a1dd83309c48a8a1f9524db25e16e62a296425b41aed33bc7d`. The encrypted backup matched the source library SHA-256 `0bf103258375d813eb66496ece7230faa80c81c6025d45a9deaa8648ce080c09`.
+
+Cold `--capture` opened one Capture after unlock. Warm activation focused the original X11 window and opened Capture. Installed `15d9f96` repeated both cases via a temporary global X11 binding on Xvfb/KWin. Exact filename + Drop search returned the matching result, the Paste control returned zero, and Back restored query and focus. Narrow/wide light and dark Glance, dark Timeline, detail Back and day navigation were compared with frozen v6.3. The 320 px device-label clipping found on `96d75ac` passed on `15d9f96`. Visual differences remain in the date control, cards and detail actions. Patterns and Reminders were absent. Wayland, desktop settings integration, physical media, assistive technology and full visual parity are open.
+
+Installed memory receipt on `c992a07`: 10,000 synthetic mixed note, link and image events, sampled from the app and its two WebKit children. Each cell shows median RSS / PSS in decimal MB.
+
+| 10k library stage | App | WebKit network | WebKit web | Process tree |
+|---|---:|---:|---:|---:|
+| Locked | 147.30 / 67.80 | 53.87 / 20.69 | 172.14 / 98.34 | 373.31 / 186.84 |
+| Unlocked | 155.08 / 72.47 | 55.97 / 21.61 | 201.16 / 126.04 | 412.21 / 220.12 |
+| After two writes | 164.59 / 81.69 | 55.97 / 21.53 | 216.28 / 140.78 | 436.84 / 244.01 |
+| After six writes | 163.21 / 80.22 | 55.97 / 21.53 | 227.94 / 152.50 | 447.12 / 254.25 |
+
+All 10,000 originals and the six added events survived reopen. A blank 1080×760 WebKitGTK window on this host used 329.21 MB RSS and 143.04 MB PSS. The 200 MB target remains open. Reproduce the controlled workload on an approved physical Linux desktop with its supported WebKitGTK runtime and record both RSS and PSS before further runtime tuning.
 
 ## Reproduce
 
