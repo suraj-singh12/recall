@@ -20,5 +20,8 @@ tempfile = "3"
 fs2 = "0.4"
 base64 = "0.22"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gdkx11 = "0.19"
+
 [profile.dev]
 debug = 0

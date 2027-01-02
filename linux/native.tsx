@@ -44,12 +44,15 @@ window.addEventListener("keydown", (event) => {
 const afterUnlock = new MutationObserver(() => {
   if (!document.querySelector("button.capture-button")) return;
   afterUnlock.disconnect();
-  openCapture();
+  // Wait for the shared unlock transaction to release its busy guard.
+  requestAnimationFrame(openCapture);
 });
-window.addEventListener("recall-capture", () => {
+function requestCapture() {
   if (document.querySelector("button.capture-button")) openCapture();
   else afterUnlock.observe(document.getElementById("app")!, {childList: true, subtree: true});
-});
+}
+window.addEventListener("recall-capture", requestCapture);
+if (window.__RECALL_CAPTURE_ON_LAUNCH__) requestCapture();
 
 // Tauri holds the dropped paths. Only an open, editable capture can claim
 // the one-shot selection. No path is supplied by the renderer.

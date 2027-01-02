@@ -23,11 +23,11 @@ pub(super) fn run(builder: tauri::Builder<tauri::Wry>) {
         .nth(1)
         .is_some_and(|arg| arg == "--capture");
     let builder = if capture {
-        builder.on_page_load(|view, payload| {
-            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-                let _ = view.eval("window.dispatchEvent(new Event('recall-capture'))");
-            }
-        })
+        builder.plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("launch-capture")
+                .js_init_script("window.__RECALL_CAPTURE_ON_LAUNCH__ = true;")
+                .build(),
+        )
     } else {
         builder
     };
@@ -54,7 +54,18 @@ pub(super) fn run(builder: tauri::Builder<tauri::Wry>) {
             if let Some(view) = handle.get_webview_window("main") {
                 let _ = view.unminimize();
                 let _ = view.show();
-                let _ = view.set_focus();
+                if let Ok(window) = view.gtk_window() {
+                    // A D-Bus activation has no GTK input timestamp. Request focus
+                    // with the X server clock, leaving the final decision to the WM.
+                    if let Some(x11) = window
+                        .window()
+                        .and_then(|w| w.downcast::<gdkx11::X11Window>().ok())
+                    {
+                        window.present_with_time(gdkx11::x11_get_server_time(&x11));
+                    } else {
+                        window.present();
+                    }
+                }
                 let _ = view.eval("window.dispatchEvent(new Event('recall-capture'))");
             }
         });
