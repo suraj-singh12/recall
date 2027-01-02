@@ -1,6 +1,6 @@
 # Everyday Recall
 
-**Available today:** interactive sample-data design v6.3. No real library, live account, OS share receiver or notifications.
+The [local browser trial](README.md#try-the-browser-library-with-sample-data) saves an encrypted library in one browser profile. Use synthetic data and keep a verified backup. The v6.3 design uses sample data to demonstrate the wider plan.
 
 To explore it, start the [local prototype](COMMANDS.md#try-the-design), then try these flows.
 

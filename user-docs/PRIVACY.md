@@ -1,5 +1,13 @@
 # Privacy, storage and recovery
 
+## Current local web trial
+
+The browser stores the encrypted library in IndexedDB. Unlocking makes the library readable in the open app. Lock it when finished. A paused draft can remain in memory in the same tab until you unlock or close it. The offline cache holds app files. Appearance preferences are outside the encrypted library.
+
+**Keep an encrypted backup and its passphrase.** Clearing site data or losing the profile can remove the library. Check the downloaded backup in a separate empty profile before deleting anything. Original downloads are ordinary files outside the library. Deleting a memory leaves earlier exports and downloads intact. See [recovery steps](README.md#try-the-browser-library-with-sample-data).
+
+## Product design and future services
+
 **Intentional capture only.** Recall is not a screen recorder, clipboard tracker, browsing-history collector or people-monitoring tool. Selected sources and permissions are explicit. No cloud AI by default.
 
 **Local by default.** Native devices retain their own memory library. The proposed sync hub should store encrypted content rather than readable original memories, keywords or transcripts; it still knows necessary account/routing, size and timing information. Websites and browser extensions have their own storage and permission limits.

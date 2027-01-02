@@ -1,5 +1,7 @@
 # Quick commands
 
+For the real [browser trial on dev](README.md#try-the-browser-library-with-sample-data), use the local build and preview commands in the user guide.
+
 ## Get the repository
 
 ```sh
@@ -31,4 +33,4 @@ On macOS / Linux with Python 3, use this cross-platform hash check from repo roo
 python3 -c "from pathlib import Path; import hashlib; rows=Path('prototype/SHA256SUMS').read_text().splitlines(); bad=[name for sha,name in (line.split('  ',1) for line in rows) if hashlib.sha256(Path(name).read_bytes()).hexdigest()!=sha]; print('PASS' if not bad else bad); raise SystemExit(bool(bad))"
 ```
 
-On Windows replace `python3` with `py -3` when needed. If Node is already available, `node --check prototype/dist/app.js` checks script syntax without dependencies; it does not validate the real product. See [engineering probe](../feasibility/README.md) for optional synthetic checks. No deployment/install/build commands exist for production software yet.
+On Windows replace `python3` with `py -3` when needed. If Node is already available, `node --check prototype/dist/app.js` checks script syntax without dependencies; it does not validate the real product. See [engineering probe](../feasibility/README.md) for optional synthetic checks. Production deployment remains outside the trial.
